@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="futebol"
+version="1.0.0"
+displayName="Futebol"
+description='''Mod de futebol (tema Blue Lock): chuteiras, bola, luvas, coletes, skills de ULT e blocos de gol e meio campo. Multiplayer.'''
+
+[[dependencies.futebol]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.futebol]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"

@@ -1,0 +1,16 @@
+MOD DE FUTEBOL (Forge 1.20.1) - PROJETO COMPLETO E NOVO
+
+1. No GitHub, crie um repositório NOVO (ex.: FutebolMod). Não use o do Prego.
+2. Extraia este zip, ABRA a pasta extraída e selecione TUDO o que está DENTRO dela
+   (build.gradle, gradlew, gradle, src, .github ...). Arraste esses itens (não a pasta de fora)
+   para Add file > Upload files e clique em Commit changes.
+3. Se a pasta .github não subir: Add file > Create new file, nome ".github/workflows/build.yml",
+   e cole o conteúdo do arquivo build.yml que está dentro de .github/workflows deste zip.
+4. Aba Actions: o build roda sozinho (uns 10-20 min na primeira vez).
+   Verde: baixe "futebol-jar" em Artifacts; dentro está futebol-1.0.jar.
+5. Coloque o futebol-1.0.jar na pasta mods de um perfil Forge 1.20.1 (sem Curios, sem o Prego).
+   Em servidor: o mesmo .jar no servidor e em TODOS os jogadores.
+
+Comandos: /futebol skill <cobra|camaleao|destruidor|leao>   (qualquer jogador)
+          /futebol bola | /futebol ult cheia                 (operador)
+Valores ajustáveis: config/futebol-common.toml

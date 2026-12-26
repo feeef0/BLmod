@@ -1,0 +1,10 @@
+{
+  "loader": "forge:separate_transforms",
+  "base": { "parent": "item/generated", "textures": { "layer0": "futebol:item/luvas" } },
+  "perspectives": {
+    "firstperson_righthand": { "parent": "item/generated", "textures": { "layer0": "futebol:item/luva_direita" } },
+    "thirdperson_righthand": { "parent": "item/generated", "textures": { "layer0": "futebol:item/luva_direita" } },
+    "firstperson_lefthand":  { "parent": "item/generated", "textures": { "layer0": "futebol:item/luva_esquerda" } },
+    "thirdperson_lefthand":  { "parent": "item/generated", "textures": { "layer0": "futebol:item/luva_esquerda" } }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "futebol:block/gol"
+  },
+  "render_type": "minecraft:cutout"
+}

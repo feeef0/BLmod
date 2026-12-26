@@ -1,0 +1,470 @@
+package com.example.futebol;
+
+import com.example.futebol.network.ModNetwork;
+import com.example.futebol.network.SyncFootballPacket;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Regras de jogo no servidor: dash, carrinho/investida, chute, passe e ULT. Tudo só vale com as chuteiras. */
+public final class FootballManager {
+    private static final String ROOT = "FutebolData";
+
+    private static final Map<UUID, Long> DASH_CD = new HashMap<>();
+    private static final Map<UUID, Long> KICK_CD = new HashMap<>();
+    private static final Map<UUID, Long> TACKLE_CD = new HashMap<>();
+    private static final Map<UUID, Long> PASS_CD = new HashMap<>();
+    private static final Map<UUID, Motion> MOTION = new HashMap<>();
+    private static final Map<UUID, Long> DESTROYER_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
+    private static final Map<UUID, Boolean> ACTIVE_SYNCED = new HashMap<>();
+
+    /** Carrinho ou investida em andamento. */
+    private static final class Motion {
+        final long end;
+        final boolean slide;
+        boolean done;
+
+        Motion(long end, boolean slide) {
+            this.end = end;
+            this.slide = slide;
+        }
+    }
+
+    // ---------------------------------------------------------------- estado
+
+    public static boolean hasBoots(LivingEntity e) {
+        return e.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem;
+    }
+
+    public static boolean hasGloves(Player p) {
+        return p.getMainHandItem().getItem() instanceof GlovesItem || p.getOffhandItem().getItem() instanceof GlovesItem;
+    }
+
+    public static boolean isDestroyerActive(UUID id, long now) {
+        Long until = DESTROYER_UNTIL.get(id);
+        return until != null && now < until;
+    }
+
+    private static boolean isLionArmed(UUID id, long now) {
+        Long until = LION_UNTIL.get(id);
+        return until != null && now < until;
+    }
+
+    private static boolean isActive(UUID id, long now) {
+        return isDestroyerActive(id, now) || isLionArmed(id, now);
+    }
+
+    private static CompoundTag data(Player p) {
+        CompoundTag root = p.getPersistentData();
+        if (!root.contains(ROOT, Tag.TAG_COMPOUND)) {
+            root.put(ROOT, new CompoundTag());
+        }
+        return root.getCompound(ROOT);
+    }
+
+    public static FootballSkill skill(Player p) {
+        CompoundTag d = data(p);
+        return d.contains("Skill") ? FootballSkill.byId(d.getInt("Skill")) : null;
+    }
+
+    public static float ult(Player p) {
+        return data(p).getFloat("Ult");
+    }
+
+    private static void setUlt(ServerPlayer p, float value) {
+        data(p).putFloat("Ult", Mth.clamp(value, 0.0F, 100.0F));
+        sync(p);
+    }
+
+    public static void setSkill(ServerPlayer p, FootballSkill skill) {
+        data(p).putInt("Skill", skill.ordinal());
+        data(p).putFloat("Ult", 0.0F);
+        sync(p);
+        msg(p, "message.futebol.skill_selected", Component.translatable(skill.key()));
+    }
+
+    public static void fillUlt(ServerPlayer p) {
+        setUlt(p, 100.0F);
+    }
+
+    public static void sync(ServerPlayer p) {
+        FootballSkill s = skill(p);
+        long now = p.level().getGameTime();
+        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
+                new SyncFootballPacket(s == null ? -1 : s.ordinal(), Math.round(ult(p)), isActive(p.getUUID(), now)));
+    }
+
+    public static void copyData(Player from, Player to) {
+        CompoundTag old = from.getPersistentData();
+        if (old.contains(ROOT, Tag.TAG_COMPOUND)) {
+            to.getPersistentData().put(ROOT, old.getCompound(ROOT).copy());
+        }
+    }
+
+    public static void forget(UUID id) {
+        DASH_CD.remove(id);
+        KICK_CD.remove(id);
+        TACKLE_CD.remove(id);
+        PASS_CD.remove(id);
+        MOTION.remove(id);
+        DESTROYER_UNTIL.remove(id);
+        LION_UNTIL.remove(id);
+        ACTIVE_SYNCED.remove(id);
+    }
+
+    private static void msg(ServerPlayer p, String key, Object... args) {
+        p.displayClientMessage(Component.translatable(key, args), true);
+    }
+
+    private static boolean ready(Map<UUID, Long> cooldowns, ServerPlayer p, int ticks) {
+        long now = p.level().getGameTime();
+        Long last = cooldowns.get(p.getUUID());
+        if (last != null && now - last < ticks) {
+            return false;
+        }
+        cooldowns.put(p.getUUID(), now);
+        return true;
+    }
+
+    // ----------------------------------------------------------------- dash
+
+    /** forward: 1 frente, -1 trás; strafe: 1 esquerda, -1 direita. */
+    public static void dash(ServerPlayer p, int forward, int strafe) {
+        if (!hasBoots(p) || p.isSpectator() || MOTION.containsKey(p.getUUID()) || !p.onGround()) {
+            return;
+        }
+        forward = Mth.clamp(forward, -1, 1);
+        strafe = Mth.clamp(strafe, -1, 1);
+        if ((forward == 0 && strafe == 0) || !ready(DASH_CD, p, FutebolConfig.DASH_COOLDOWN.get())) {
+            return;
+        }
+        double yaw = Math.toRadians(p.getYRot());
+        Vec3 fwd = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
+        Vec3 left = new Vec3(Math.cos(yaw), 0.0D, Math.sin(yaw));
+        Vec3 dir = fwd.scale(forward).add(left.scale(strafe)).normalize().scale(FutebolConfig.DASH_SPEED.get());
+        p.setDeltaMovement(dir.x, Math.max(p.getDeltaMovement().y, 0.1D), dir.z);
+        p.hurtMarked = true;
+        ServerLevel level = p.serverLevel();
+        level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1D, p.getZ(), 8, 0.2D, 0.05D, 0.2D, 0.02D);
+        level.playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.7F, 1.4F);
+    }
+
+    // ---------------------------------------------------- carrinho / investida
+
+    /** ctrl = segurando Ctrl: carrinho. Sem Ctrl: investida para roubar a bola. */
+    public static void tackle(ServerPlayer p, boolean ctrl) {
+        if (!hasBoots(p) || p.isSpectator() || !ready(TACKLE_CD, p, FutebolConfig.TACKLE_COOLDOWN.get())) {
+            return;
+        }
+        long now = p.level().getGameTime();
+        Vec3 look = p.getLookAngle();
+        Vec3 fwd = new Vec3(look.x, 0.0D, look.z).normalize();
+        double speed = ctrl ? FutebolConfig.SLIDE_SPEED.get() : FutebolConfig.LUNGE_SPEED.get();
+        int duration = ctrl ? FutebolConfig.SLIDE_TICKS.get() : 6;
+        MOTION.put(p.getUUID(), new Motion(now + duration, ctrl));
+        p.setDeltaMovement(fwd.x * speed, p.getDeltaMovement().y, fwd.z * speed);
+        p.hurtMarked = true;
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.9F);
+    }
+
+    private static boolean stealBall(ServerPlayer p, double reach) {
+        BallEntity ball = nearestBall(p, reach);
+        if (ball == null) {
+            return false;
+        }
+        if (ball.isProtectedFrom(p)) {
+            msg(p, "message.futebol.protected");
+            return true; // tentou e a bola é protegida: encerra a tentativa
+        }
+        ball.stolenBy(p);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.9F, 1.2F);
+        return true;
+    }
+
+    // ------------------------------------------------------------ chute e passe
+
+    public static BallEntity nearestBall(ServerPlayer p, double reach) {
+        BallEntity best = null;
+        double bestDist = reach * reach;
+        for (BallEntity b : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(reach))) {
+            if (b.isDead()) {
+                continue;
+            }
+            double d = b.distanceToSqr(p);
+            if (d <= bestDist) {
+                bestDist = d;
+                best = b;
+            }
+        }
+        return best;
+    }
+
+    public static void kick(ServerPlayer p, int chargeTicks) {
+        if (!hasBoots(p) || p.isSpectator() || !ready(KICK_CD, p, 6)) {
+            return;
+        }
+        BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
+        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))) {
+            return;
+        }
+        long now = p.level().getGameTime();
+        double t = Mth.clamp(chargeTicks / (double) FutebolConfig.CHARGE_FULL_TICKS.get(), 0.0D, 1.0D);
+        double speed = Mth.lerp(t, FutebolConfig.KICK_MIN_SPEED.get(), FutebolConfig.KICK_MAX_SPEED.get());
+        boolean lion = isLionArmed(p.getUUID(), now);
+        if (lion) {
+            speed = FutebolConfig.LION_SPEED.get();
+            LION_UNTIL.remove(p.getUUID());
+            sync(p);
+        }
+        Vec3 look = p.getLookAngle();
+        Vec3 dir = new Vec3(look.x, Math.max(look.y, 0.04D), look.z).normalize();
+        ball.launch(dir.scale(speed), p, lion);
+
+        p.swing(InteractionHand.MAIN_HAND, true);
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, p.blockPosition(), lion ? SoundEvents.BLAZE_SHOOT : SoundEvents.PLAYER_ATTACK_STRONG,
+                SoundSource.PLAYERS, 1.0F, lion ? 0.6F : (float) (1.4D - t * 0.5D));
+        level.sendParticles(ParticleTypes.CLOUD, ball.getX(), ball.getY() + 0.2D, ball.getZ(), 6, 0.15D, 0.1D, 0.15D, 0.03D);
+
+        FootballSkill skill = skill(p);
+        if (skill != null && !lion) {
+            setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
+        }
+    }
+
+    public static void pass(ServerPlayer p) {
+        if (!hasBoots(p) || p.isSpectator() || !ready(PASS_CD, p, 8)) {
+            return;
+        }
+        BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
+        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))) {
+            return;
+        }
+        ServerPlayer ally = nearestAlly(p, 60.0D);
+        if (ally == null) {
+            msg(p, "message.futebol.no_ally");
+            return;
+        }
+        Vec3 to = ally.position().subtract(ball.position());
+        double dist = Math.sqrt(to.x * to.x + to.z * to.z);
+        if (dist < 0.01D) {
+            return;
+        }
+        double speed = Mth.clamp(0.5D + dist * 0.045D, 0.8D, 2.0D);
+        Vec3 vel = new Vec3(to.x / dist * speed, 0.1D + dist * 0.004D, to.z / dist * speed);
+        ball.launch(vel, p, false);
+        p.swing(InteractionHand.MAIN_HAND, true);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.8F, 1.3F);
+    }
+
+    private static ServerPlayer nearestAlly(ServerPlayer p, double range) {
+        ServerPlayer best = null;
+        double bestDist = range * range;
+        for (ServerPlayer other : p.serverLevel().players()) {
+            if (other == p || !other.isAlive() || other.isSpectator() || !Teams.sameTeam(p, other)) {
+                continue;
+            }
+            double d = other.distanceToSqr(p);
+            if (d <= bestDist) {
+                bestDist = d;
+                best = other;
+            }
+        }
+        return best;
+    }
+
+    // -------------------------------------------------------------------- ULT
+
+    public static void useUlt(ServerPlayer p) {
+        if (!hasBoots(p) || p.isSpectator()) {
+            return;
+        }
+        FootballSkill skill = skill(p);
+        if (skill == null) {
+            msg(p, "message.futebol.no_skill");
+            return;
+        }
+        if (ult(p) < 99.9F) {
+            msg(p, "message.futebol.ult_not_ready");
+            return;
+        }
+        boolean ok = switch (skill) {
+            case COBRA -> castCobra(p);
+            case CHAMELEON -> castChameleon(p);
+            case DESTROYER -> castDestroyer(p);
+            case LION -> castLion(p);
+        };
+        if (ok) {
+            setUlt(p, 0.0F);
+        }
+    }
+
+    /** Cobra: rouba a bola mais próxima e deixa o adversário cego. */
+    private static boolean castCobra(ServerPlayer p) {
+        BallEntity ball = nearestBall(p, FutebolConfig.COBRA_RADIUS.get());
+        if (ball == null) {
+            msg(p, "message.futebol.no_ball");
+            return false;
+        }
+        if (ball.isProtectedFrom(p)) {
+            msg(p, "message.futebol.protected");
+            return false;
+        }
+        ServerLevel level = p.serverLevel();
+        ServerPlayer victim = null;
+        UUID last = ball.getLastToucher();
+        if (last != null) {
+            ServerPlayer lastPlayer = level.getServer().getPlayerList().getPlayer(last);
+            if (lastPlayer != null && lastPlayer != p && !Teams.sameTeam(p, lastPlayer)) {
+                victim = lastPlayer;
+            }
+        }
+        if (victim == null) { // senão, o adversário mais perto da bola
+            double best = 8.0D * 8.0D;
+            for (ServerPlayer other : level.players()) {
+                if (other == p || !other.isAlive() || other.isSpectator() || Teams.sameTeam(p, other)) {
+                    continue;
+                }
+                double d = other.distanceToSqr(ball);
+                if (d <= best) {
+                    best = d;
+                    victim = other;
+                }
+            }
+        }
+        if (victim != null) {
+            victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, FutebolConfig.COBRA_BLIND_SECONDS.get() * 20, 0));
+        }
+        ball.stolenBy(p);
+        level.sendParticles(ParticleTypes.SOUL, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 20, 0.3D, 0.3D, 0.3D, 0.05D);
+        level.playSound(null, p.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1.0F, 0.5F);
+        return true;
+    }
+
+    /** Camaleão: copia a skill do jogador que está na mira. */
+    private static boolean castChameleon(ServerPlayer p) {
+        ServerPlayer target = lookTarget(p, 30.0D);
+        if (target == null) {
+            msg(p, "message.futebol.no_target");
+            return false;
+        }
+        FootballSkill copied = skill(target);
+        if (copied == null || copied == FootballSkill.CHAMELEON) {
+            msg(p, "message.futebol.cant_copy");
+            return false;
+        }
+        return switch (copied) {
+            case COBRA -> castCobra(p);
+            case DESTROYER -> castDestroyer(p);
+            case LION -> castLion(p);
+            default -> false;
+        };
+    }
+
+    /** Destruidor: mais velocidade e a bola dele não pode ser roubada. */
+    private static boolean castDestroyer(ServerPlayer p) {
+        int seconds = FutebolConfig.DESTROYER_SECONDS.get();
+        long now = p.level().getGameTime();
+        DESTROYER_UNTIL.put(p.getUUID(), now + seconds * 20L);
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, seconds * 20,
+                FutebolConfig.DESTROYER_SPEED_LEVEL.get() - 1, false, true));
+        msg(p, "message.futebol.destroyer_on");
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.5F, 1.6F);
+        sync(p);
+        return true;
+    }
+
+    /** Leão: o próximo chute é o super chute. */
+    private static boolean castLion(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        LION_UNTIL.put(p.getUUID(), now + FutebolConfig.LION_ARMED_SECONDS.get() * 20L);
+        msg(p, "message.futebol.lion_ready");
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 1.0F, 0.6F);
+        sync(p);
+        return true;
+    }
+
+    private static ServerPlayer lookTarget(ServerPlayer p, double range) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        ServerPlayer best = null;
+        double bestDot = 0.97D;
+        for (ServerPlayer other : p.serverLevel().players()) {
+            if (other == p || !other.isAlive() || other.isSpectator()) {
+                continue;
+            }
+            Vec3 to = other.getEyePosition().subtract(eye);
+            double dist = to.length();
+            if (dist > range || dist < 0.5D) {
+                continue;
+            }
+            double dot = to.scale(1.0D / dist).dot(look);
+            if (dot > bestDot) {
+                bestDot = dot;
+                best = other;
+            }
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------- tick
+
+    /** Chamado todo tick de cada jogador no servidor. Só mexe em mapas pequenos: custo mínimo. */
+    public static void tick(ServerPlayer p) {
+        UUID id = p.getUUID();
+        long now = p.level().getGameTime();
+
+        Motion m = MOTION.get(id);
+        if (m != null) {
+            if (now > m.end || !hasBoots(p)) {
+                MOTION.remove(id);
+            } else {
+                if (m.slide) {
+                    p.setPose(Pose.SWIMMING); // deitado no carrinho
+                }
+                if (!m.done && stealBall(p, m.slide ? 2.4D : 2.8D)) {
+                    m.done = true;
+                }
+            }
+        }
+
+        if (now % 4L == 0L) {
+            if (isDestroyerActive(id, now)) {
+                p.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.getX(), p.getY() + 1.0D, p.getZ(), 2, 0.3D, 0.5D, 0.3D, 0.01D);
+            }
+            if (isLionArmed(id, now)) {
+                p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 0.3D, p.getZ(), 3, 0.25D, 0.1D, 0.25D, 0.02D);
+            }
+        }
+        if (now % 10L == 0L) { // avisa o cliente quando o efeito termina
+            boolean active = isActive(id, now);
+            Boolean last = ACTIVE_SYNCED.get(id);
+            if (last == null || last != active) {
+                ACTIVE_SYNCED.put(id, active);
+                sync(p);
+            }
+        }
+    }
+
+    private FootballManager() {}
+}

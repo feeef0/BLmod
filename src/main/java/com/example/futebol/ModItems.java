@@ -1,0 +1,27 @@
+package com.example.futebol;
+
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModItems {
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, FutebolMod.MOD_ID);
+
+    public static final RegistryObject<Item> BOOTS = ITEMS.register("chuteira",
+            () -> new FootballBootsItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> VEST = ITEMS.register("colete",
+            () -> new VestItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> GLOVES = ITEMS.register("luvas",
+            () -> new GlovesItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BALL = ITEMS.register("bola",
+            () -> new BallItem(new Item.Properties().stacksTo(16)));
+    public static final RegistryObject<Item> GOAL = ITEMS.register("gol",
+            () -> new BlockItem(ModBlocks.GOAL.get(), new Item.Properties()));
+    public static final RegistryObject<Item> MIDFIELD = ITEMS.register("meio_campo",
+            () -> new BlockItem(ModBlocks.MIDFIELD.get(), new Item.Properties()));
+
+    private ModItems() {}
+}

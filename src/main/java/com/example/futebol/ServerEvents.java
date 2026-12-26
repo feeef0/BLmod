@@ -1,0 +1,92 @@
+package com.example.futebol;
+
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Eventos do servidor: sincronização, tick dos jogadores e comandos. */
+@Mod.EventBusSubscriber(modid = FutebolMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public class ServerEvents {
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            FootballManager.sync(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            FootballManager.sync(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        FootballManager.forget(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        FootballManager.copyData(event.getOriginal(), event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            FootballManager.tick(player);
+        }
+    }
+
+    /**
+     * /futebol skill <cobra|camaleao|destruidor|leao>   (qualquer jogador)
+     * /futebol bola                                      (operador: solta uma bola no meio campo mais próximo)
+     * /futebol ult cheia                                 (operador: enche a ULT, para testar)
+     */
+    @SubscribeEvent
+    public static void onCommands(RegisterCommandsEvent event) {
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("futebol");
+
+        LiteralArgumentBuilder<CommandSourceStack> skill = Commands.literal("skill");
+        for (FootballSkill s : FootballSkill.values()) {
+            skill.then(Commands.literal(s.id()).executes(ctx -> {
+                FootballManager.setSkill(ctx.getSource().getPlayerOrException(), s);
+                return 1;
+            }));
+        }
+        root.then(skill);
+
+        root.then(Commands.literal("bola").requires(src -> src.hasPermission(2)).executes(ctx -> {
+            ServerPlayer player = ctx.getSource().getPlayerOrException();
+            ServerLevel level = player.serverLevel();
+            BlockPos mid = FootballSavedData.get(level).nearest(player.blockPosition());
+            if (mid != null) {
+                BallEntity.spawnAt(level, mid);
+            } else {
+                BallEntity ball = ModEntities.BALL.get().create(level);
+                if (ball != null) {
+                    ball.setPos(player.getX(), player.getY(), player.getZ());
+                    level.addFreshEntity(ball);
+                }
+            }
+            return 1;
+        }));
+
+        root.then(Commands.literal("ult").requires(src -> src.hasPermission(2))
+                .then(Commands.literal("cheia").executes(ctx -> {
+                    FootballManager.fillUlt(ctx.getSource().getPlayerOrException());
+                    return 1;
+                })));
+
+        event.getDispatcher().register(root);
+    }
+}
