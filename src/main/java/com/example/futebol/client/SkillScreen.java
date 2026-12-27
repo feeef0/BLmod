@@ -11,7 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Menu de escolha da skill (tecla G). Trocar de skill zera a barra de ULT. */
+/** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
     private static final int PANEL_W = 250;
     private static final int PANEL_H = 190;

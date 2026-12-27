@@ -259,7 +259,7 @@ public final class FootballManager {
         return best;
     }
 
-    public static void kick(ServerPlayer p, int chargeTicks) {
+    public static void kick(ServerPlayer p, int chargeTicks, boolean lob) {
         if (!hasBoots(p) || p.isSpectator() || !ready(KICK_CD, p, 6)) {
             return;
         }
@@ -271,7 +271,7 @@ public final class FootballManager {
         long now = p.level().getGameTime();
         double t = Mth.clamp(chargeTicks / (double) FutebolConfig.CHARGE_FULL_TICKS.get(), 0.0D, 1.0D);
         double speed = Mth.lerp(t, FutebolConfig.KICK_MIN_SPEED.get(), FutebolConfig.KICK_MAX_SPEED.get());
-        boolean lion = isLionArmed(p.getUUID(), now);
+        boolean lion = !lob && isLionArmed(p.getUUID(), now); // o chute por cima não gasta o chute do Leão
         if (lion) {
             speed = FutebolConfig.LION_SPEED.get();
             LION_UNTIL.remove(p.getUUID());
@@ -279,6 +279,12 @@ public final class FootballManager {
         }
         Vec3 look = p.getLookAngle();
         Vec3 dir = new Vec3(look.x, Math.max(look.y, 0.04D), look.z).normalize();
+        if (lob) { // sobe em arco: a direção vem da mira, a inclinação é fixa
+            speed = Mth.lerp(t, FutebolConfig.LOB_MIN_SPEED.get(), FutebolConfig.LOB_MAX_SPEED.get());
+            double angle = Math.toRadians(FutebolConfig.LOB_ANGLE.get());
+            double yaw = Math.toRadians(p.getYRot());
+            dir = new Vec3(-Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle));
+        }
         ball.launch(dir.scale(speed), p, lion);
 
         animate(p, ClientAnimData.KICK);
@@ -290,6 +296,19 @@ public final class FootballManager {
         FootballSkill skill = skill(p);
         if (skill != null && !lion) {
             setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
+        }
+    }
+
+    /** Só larga a bola que o jogador está conduzindo ou segurando, sem chutar. */
+    public static void drop(ServerPlayer p) {
+        if (p.isSpectator()) {
+            return;
+        }
+        for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(4.0D))) {
+            if (p.getUUID().equals(ball.getController()) || p.getUUID().equals(ball.getHolder())) {
+                ball.drop(p);
+                return;
+            }
         }
     }
 

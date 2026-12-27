@@ -10,17 +10,20 @@ import java.util.function.Supplier;
 /** Cliente -> servidor: chute, com o tempo (em ticks) que o botão ficou segurado. */
 public class KickPacket {
     private final int charge;
+    private final boolean lob;
 
-    public KickPacket(int charge) {
+    public KickPacket(int charge, boolean lob) {
         this.charge = charge;
+        this.lob = lob;
     }
 
     public static void encode(KickPacket packet, FriendlyByteBuf buf) {
         buf.writeVarInt(packet.charge);
+        buf.writeBoolean(packet.lob);
     }
 
     public static KickPacket decode(FriendlyByteBuf buf) {
-        return new KickPacket(buf.readVarInt());
+        return new KickPacket(buf.readVarInt(), buf.readBoolean());
     }
 
     public static void handle(KickPacket packet, Supplier<NetworkEvent.Context> context) {
@@ -28,7 +31,7 @@ public class KickPacket {
         ctx.enqueueWork(() -> {
             ServerPlayer player = ctx.getSender();
             if (player != null) {
-                FootballManager.kick(player, packet.charge);
+                FootballManager.kick(player, packet.charge, packet.lob);
             }
         });
         ctx.setPacketHandled(true);

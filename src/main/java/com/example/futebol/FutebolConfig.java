@@ -12,6 +12,9 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue KICK_MAX_SPEED;
     public static final ForgeConfigSpec.IntValue CHARGE_FULL_TICKS;
     public static final ForgeConfigSpec.DoubleValue KICK_REACH;
+    public static final ForgeConfigSpec.DoubleValue LOB_MIN_SPEED;
+    public static final ForgeConfigSpec.DoubleValue LOB_MAX_SPEED;
+    public static final ForgeConfigSpec.DoubleValue LOB_ANGLE;
     public static final ForgeConfigSpec.IntValue TACKLE_COOLDOWN;
     public static final ForgeConfigSpec.IntValue SLIDE_TICKS;
     public static final ForgeConfigSpec.DoubleValue SLIDE_SPEED;
@@ -51,6 +54,9 @@ public final class FutebolConfig {
         KICK_MAX_SPEED = b.comment("Velocidade do chute totalmente carregado").defineInRange("kickMaxSpeed", 2.6D, 0.1D, 6.0D);
         CHARGE_FULL_TICKS = b.comment("Ticks segurando o botão para carga total").defineInRange("chargeFullTicks", 30, 5, 200);
         KICK_REACH = b.comment("Alcance (blocos) para chutar/passar a bola").defineInRange("kickReach", 3.3D, 1.0D, 8.0D);
+        LOB_MIN_SPEED = b.comment("Força do chute por cima sem carregar").defineInRange("lobMinSpeed", 0.9D, 0.1D, 6.0D);
+        LOB_MAX_SPEED = b.comment("Força do chute por cima totalmente carregado").defineInRange("lobMaxSpeed", 1.4D, 0.1D, 6.0D);
+        LOB_ANGLE = b.comment("Ângulo do chute por cima (graus)").defineInRange("lobAngle", 50.0D, 20.0D, 75.0D);
         TACKLE_COOLDOWN = b.comment("Recarga do carrinho/investida (ticks)").defineInRange("tackleCooldown", 30, 0, 1200);
         SLIDE_TICKS = b.comment("Duração do carrinho (ticks)").defineInRange("slideTicks", 12, 4, 60);
         SLIDE_SPEED = b.comment("Impulso do carrinho").defineInRange("slideSpeed", 1.35D, 0.1D, 4.0D);

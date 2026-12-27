@@ -32,6 +32,8 @@ public class ClientModEvents {
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(ModKeys.ULT);
         event.register(ModKeys.SKILL_MENU);
+        event.register(ModKeys.LOB);
+        event.register(ModKeys.DROP);
     }
 
     @SubscribeEvent

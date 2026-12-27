@@ -8,6 +8,7 @@ import com.example.futebol.GlovesItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
 import com.example.futebol.network.DivePacket;
+import com.example.futebol.network.DropPacket;
 import com.example.futebol.network.KickPacket;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.PassPacket;
@@ -34,7 +35,7 @@ public final class FootballClient {
     /** Ticks que o botão de chute está segurado (para a barra de carga). */
     public static int charge = 0;
 
-    private static boolean prevAttack;
+    private static boolean prevLob;
     private static boolean prevUse;
     private static final boolean[] PREV_MOVE = new boolean[4];
     private static final long[] LAST_PRESS = {-100, -100, -100, -100};
@@ -60,6 +61,10 @@ public final class FootballClient {
             mc.setScreen(new SkillScreen());
             return;
         }
+        // soltar a bola: vale para quem conduz (chuteiras) ou segura (goleiro)
+        while (ModKeys.DROP.consumeClick()) {
+            ModNetwork.CHANNEL.sendToServer(new DropPacket());
+        }
         boolean boots = player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem;
         while (ModKeys.ULT.consumeClick()) {
             if (boots) {
@@ -80,16 +85,19 @@ public final class FootballClient {
         while (mc.options.keyUse.consumeClick()) { }
 
         // chute: carrega enquanto segura, chuta ao soltar (a mira vale no instante do chute)
+        // o botão de bater dá o chute normal; a tecla G dá o chute por cima
+        boolean lob = physicallyDown(ModKeys.LOB);
         int full = FutebolConfig.CHARGE_FULL_TICKS.get();
-        if (attack) {
+        if (attack || lob) {
             charge = Math.min(charge + 1, full);
+            prevLob = lob;
         } else {
-            if (prevAttack && charge > 0) {
-                ModNetwork.CHANNEL.sendToServer(new KickPacket(charge));
+            if (charge > 0) {
+                ModNetwork.CHANNEL.sendToServer(new KickPacket(charge, prevLob));
             }
             charge = 0;
+            prevLob = false;
         }
-        prevAttack = attack;
 
         // passe
         if (use && !prevUse) {
@@ -136,7 +144,7 @@ public final class FootballClient {
 
     private static void reset() {
         charge = 0;
-        prevAttack = false;
+        prevLob = false;
         prevUse = false;
         for (int i = 0; i < 4; i++) {
             PREV_MOVE[i] = false;

@@ -50,6 +50,7 @@ public class BallEntity extends Entity {
     @Nullable private UUID lastToucher;
     @Nullable private UUID holder;       // goleiro segurando
     @Nullable private UUID controller;   // jogador conduzindo
+    @Nullable private UUID droppedBy;    // quem largou só pega de novo depois de se afastar
     private boolean fiery;
     private int noCatchTicks;
     private int noControlTicks;
@@ -184,6 +185,12 @@ public class BallEntity extends Entity {
             if (p.isSpectator() || !p.isAlive()) {
                 continue;
             }
+            if (p.getUUID().equals(droppedBy)) {
+                if (distanceToSqr(p) <= 3.6D) {
+                    continue;
+                }
+                droppedBy = null;
+            }
             double speed = getDeltaMovement().length();
             boolean diving = FootballManager.isDiving(p.getUUID());
             double reach = diving ? FutebolConfig.DIVE_CATCH_RADIUS.get() : FutebolConfig.CATCH_RADIUS.get();
@@ -292,6 +299,7 @@ public class BallEntity extends Entity {
 
     /** Dá a velocidade à bola (chute, passe, lançamento). */
     public void launch(Vec3 velocity, @Nullable ServerPlayer toucher, boolean fiery) {
+        this.droppedBy = null;
         this.holder = null;
         this.controller = null;
         this.noCatchTicks = 12;
@@ -305,8 +313,19 @@ public class BallEntity extends Entity {
         this.hasImpulse = true;
     }
 
+    /** Larga a bola parada onde está (se estava nas mãos, cai no chão). */
+    public void drop(ServerPlayer p) {
+        this.holder = null;
+        this.controller = null;
+        this.droppedBy = p.getUUID();
+        this.lastToucher = p.getUUID();
+        setDeltaMovement(Vec3.ZERO);
+        this.hasImpulse = true;
+    }
+
     /** Roubada (carrinho, investida, Cobra): quem roubou passa a conduzir a bola. */
     public void stolenBy(ServerPlayer thief) {
+        this.droppedBy = null;
         this.holder = null;
         this.controller = thief.getUUID();
         this.lastToucher = thief.getUUID();
