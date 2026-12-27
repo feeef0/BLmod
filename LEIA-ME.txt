@@ -29,3 +29,7 @@ Tubarão:   R e depois passe (M2). Passe rasteiro com barbatana rosa; aliado gan
 Corvo:     R com a bola solta a até 4 blocos. Teleporta e domina.
 Dragão:    R com a bola no ar a até 5 blocos. Teleporta e chuta na mira.
 Comandos:  /futebol skill imperador | tubarao | corvo | dragao
+
+--- BALANCEAMENTO (v19) ---
+Imperador: 10 chutes, efeitos azuis, ícone de flor azul.
+Corvo: alcance 6 blocos. Dragão: alcance 5 blocos.

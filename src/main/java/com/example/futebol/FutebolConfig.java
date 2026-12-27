@@ -118,13 +118,13 @@ public final class FutebolConfig {
         LION_DAMAGE = b.comment("Dano do chute do Leão (2 = 1 coração)").defineInRange("lionDamage", 10.0D, 0.0D, 100.0D);
         LEOPARD_KICK_BOOST = b.comment("Multiplicador da força do chute durante o Leopardo").defineInRange("leopardKickBoost", 1.5D, 1.0D, 3.0D);
         LION_ARMED_SECONDS = b.comment("Tempo para dar o chute do Leão depois de ativar (segundos)").defineInRange("lionArmedSeconds", 15, 1, 120);
-        KICKS_EMPEROR = b.comment("Chutes para carregar a ULT do Imperador").defineInRange("chargeEmperor", 8, 1, 100);
+        KICKS_EMPEROR = b.comment("Chutes para carregar a ULT do Imperador").defineInRange("emperorKicks", 10, 1, 100);
         KICKS_SHARK = b.comment("Chutes para carregar a ULT do Tubarão").defineInRange("chargeShark", 6, 1, 100);
         KICKS_CROW = b.comment("Chutes para carregar a ULT do Corvo").defineInRange("chargeCrow", 5, 1, 100);
         KICKS_DRAGON = b.comment("Chutes para carregar a ULT do Dragão").defineInRange("chargeDragon", 7, 1, 100);
         EMPEROR_SPEED = b.comment("Velocidade do chute do Imperador").defineInRange("emperorSpeed", 6.0D, 1.0D, 8.0D);
         SHARK_BUFF_SECONDS = b.comment("Segundos de Velocidade II para o aliado que recebe o passe do Tubarão").defineInRange("sharkBuffSeconds", 5, 1, 60);
-        CROW_RANGE = b.comment("Alcance do teleporte do Corvo (blocos)").defineInRange("crowRange", 4.0D, 1.0D, 15.0D);
+        CROW_RANGE = b.comment("Alcance do teleporte do Corvo (blocos)").defineInRange("crowReach", 6.0D, 1.0D, 15.0D);
         DRAGON_RANGE = b.comment("Alcance do teleporte do Dragão (blocos)").defineInRange("dragonRange", 5.0D, 1.0D, 15.0D);
         DRAGON_SPEED = b.comment("Velocidade do chute do Dragão").defineInRange("dragonSpeed", 4.0D, 1.0D, 8.0D);
         ARMED_SECONDS = b.comment("Tempo para usar o chute do Imperador ou o passe do Tubarão depois de ativar (segundos)").defineInRange("armedSeconds", 15, 1, 120);

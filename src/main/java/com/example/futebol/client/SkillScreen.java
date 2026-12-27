@@ -64,7 +64,7 @@ public class SkillScreen extends Screen {
         ItemStack[] icons = {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.SLIME_BALL),
                 new ItemStack(Items.TNT), new ItemStack(Items.BLAZE_POWDER),
                 new ItemStack(Items.RABBIT_FOOT), new ItemStack(Items.ENDER_EYE),
-                new ItemStack(Items.GOLDEN_HELMET), new ItemStack(Items.PRISMARINE_SHARD),
+                new ItemStack(Items.CORNFLOWER), new ItemStack(Items.PRISMARINE_SHARD),
                 new ItemStack(Items.FEATHER), new ItemStack(Items.DRAGON_BREATH)};
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
         for (int i = 0; i < skills.length; i++) {

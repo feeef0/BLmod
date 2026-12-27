@@ -32,7 +32,7 @@ public final class SkillFx {
     public static final DustParticleOptions PINK_TRAIL = dust(1.0F, 0.35F, 0.65F, 2.5F); // maior = dura mais
     public static final DustParticleOptions ORANGE = dust(1.0F, 0.55F, 0.0F, 1.2F);
 
-    public static final DustParticleOptions GOLD = dust(1.0F, 0.75F, 0.1F, 1.8F);
+    public static final DustParticleOptions BLUE = dust(0.05F, 0.3F, 1.0F, 1.8F);
     public static final DustParticleOptions BLACK = dust(0.02F, 0.02F, 0.04F, 1.6F);
     public static final DustParticleOptions PURPLE_DARK = dust(0.15F, 0.02F, 0.22F, 1.2F);
     public static final DustParticleOptions PINK_DARK = dust(0.75F, 0.0F, 0.4F, 1.8F);
@@ -97,14 +97,14 @@ public final class SkillFx {
     public static void blast(ServerLevel level, Vec3 p) {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.FLASH, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 40, 0.2D, 0.2D, 0.2D, 0.25D);
-        level.sendParticles(GOLD, p.x, p.y, p.z, 40, 0.9D, 0.6D, 0.9D, 0.0D);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 40, 0.2D, 0.2D, 0.2D, 0.25D);
+        level.sendParticles(BLUE, p.x, p.y, p.z, 40, 0.9D, 0.6D, 0.9D, 0.0D);
         level.playSound(null, BlockPos.containing(p), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.8F);
     }
 
     public static void emperorTrail(ServerLevel level, Vec3 p) {
-        level.sendParticles(GOLD, p.x, p.y, p.z, 8, 0.2D, 0.2D, 0.2D, 0.0D);
-        level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 4, 0.1D, 0.1D, 0.1D, 0.02D);
+        level.sendParticles(BLUE, p.x, p.y, p.z, 8, 0.2D, 0.2D, 0.2D, 0.0D);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 4, 0.1D, 0.1D, 0.1D, 0.02D);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, 2, 0.1D, 0.1D, 0.1D, 0.01D);
     }
 

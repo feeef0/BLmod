@@ -59,7 +59,7 @@
   "skill.futebol.tubarao": "The Shark",
   "skill.futebol.tubarao.desc": "Next pass dives to your ally and gives them Speed II for 5s.",
   "skill.futebol.corvo": "The Crow",
-  "skill.futebol.corvo.desc": "Teleport to a loose ball (4 blocks) and take control.",
+  "skill.futebol.corvo.desc": "Teleport to a loose ball (6 blocks) and take control.",
   "skill.futebol.dragao": "The Dragon",
   "skill.futebol.dragao.desc": "Teleport to an airborne ball (5 blocks) and blast it where you look.",
   "message.futebol.emperor_ready": "Emperor shot ready! Kick the ball.",

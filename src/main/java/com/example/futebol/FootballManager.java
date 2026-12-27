@@ -896,7 +896,7 @@ public final class FootballManager {
                 SkillFx.back(p, SkillFx.RED);
             }
             if (isArmed(EMPEROR_UNTIL, id, now)) {
-                SkillFx.back(p, SkillFx.GOLD);
+                SkillFx.back(p, SkillFx.BLUE);
             }
             if (isArmed(SHARK_UNTIL, id, now)) {
                 SkillFx.feet(p, SkillFx.PINK);
