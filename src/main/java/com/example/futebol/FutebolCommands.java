@@ -13,6 +13,16 @@ import net.minecraftforge.fml.common.Mod;
 public final class FutebolCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
+        // /carrinhocooldown <segundos>
+        event.getDispatcher().register(Commands.literal("carrinhocooldown")
+                .requires(source -> source.hasPermission(2))
+                .executes(context -> showTackle(context.getSource()))
+                .then(Commands.argument("segundos", DoubleArgumentType.doubleArg(0.0D, 60.0D))
+                        .executes(context -> {
+                            FutebolConfig.TACKLE_COOLDOWN.set((int) Math.round(DoubleArgumentType.getDouble(context, "segundos") * 20.0D));
+                            FutebolConfig.SPEC.save();
+                            return showTackle(context.getSource());
+                        })));
         event.getDispatcher().register(Commands.literal("ballcurve")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> show(context.getSource()))
@@ -22,6 +32,11 @@ public final class FutebolCommands {
                             FutebolConfig.SPEC.save(); // continua valendo depois de reiniciar
                             return show(context.getSource());
                         })));
+    }
+
+    private static int showTackle(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal("Recarga do carrinho: " + FutebolConfig.TACKLE_COOLDOWN.get() / 20.0D + "s"), false);
+        return 1;
     }
 
     private static int show(CommandSourceStack source) {

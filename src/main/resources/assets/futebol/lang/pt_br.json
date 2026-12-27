@@ -35,11 +35,11 @@
   "skill.futebol.destruidor": "O Destruidor",
   "skill.futebol.destruidor.desc": "Demora para carregar. Dá velocidade e ninguém consegue roubar a sua bola.",
   "skill.futebol.leao": "O Leão",
-  "skill.futebol.leao.desc": "Seu próximo chute é fortíssimo: dá dano, queima o campo por onde passa e não pode ser defendido.",
+  "skill.futebol.leao.desc": "Seu próximo chute é fortíssimo: dá dano, explode empurrando os adversários e não pode ser defendido.",
   "skill.futebol.leopardo": "O Leopardo",
-  "skill.futebol.leopardo.desc": "50s muito rápido e toma a bola ao encostar. Depois, 30s de lentidão.",
+  "skill.futebol.leopardo.desc": "50s muito rápido, chute mais forte e toma a bola ao encostar. Depois, 30s de lentidão.",
   "skill.futebol.rua": "Estilo de Rua",
-  "skill.futebol.rua.desc": "40s cego e muito rápido. Vê a bola brilhando e ninguém tira a sua bola.",
+  "skill.futebol.rua.desc": "40s cego e muito rápido. Vê tudo num raio de 30 blocos brilhando e ninguém tira a sua bola.",
   "message.futebol.leopard_on": "Leopardo ativado!",
   "message.futebol.street_on": "Estilo de Rua ativado!",
   "item.futebol.oculos": "Óculos de Jogo",
@@ -49,5 +49,9 @@
   "item.futebol.camisa_ubers": "Camisa Ubers",
   "item.futebol.camisa_pxg": "Camisa PXG",
   "item.futebol.camisa_manshine": "Camisa Manshine City",
-  "item.futebol.camisa_barcha": "Camisa FC Barcha"
+  "item.futebol.camisa_barcha": "Camisa FC Barcha",
+  "key.futebol.kick": "Chutar / cabecear",
+  "key.futebol.pass": "Passar",
+  "key.futebol.tackle": "Carrinho / investida / salto do goleiro",
+  "key.futebol.dash": "Dash (opcional)"
 }

@@ -43,6 +43,16 @@ public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
         part.zScale = z;
     }
 
+    private static void tint(ModelPart part, float wide, float deep, PoseStack pose, VertexConsumer consumer, int light) {
+        float x = part.xScale;
+        float z = part.zScale;
+        part.xScale = x * wide;
+        part.zScale = z * deep;
+        part.render(pose, consumer, light, OverlayTexture.NO_OVERLAY, 0.2F, 0.6F, 1.0F, 0.4F);
+        part.xScale = x;
+        part.zScale = z;
+    }
+
     @Override
     public void render(PoseStack pose, MultiBufferSource buffer, int light, AbstractClientPlayer player,
                        float limbSwing, float limbAmount, float partialTick, float age, float headYaw, float headPitch) {
@@ -51,20 +61,25 @@ public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
             return;
         }
         // camisa do time (o Camaleão azul fica sem ela por cima)
-        if ((flags & 1) == 0
-                && player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof JerseyItem jersey) {
+        if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof JerseyItem jersey) {
             VertexConsumer cloth = buffer.getBuffer(RenderType.entityCutoutNoCull(jersey.texture()));
             PlayerModel<AbstractClientPlayer> model = getParentModel();
             drawPart(model.body, 1.07F, 1.15F, pose, cloth, light);
             drawPart(model.rightArm, 1.15F, 1.15F, pose, cloth, light);
             drawPart(model.leftArm, 1.15F, 1.15F, pose, cloth, light);
         }
-        if ((flags & 1) != 0) {
-            VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(WHITE));
+        if ((flags & 1) != 0) { // véu azul transparente: a skin e a camisa continuam aparecendo
+            VertexConsumer veil = buffer.getBuffer(RenderType.entityTranslucent(WHITE));
+            PlayerModel<AbstractClientPlayer> model = getParentModel();
             pose.pushPose();
-            pose.scale(1.03F, 1.03F, 1.03F); // um pouco maior que a pele, para cobrir
-            getParentModel().renderToBuffer(pose, consumer, light, OverlayTexture.NO_OVERLAY, 0.1F, 0.35F, 1.0F, 1.0F);
+            pose.scale(1.03F, 1.03F, 1.03F);
+            model.renderToBuffer(pose, veil, light, OverlayTexture.NO_OVERLAY, 0.2F, 0.6F, 1.0F, 0.4F);
             pose.popPose();
+            if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof JerseyItem) {
+                tint(model.body, 1.1F, 1.2F, pose, veil, light);
+                tint(model.rightArm, 1.2F, 1.2F, pose, veil, light);
+                tint(model.leftArm, 1.2F, 1.2F, pose, veil, light);
+            }
         }
         if ((flags & 2) != 0) {
             pose.pushPose();

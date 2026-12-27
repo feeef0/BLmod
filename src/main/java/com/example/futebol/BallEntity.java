@@ -17,13 +17,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseFireBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -121,10 +120,10 @@ public class BallEntity extends Entity {
         }
         physics(level);
         if (fiery && getDeltaMovement().horizontalDistanceSqr() < 0.64D) {
-            fiery = false;
+            explode(level);
         }
         if (fiery) {
-            level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.3D, getZ(), 3, 0.15D, 0.15D, 0.15D, 0.02D);
+            level.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.3D, getZ(), 3, 0.15D, 0.15D, 0.15D, 0.02D);
         }
     }
 
@@ -162,10 +161,12 @@ public class BallEntity extends Entity {
 
             if (Math.abs(moved.x - step.x) > 1.0E-5D) {
                 v = new Vec3(-v.x * WALL_BOUNCE, v.y, v.z);
+                explode(level);
                 curveTicks = 0; // bater na parede acaba com o efeito
             }
             if (Math.abs(moved.z - step.z) > 1.0E-5D) {
                 v = new Vec3(v.x, v.y, -v.z * WALL_BOUNCE);
+                explode(level);
                 curveTicks = 0;
             }
             if (Math.abs(moved.y - step.y) > 1.0E-5D) {
@@ -180,7 +181,7 @@ public class BallEntity extends Entity {
                 return;
             }
             if (fiery) {
-                lionStep(level, i);
+                lionStep(level);
             }
             if (isRemoved()) {
                 return;
@@ -194,6 +195,26 @@ public class BallEntity extends Entity {
 
     // ------------------------------------------------------------ interação
 
+    /** Bola solta que acerta a cabeça de quem está de chuteiras quica para cima (dá tempo de cabecear). */
+    private boolean bounceOnHead(ServerPlayer p) {
+        Vec3 v = getDeltaMovement();
+        double height = getY() + getBbHeight() / 2.0D - p.getY();
+        double dx = getX() - p.getX();
+        double dz = getZ() - p.getZ();
+        if (height < 1.35D || height > 2.2D || dx * dx + dz * dz > 0.4D || v.lengthSqr() < 0.02D
+                || !(p.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem)
+                || p.getMainHandItem().getItem() instanceof GlovesItem
+                || p.getOffhandItem().getItem() instanceof GlovesItem) {
+            return false;
+        }
+        setDeltaMovement(-v.x * 0.2D, 0.3D, -v.z * 0.2D);
+        noControlTicks = 10;
+        lastToucher = p.getUUID();
+        this.hasImpulse = true;
+        playSound(SoundEvents.SLIME_BLOCK_HIT, 0.8F, 1.2F);
+        return true;
+    }
+
     private void touchPlayers(ServerLevel level) {
         double biggest = Math.max(FutebolConfig.DIVE_CATCH_RADIUS.get(), 1.5D);
         AABB box = getBoundingBox().inflate(biggest, 1.2D, biggest);
@@ -206,6 +227,9 @@ public class BallEntity extends Entity {
                     continue;
                 }
                 droppedBy = null;
+            }
+            if (controller == null && noControlTicks == 0 && !fiery && !p.isSpectator() && bounceOnHead(p)) {
+                return;
             }
             double speed = getDeltaMovement().length();
             boolean diving = FootballManager.isDiving(p.getUUID());
@@ -447,17 +471,7 @@ public class BallEntity extends Entity {
 
     // ----------------------------------------------------------------- leão
 
-    private void lionStep(ServerLevel level, int stepIndex) {
-        if (FutebolConfig.LION_FIRE.get() && ((tickCount + stepIndex) & 1) == 0) {
-            BlockPos fp = blockPosition();
-            if (level.isEmptyBlock(fp)) {
-                BlockState fire = BaseFireBlock.getState(level, fp);
-                if (fire.canSurvive(level, fp)) {
-                    level.setBlockAndUpdate(fp, fire);
-                    SkillFx.trackFire(level, fp);
-                }
-            }
-        }
+    private void lionStep(ServerLevel level) {
         ServerPlayer shooter = lastToucher != null ? level.getServer().getPlayerList().getPlayer(lastToucher) : null;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.35D))) {
             if (e == shooter || hitByShot.contains(e.getUUID()) || (shooter != null && Teams.sameTeam(shooter, e))) {
@@ -466,7 +480,34 @@ public class BallEntity extends Entity {
             hitByShot.add(e.getUUID());
             DamageSource source = shooter != null ? level.damageSources().playerAttack(shooter) : level.damageSources().magic();
             e.hurt(source, FutebolConfig.LION_DAMAGE.get().floatValue());
-            e.setSecondsOnFire(5);
+            explode(level);
+            return;
+        }
+    }
+
+    /** Explosão só de efeito: empurra os adversários, sem quebrar blocos nem acender fogo. */
+    private void explode(ServerLevel level) {
+        if (!fiery) {
+            return;
+        }
+        fiery = false;
+        ServerPlayer shooter = lastToucher != null ? level.getServer().getPlayerList().getPlayer(lastToucher) : null;
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.3D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3D, getZ(), 40, 0.6D, 0.4D, 0.6D, 0.12D);
+        level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.5F, 1.1F);
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4.0D))) {
+            if (e == shooter || e.isSpectator() || (shooter != null && Teams.sameTeam(shooter, e))) {
+                continue;
+            }
+            Vec3 away = new Vec3(e.getX() - getX(), 0.0D, e.getZ() - getZ());
+            double dist = away.length();
+            if (dist > 4.0D) {
+                continue;
+            }
+            away = dist < 0.01D ? new Vec3(1.0D, 0.0D, 0.0D) : away.scale(1.0D / dist);
+            double force = 1.6D - dist * 0.2D;
+            e.setDeltaMovement(away.x * force, 0.55D, away.z * force);
+            e.hurtMarked = true; // envia o empurrão para o cliente do jogador
         }
     }
 

@@ -35,11 +35,11 @@
   "skill.futebol.destruidor": "The Destroyer",
   "skill.futebol.destruidor.desc": "Slow to charge. Grants speed and nobody can steal your ball.",
   "skill.futebol.leao": "The Lion",
-  "skill.futebol.leao.desc": "Your next kick is huge: deals damage, burns the field it crosses and cannot be saved.",
+  "skill.futebol.leao.desc": "Your next shot is brutal: it deals damage, explodes pushing opponents and cannot be saved.",
   "skill.futebol.leopardo": "The Leopard",
-  "skill.futebol.leopardo.desc": "50s very fast, steals the ball on contact. Then 30s of slowness.",
+  "skill.futebol.leopardo.desc": "50s very fast, stronger kicks, steals the ball on contact. Then 30s of slowness.",
   "skill.futebol.rua": "Street Style",
-  "skill.futebol.rua.desc": "40s blind and very fast. The ball glows for you and nobody can take it.",
+  "skill.futebol.rua.desc": "40s blind and very fast. Everything within 30 blocks glows for you and nobody can take the ball.",
   "message.futebol.leopard_on": "Leopard activated!",
   "message.futebol.street_on": "Street Style activated!",
   "item.futebol.oculos": "Game Glasses",
@@ -49,5 +49,9 @@
   "item.futebol.camisa_ubers": "Ubers Jersey",
   "item.futebol.camisa_pxg": "PXG Jersey",
   "item.futebol.camisa_manshine": "Manshine City Jersey",
-  "item.futebol.camisa_barcha": "FC Barcha Jersey"
+  "item.futebol.camisa_barcha": "FC Barcha Jersey",
+  "key.futebol.kick": "Kick / header",
+  "key.futebol.pass": "Pass",
+  "key.futebol.tackle": "Tackle / lunge / keeper dive",
+  "key.futebol.dash": "Dash (optional)"
 }

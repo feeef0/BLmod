@@ -1,5 +1,6 @@
 package com.example.futebol.client;
 
+import com.example.futebol.BallEntity;
 import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballBootsItem;
 import com.example.futebol.ClientAnimData;
@@ -9,6 +10,7 @@ import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
 import com.example.futebol.network.DivePacket;
 import com.example.futebol.network.DropPacket;
+import com.example.futebol.network.HeaderPacket;
 import com.example.futebol.network.KickPacket;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.PassPacket;
@@ -37,6 +39,10 @@ public final class FootballClient {
 
     private static boolean prevLob;
     private static boolean prevUse;
+    private static boolean prevAttack;
+    private static boolean prevTackle;
+    private static boolean prevDash;
+    private static boolean headed;
     private static final boolean[] PREV_MOVE = new boolean[4];
     private static final long[] LAST_PRESS = {-100, -100, -100, -100};
     private static final int[] FORWARD = {1, 0, -1, 0};
@@ -76,13 +82,27 @@ public final class FootballClient {
             return;
         }
 
-        boolean attack = physicallyDown(mc.options.keyAttack);
-        boolean use = physicallyDown(mc.options.keyUse);
-        // desliga as ações normais (quebrar/colocar/comer) enquanto está de chuteiras
-        mc.options.keyAttack.setDown(false);
-        mc.options.keyUse.setDown(false);
-        while (mc.options.keyAttack.consumeClick()) { }
-        while (mc.options.keyUse.consumeClick()) { }
+        boolean attack = physicallyDown(ModKeys.KICK);
+        boolean use = physicallyDown(ModKeys.PASS);
+        boolean tackle = physicallyDown(ModKeys.TACKLE);
+        boolean dash = physicallyDown(ModKeys.DASH);
+        boolean tacklePressed = tackle && !prevTackle;
+        boolean dashPressed = dash && !prevDash;
+        prevTackle = tackle;
+        prevDash = dash;
+        // só desliga a ação normal do jogo se ela estiver na mesma tecla de uma ação de futebol
+        mute(mc.options.keyAttack);
+        mute(mc.options.keyUse);
+        mute(mc.options.keySwapOffhand);
+
+        // cabeçada: no ar, com a bola na altura da cabeça, apertou chutar
+        if (attack && !prevAttack && !player.onGround() && ballAtHead(player)) {
+            ModNetwork.CHANNEL.sendToServer(new HeaderPacket());
+            headed = true;
+        }
+        prevAttack = attack;
+        headed &= attack;
+        attack &= !headed; // o mesmo clique não vira chute depois
 
         // chute: carrega enquanto segura, chuta ao soltar (a mira vale no instante do chute)
         // o botão de bater dá o chute normal; a tecla G dá o chute por cima
@@ -101,7 +121,6 @@ public final class FootballClient {
 
         AimLock.update(player, charge > 0);
         if (AimLock.isLocked()) { // chutando: nada de passe, carrinho ou dash
-            while (mc.options.keySwapOffhand.consumeClick()) { }
             prevUse = use;
             return;
         }
@@ -112,11 +131,11 @@ public final class FootballClient {
         }
         prevUse = use;
 
-        // carrinho (com Ctrl) ou investida: usa a tecla de "trocar item de mão" (F)
+        // carrinho (com a tecla de correr) ou investida
         // goleiro (luvas na mão): a mesma tecla vira o salto longo, na direção em que está andando
         boolean keeper = player.getMainHandItem().getItem() instanceof GlovesItem
                 || player.getOffhandItem().getItem() instanceof GlovesItem;
-        while (mc.options.keySwapOffhand.consumeClick()) {
+        if (tacklePressed) {
             if (keeper) {
                 int forward = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
                 int strafe = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
@@ -124,6 +143,12 @@ public final class FootballClient {
             } else {
                 ModNetwork.CHANNEL.sendToServer(new TacklePacket(physicallyDown(mc.options.keySprint)));
             }
+        }
+
+        if (dashPressed) { // tecla própria de dash (opcional, sem tecla por padrão)
+            int forward = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
+            int strafe = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
+            ModNetwork.CHANNEL.sendToServer(new DashPacket(forward == 0 && strafe == 0 ? 1 : forward, strafe));
         }
 
         // dash: tocar duas vezes numa tecla de andar
@@ -159,10 +184,26 @@ public final class FootballClient {
         }
     }
 
+    private static void mute(KeyMapping vanilla) {
+        InputConstants.Key key = vanilla.getKey();
+        if (key.equals(ModKeys.KICK.getKey()) || key.equals(ModKeys.PASS.getKey()) || key.equals(ModKeys.TACKLE.getKey())) {
+            vanilla.setDown(false);
+            while (vanilla.consumeClick()) { }
+        }
+    }
+
+    private static boolean ballAtHead(LocalPlayer player) {
+        return !player.level().getEntitiesOfClass(BallEntity.class, player.getBoundingBox().inflate(1.6D),
+                ball -> !ball.isDead() && ball.getBoundingBox().getCenter().distanceTo(player.getEyePosition()) <= 1.5D).isEmpty();
+    }
+
     /** Estado real do botão/tecla (a gente zera o estado "lógico" para o jogo não quebrar blocos). */
     private static boolean physicallyDown(KeyMapping mapping) {
         long window = Minecraft.getInstance().getWindow().getWindow();
         InputConstants.Key key = mapping.getKey();
+        if (mapping.isUnbound()) {
+            return false;
+        }
         if (key.getType() == InputConstants.Type.MOUSE) {
             return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
         }

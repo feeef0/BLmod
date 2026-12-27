@@ -5,10 +5,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * Teclas próprias. As demais ações usam as teclas que já existem no jogo (e que você pode trocar em Controles):
- * bater/quebrar = chutar, usar/colocar = passar, "trocar item de mão" (F) = carrinho/investida, andar duas vezes = dash.
- */
+/** Todas as teclas do mod aparecem em Opções > Controles e podem ser trocadas. */
 public final class ModKeys {
     public static final String CATEGORY = "key.categories.futebol";
 
@@ -23,6 +20,18 @@ public final class ModKeys {
 
     public static final KeyMapping DROP = new KeyMapping("key.futebol.drop",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V), CATEGORY);
+
+    public static final KeyMapping KICK = new KeyMapping("key.futebol.kick",
+            KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_LEFT), CATEGORY);
+
+    public static final KeyMapping PASS = new KeyMapping("key.futebol.pass",
+            KeyConflictContext.IN_GAME, InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_RIGHT), CATEGORY);
+
+    public static final KeyMapping TACKLE = new KeyMapping("key.futebol.tackle",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_F), CATEGORY);
+
+    public static final KeyMapping DASH = new KeyMapping("key.futebol.dash",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(InputConstants.UNKNOWN.getValue()), CATEGORY);
 
     private ModKeys() {}
 }

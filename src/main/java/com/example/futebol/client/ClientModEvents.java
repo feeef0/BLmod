@@ -44,6 +44,10 @@ public class ClientModEvents {
         event.register(ModKeys.SKILL_MENU);
         event.register(ModKeys.LOB);
         event.register(ModKeys.DROP);
+        event.register(ModKeys.KICK);
+        event.register(ModKeys.PASS);
+        event.register(ModKeys.TACKLE);
+        event.register(ModKeys.DASH);
     }
 
     @SubscribeEvent
