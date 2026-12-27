@@ -35,5 +35,11 @@
   "skill.futebol.destruidor": "The Destroyer",
   "skill.futebol.destruidor.desc": "Slow to charge. Grants speed and nobody can steal your ball.",
   "skill.futebol.leao": "The Lion",
-  "skill.futebol.leao.desc": "Your next kick is huge: deals damage, burns the field it crosses and cannot be saved."
+  "skill.futebol.leao.desc": "Your next kick is huge: deals damage, burns the field it crosses and cannot be saved.",
+  "skill.futebol.leopardo": "The Leopard",
+  "skill.futebol.leopardo.desc": "2 min very fast, steals the ball on contact. Then 30s of slowness.",
+  "skill.futebol.rua": "Street Style",
+  "skill.futebol.rua.desc": "1:30 blind and very fast. The ball glows for you and nobody can take it.",
+  "message.futebol.leopard_on": "Leopard activated!",
+  "message.futebol.street_on": "Street Style activated!"
 }

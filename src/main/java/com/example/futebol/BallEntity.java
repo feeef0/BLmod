@@ -212,7 +212,7 @@ public class BallEntity extends Entity {
             double reach = diving ? FutebolConfig.DIVE_CATCH_RADIUS.get() : FutebolConfig.CATCH_RADIUS.get();
             double maxSpeed = diving ? MAX_DIVE_CATCH_SPEED : MAX_CATCH_SPEED;
             // luvas: o goleiro pega a bola que bate nele
-            if (noCatchTicks == 0 && !fiery && speed < maxSpeed
+            if (noCatchTicks == 0 && !fiery && speed < maxSpeed && !isStreetLocked(p)
                     && FootballManager.hasGloves(p) && distanceToSqr(p) <= reach * reach) {
                 catchBy(p);
                 return;
@@ -355,8 +355,23 @@ public class BallEntity extends Entity {
         setDeltaMovement(Vec3.ZERO);
     }
 
+    /** Com o Estilo de Rua, quem está com a bola não pode ser desarmado por ninguém. */
+    private boolean isStreetLocked(ServerPlayer other) {
+        return controller != null && !controller.equals(other.getUUID())
+                && FootballManager.isStreetActive(controller, level().getGameTime());
+    }
+
+    /** Só no cliente: brilha apenas para quem está com o Estilo de Rua. */
+    @Override
+    public boolean isCurrentlyGlowing() {
+        return (level().isClientSide && ClientFootballData.street && !isDead()) || super.isCurrentlyGlowing();
+    }
+
     /** O Destruidor ativo protege a bola dele contra adversários. */
     public boolean isProtectedFrom(ServerPlayer thief) {
+        if (isStreetLocked(thief)) {
+            return true;
+        }
         UUID owner = controller != null ? controller : lastToucher;
         if (owner == null || owner.equals(thief.getUUID())) {
             return false;

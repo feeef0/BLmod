@@ -39,7 +39,9 @@ public final class FootballManager {
     private static final Map<UUID, Motion> MOTION = new HashMap<>();
     private static final Map<UUID, Long> DESTROYER_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
-    private static final Map<UUID, Boolean> ACTIVE_SYNCED = new HashMap<>();
+    private static final Map<UUID, Long> STREET_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> LEOPARD_STEAL_CD = new HashMap<>();
+    private static final Map<UUID, Integer> ACTIVE_SYNCED = new HashMap<>();
 
     /** Carrinho ou investida em andamento. */
     private static final class Motion {
@@ -76,7 +78,16 @@ public final class FootballManager {
     }
 
     private static boolean isActive(UUID id, long now) {
-        return isDestroyerActive(id, now) || isLionArmed(id, now);
+        return isDestroyerActive(id, now) || isLionArmed(id, now) || isStreetActive(id, now);
+    }
+
+    public static boolean isStreetActive(UUID id, long now) {
+        Long until = STREET_UNTIL.get(id);
+        return until != null && now < until;
+    }
+
+    private static boolean isLeopardActive(ServerPlayer p, long now) {
+        return data(p).getLong("LeopardUntil") > now;
     }
 
     private static CompoundTag data(Player p) {
@@ -116,13 +127,16 @@ public final class FootballManager {
         FootballSkill s = skill(p);
         long now = p.level().getGameTime();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
-                new SyncFootballPacket(s == null ? -1 : s.ordinal(), Math.round(ult(p)), isActive(p.getUUID(), now)));
+                new SyncFootballPacket(s == null ? -1 : s.ordinal(), Math.round(ult(p)), isActive(p.getUUID(), now) || isLeopardActive(p, now), isStreetActive(p.getUUID(), now)));
     }
 
     public static void copyData(Player from, Player to) {
         CompoundTag old = from.getPersistentData();
         if (old.contains(ROOT, Tag.TAG_COMPOUND)) {
-            to.getPersistentData().put(ROOT, old.getCompound(ROOT).copy());
+            CompoundTag copy = old.getCompound(ROOT).copy();
+            copy.remove("LeopardUntil"); // morrer encerra os efeitos
+            to.getPersistentData().put(ROOT, copy);
+            STREET_UNTIL.remove(from.getUUID());
         }
     }
 
@@ -136,6 +150,7 @@ public final class FootballManager {
         DESTROYER_UNTIL.remove(id);
         LION_UNTIL.remove(id);
         ACTIVE_SYNCED.remove(id);
+        LEOPARD_STEAL_CD.remove(id);
     }
 
     private static void msg(ServerPlayer p, String key, Object... args) {
@@ -444,6 +459,8 @@ public final class FootballManager {
             case CHAMELEON -> castChameleon(p);
             case DESTROYER -> castDestroyer(p);
             case LION -> castLion(p);
+            case LEOPARD -> castLeopard(p);
+            case STREET -> castStreet(p);
         };
         if (ok) {
             setUlt(p, 0.0F);
@@ -508,6 +525,8 @@ public final class FootballManager {
             case COBRA -> castCobra(p);
             case DESTROYER -> castDestroyer(p);
             case LION -> castLion(p);
+            case LEOPARD -> castLeopard(p);
+            case STREET -> castStreet(p);
             default -> false;
         };
     }
@@ -533,6 +552,57 @@ public final class FootballManager {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.PLAYERS, 1.0F, 0.6F);
         sync(p);
         return true;
+    }
+
+    /** Leopardo: muito rápido e toma a bola ao encostar; depois fica lento. */
+    private static boolean castLeopard(ServerPlayer p) {
+        int ticks = FutebolConfig.LEOPARD_SECONDS.get() * 20;
+        data(p).putLong("LeopardUntil", p.level().getGameTime() + ticks);
+        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 3, false, true));
+        msg(p, "message.futebol.leopard_on");
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PHANTOM_SWOOP, SoundSource.PLAYERS, 1.0F, 0.6F);
+        sync(p);
+        return true;
+    }
+
+    /** Estilo de Rua: cego, muito rápido, vê a bola brilhando e ninguém tira a bola dele. */
+    private static boolean castStreet(ServerPlayer p) {
+        int ticks = FutebolConfig.STREET_SECONDS.get() * 20;
+        STREET_UNTIL.put(p.getUUID(), p.level().getGameTime() + ticks);
+        p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 3, false, true));
+        msg(p, "message.futebol.street_on");
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.7F);
+        sync(p);
+        return true;
+    }
+
+    private static void tickLeopard(ServerPlayer p, long now) {
+        long until = data(p).getLong("LeopardUntil");
+        if (until == 0L) {
+            return;
+        }
+        if (now >= until) { // acabou: vem o cansaço
+            data(p).remove("LeopardUntil");
+            int slow = FutebolConfig.LEOPARD_SLOW_SECONDS.get() * 20;
+            if (slow > 0) {
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 0, false, true));
+            }
+            sync(p);
+            return;
+        }
+        if (!hasBoots(p) || p.isSpectator()) {
+            return;
+        }
+        BallEntity ball = nearestBall(p, 1.6D);
+        if (ball == null || ball.getController() == null || ball.getController().equals(p.getUUID())) {
+            return;
+        }
+        ServerPlayer owner = p.server.getPlayerList().getPlayer(ball.getController());
+        if (owner != null && !Teams.sameTeam(p, owner) && ready(LEOPARD_STEAL_CD, p, 20)) {
+            stealBall(p, 1.6D);
+        }
     }
 
     private static ServerPlayer lookTarget(ServerPlayer p, double range) {
@@ -565,6 +635,8 @@ public final class FootballManager {
         UUID id = p.getUUID();
         long now = p.level().getGameTime();
 
+        tickLeopard(p, now);
+
         Motion m = MOTION.get(id);
         if (m != null) {
             if (now > m.end || !hasBoots(p)) {
@@ -588,10 +660,10 @@ public final class FootballManager {
             }
         }
         if (now % 10L == 0L) { // avisa o cliente quando o efeito termina
-            boolean active = isActive(id, now);
-            Boolean last = ACTIVE_SYNCED.get(id);
-            if (last == null || last != active) {
-                ACTIVE_SYNCED.put(id, active);
+            int state = (isActive(id, now) || isLeopardActive(p, now) ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0);
+            Integer last = ACTIVE_SYNCED.get(id);
+            if (last == null || last != state) {
+                ACTIVE_SYNCED.put(id, state);
                 sync(p);
             }
         }

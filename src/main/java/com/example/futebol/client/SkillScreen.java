@@ -14,7 +14,7 @@ import net.minecraft.world.item.Items;
 /** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
     private static final int PANEL_W = 250;
-    private static final int PANEL_H = 190;
+    private static final int PANEL_H = 214;
 
     private int left;
     private int top;
@@ -31,7 +31,7 @@ public class SkillScreen extends Screen {
         for (int i = 0; i < skills.length; i++) {
             final FootballSkill skill = skills[i];
             this.addRenderableWidget(Button.builder(Component.translatable(skill.key()), b -> choose(skill))
-                    .bounds(left + 40, top + 28 + i * 26, 170, 22).build());
+                    .bounds(left + 40, top + 28 + i * 22, 170, 20).build());
         }
     }
 
@@ -51,25 +51,26 @@ public class SkillScreen extends Screen {
 
         FootballSkill[] skills = FootballSkill.values();
         ItemStack[] icons = {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.SLIME_BALL),
-                new ItemStack(Items.TNT), new ItemStack(Items.BLAZE_POWDER)};
+                new ItemStack(Items.TNT), new ItemStack(Items.BLAZE_POWDER),
+                new ItemStack(Items.RABBIT_FOOT), new ItemStack(Items.ENDER_EYE)};
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
         for (int i = 0; i < skills.length; i++) {
-            g.renderItem(icons[i], left + 16, top + 31 + i * 26);
+            g.renderItem(icons[i], left + 16, top + 30 + i * 22);
             if (skills[i] == current) {
-                g.renderOutline(left + 38, top + 26 + i * 26, 174, 26, 0xFFFFAA00);
+                g.renderOutline(left + 38, top + 27 + i * 22, 174, 22, 0xFFFFAA00);
             }
         }
         super.render(g, mouseX, mouseY, partialTick);
 
         FootballSkill shown = current;
         for (int i = 0; i < skills.length; i++) { // descrição da skill sob o mouse (ou da escolhida)
-            int by = top + 28 + i * 26;
-            if (mouseX >= left + 40 && mouseX <= left + 210 && mouseY >= by && mouseY <= by + 22) {
+            int by = top + 28 + i * 22;
+            if (mouseX >= left + 40 && mouseX <= left + 210 && mouseY >= by && mouseY <= by + 20) {
                 shown = skills[i];
             }
         }
         if (shown != null) {
-            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 138, PANEL_W - 28, 0xBBBBBB);
+            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 164, PANEL_W - 28, 0xBBBBBB);
         }
     }
 

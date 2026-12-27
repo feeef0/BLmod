@@ -36,6 +36,11 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue KICKS_CHAMELEON;
     public static final ForgeConfigSpec.IntValue KICKS_DESTROYER;
     public static final ForgeConfigSpec.IntValue KICKS_LION;
+    public static final ForgeConfigSpec.IntValue KICKS_LEOPARD;
+    public static final ForgeConfigSpec.IntValue KICKS_STREET;
+    public static final ForgeConfigSpec.IntValue LEOPARD_SECONDS;
+    public static final ForgeConfigSpec.IntValue LEOPARD_SLOW_SECONDS;
+    public static final ForgeConfigSpec.IntValue STREET_SECONDS;
     public static final ForgeConfigSpec.DoubleValue COBRA_RADIUS;
     public static final ForgeConfigSpec.IntValue COBRA_BLIND_SECONDS;
     public static final ForgeConfigSpec.IntValue DESTROYER_SECONDS;
@@ -85,12 +90,17 @@ public final class FutebolConfig {
         b.pop();
 
         b.comment("Skills de ULT").push("skills");
-        KICKS_COBRA = b.comment("Chutes para carregar a ULT da Cobra").defineInRange("kicksCobra", 6, 1, 100);
-        KICKS_CHAMELEON = b.comment("Chutes para carregar a ULT do Camaleão").defineInRange("kicksChameleon", 6, 1, 100);
+        KICKS_COBRA = b.comment("Chutes para carregar a ULT da Cobra").defineInRange("ultKicksCobra", 2, 1, 100);
+        KICKS_CHAMELEON = b.comment("Chutes para carregar a ULT do Camaleão").defineInRange("ultKicksChameleon", 3, 1, 100);
         KICKS_DESTROYER = b.comment("Chutes para carregar a ULT do Destruidor (demora mais)").defineInRange("kicksDestroyer", 14, 1, 100);
-        KICKS_LION = b.comment("Chutes para carregar a ULT do Leão").defineInRange("kicksLion", 10, 1, 100);
+        KICKS_LION = b.comment("Chutes para carregar a ULT do Leão").defineInRange("ultKicksLion", 5, 1, 100);
         COBRA_RADIUS = b.comment("Raio (blocos) em que a Cobra rouba a bola").defineInRange("cobraRadius", 3.0D, 1.0D, 15.0D);
         COBRA_BLIND_SECONDS = b.comment("Segundos de cegueira do adversário").defineInRange("cobraBlindSeconds", 6, 1, 60);
+        KICKS_LEOPARD = b.comment("Chutes para carregar a ULT do Leopardo").defineInRange("ultKicksLeopard", 8, 1, 100);
+        KICKS_STREET = b.comment("Chutes para carregar a ULT do Estilo de Rua").defineInRange("ultKicksStreet", 8, 1, 100);
+        LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardSeconds", 120, 1, 600);
+        LEOPARD_SLOW_SECONDS = b.comment("Lentidão depois do Leopardo (segundos)").defineInRange("leopardSlowSeconds", 30, 0, 600);
+        STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetSeconds", 90, 1, 600);
         DESTROYER_SECONDS = b.comment("Duração do Destruidor (segundos)").defineInRange("destroyerSeconds", 15, 1, 120);
         DESTROYER_SPEED_LEVEL = b.comment("Nível de Velocidade do Destruidor (1 = Velocidade I)").defineInRange("destroyerSpeedLevel", 2, 1, 5);
         LION_SPEED = b.comment("Velocidade do chute do Leão").defineInRange("lionSpeed", 4.0D, 1.0D, 8.0D);
