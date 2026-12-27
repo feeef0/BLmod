@@ -99,6 +99,13 @@ public final class FootballClient {
             prevLob = false;
         }
 
+        AimLock.update(player, charge > 0);
+        if (AimLock.isLocked()) { // chutando: nada de passe, carrinho ou dash
+            while (mc.options.keySwapOffhand.consumeClick()) { }
+            prevUse = use;
+            return;
+        }
+
         // passe
         if (use && !prevUse) {
             ModNetwork.CHANNEL.sendToServer(new PassPacket());
@@ -143,6 +150,7 @@ public final class FootballClient {
     }
 
     private static void reset() {
+        AimLock.release();
         charge = 0;
         prevLob = false;
         prevUse = false;

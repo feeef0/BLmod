@@ -19,6 +19,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
@@ -285,6 +286,12 @@ public final class FootballManager {
             double yaw = Math.toRadians(p.getYRot());
             dir = new Vec3(-Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle));
         }
+        if (!lob) { // chute normal: sai do pé e sobe em curva até a mira
+            double scale = FutebolConfig.BALL_SPEED_SCALE.get();
+            dir = aimVelocity(p, ball, speed * scale);
+            speed = 1.0D / scale; // dir já é a velocidade final
+        }
+        ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(dir.scale(speed), p, lion);
 
         animate(p, ClientAnimData.KICK);
@@ -297,6 +304,62 @@ public final class FootballManager {
         if (skill != null && !lion) {
             setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
         }
+    }
+
+    /**
+     * Velocidade para a bola subir do pé até o ponto da mira, sem passar acima dele.
+     * Repete a conta da física da bola (gravidade 0.04 e resistência do ar) em BallEntity.
+     */
+    private static Vec3 aimVelocity(ServerPlayer p, BallEntity ball, double speed) {
+        Vec3 look = p.getLookAngle();
+        HitResult hit = p.pick(30.0D, 1.0F, false);
+        // mirando no vazio: considera um ponto 12 blocos à frente
+        Vec3 target = hit.getType() == HitResult.Type.MISS ? p.getEyePosition().add(look.scale(12.0D)) : hit.getLocation();
+        Vec3 from = ball.position().add(0.0D, ball.getBbHeight() / 2.0D, 0.0D);
+
+        double yaw = Math.toRadians(p.getYRot());
+        Vec3 forward = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
+        Vec3 flat = new Vec3(target.x - from.x, 0.0D, target.z - from.z);
+        double dist = flat.length();
+        Vec3 dir;
+        if (dist < 1.0D || flat.dot(forward) <= 0.0D) { // mirando no próprio pé
+            dir = forward;
+            dist = 1.0D;
+        } else {
+            dir = flat.scale(1.0D / dist);
+        }
+
+        double height = target.y - from.y;
+        double air = FutebolConfig.BALL_AIR_DRAG.get();
+        // ticks para a bola chegar no alto da curva
+        int apex = Math.max(1, (int) Math.round(Math.sqrt(2.0D * Math.max(height, 0.0D) / 0.04D)));
+
+        int ticks = 0;
+        double sum = 0.0D;
+        double drag = 1.0D;
+        while (ticks < apex && sum * speed < dist) {
+            drag *= air;
+            sum += drag;
+            ticks++;
+        }
+        // chute forte: chega na mira; chute fraco: sobe até a altura da mira e cai antes
+        double horizontal = sum * speed >= dist ? dist / sum : speed;
+        if (sum * speed >= dist) {
+            apex = ticks;
+        }
+
+        double rise = 0.0D; // quanto sobe por unidade de velocidade inicial
+        double fall = 0.0D; // quanto a gravidade puxa para baixo
+        double up = 1.0D;
+        double gravity = 0.0D;
+        for (int i = 0; i < apex; i++) {
+            up *= 0.99D;
+            rise += up;
+            gravity = (gravity - 0.04D) * 0.99D;
+            fall += gravity;
+        }
+        double vertical = height <= 0.0D ? 0.0D : Mth.clamp((height - fall) / rise, 0.0D, 1.8D);
+        return new Vec3(dir.x * horizontal, vertical, dir.z * horizontal);
     }
 
     /** Só larga a bola que o jogador está conduzindo ou segurando, sem chutar. */
