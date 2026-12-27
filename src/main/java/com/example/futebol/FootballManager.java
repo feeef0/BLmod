@@ -305,6 +305,7 @@ public final class FootballManager {
         Vec3 dir = new Vec3(look.x, Math.max(look.y, 0.04D), look.z).normalize();
         if (lob) { // sobe em arco: a direção vem da mira, a inclinação é fixa
             speed = Mth.lerp(t, FutebolConfig.LOB_MIN_SPEED.get(), FutebolConfig.LOB_MAX_SPEED.get());
+            speed *= 0.6D / FutebolConfig.BALL_SPEED_SCALE.get(); // mantém altura para passar por cima
             double angle = Math.toRadians(FutebolConfig.LOB_ANGLE.get());
             double yaw = Math.toRadians(p.getYRot());
             dir = new Vec3(-Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle));
