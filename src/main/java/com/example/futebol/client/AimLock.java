@@ -18,11 +18,15 @@ import net.minecraftforge.fml.common.Mod;
 /** Enquanto o chute carrega (com a bola por perto), trava a câmera, o corpo e o andar. */
 @Mod.EventBusSubscriber(modid = FutebolMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class AimLock {
+    private static final float MEMORY = 8.0F; // graus de movimento do mouse que contam
     private static boolean locked;
     private static float yaw;
     private static float pitch;
     private static float bodyYaw;
-    private static float turned; // quanto o mouse andou para os lados durante a carga
+    private static float mouseX; // direção recente do mouse durante a carga
+    private static float mouseY; // positivo = para baixo
+    private static float dot;    // posição da bolinha em graus (0 = em cima, 90 = direita)
+    private static long lastTime;
     private static boolean curving;
 
     /** Chamado todo tick: liga ou desliga a trava. */
@@ -32,7 +36,10 @@ public final class AimLock {
             yaw = player.getYRot();
             pitch = player.getXRot();
             bodyYaw = player.yBodyRot;
-            turned = 0.0F;
+            mouseX = 0.0F;
+            mouseY = 0.0F;
+            dot = 0.0F;
+            lastTime = System.nanoTime();
             curving = false;
         }
         locked = wanted;
@@ -49,11 +56,28 @@ public final class AimLock {
 
     /** Posição da bolinha em graus (0 = em cima da mira), ou NaN se não há efeito. */
     static float spin() {
-        return locked && curving ? angle() : Float.NaN;
+        return locked && curving ? dot : Float.NaN;
     }
 
-    private static float angle() {
-        return (turned * 4.0F) % 360.0F;
+    /** A bolinha gira pelo círculo, pelo caminho mais curto, até o lado para onde o mouse foi. */
+    private static void follow(float dx, float dy) {
+        mouseX += dx;
+        mouseY += dy;
+        float length = Mth.sqrt(mouseX * mouseX + mouseY * mouseY);
+        if (length > MEMORY) { // esquece o movimento antigo, para mudar de direção rápido
+            mouseX *= MEMORY / length;
+            mouseY *= MEMORY / length;
+        }
+        curving |= length > 2.0F;
+
+        long now = System.nanoTime();
+        float seconds = Math.min((now - lastTime) / 1.0E9F, 0.1F);
+        lastTime = now;
+        if (curving) {
+            float target = (float) Math.toDegrees(Math.atan2(mouseX, -mouseY));
+            float step = 1.0F - (float) Math.exp(-seconds * 14.0F);
+            dot = Mth.wrapDegrees(dot + Mth.wrapDegrees(target - dot) * step);
+        }
     }
 
     private static boolean ballNear(LocalPlayer player) {
@@ -66,9 +90,12 @@ public final class AimLock {
         if (!locked) {
             return;
         }
-        // a câmera está travada: o movimento lateral do mouse gira a bolinha
-        turned += Mth.wrapDegrees(player.getYRot() - yaw);
-        curving |= Math.abs(turned) > 2.0F;
+        // a câmera está travada: o movimento do mouse vira a direção da bolinha
+        float dy = player.getXRot() - pitch;
+        if (Minecraft.getInstance().options.invertYMouse().get()) {
+            dy = -dy;
+        }
+        follow(Mth.wrapDegrees(player.getYRot() - yaw), dy);
         player.setYRot(yaw);
         player.setXRot(pitch);
         player.yRotO = yaw;
@@ -92,7 +119,7 @@ public final class AimLock {
         if (!locked || !event.getOverlay().id().equals(VanillaGuiOverlay.CROSSHAIR.id())) {
             return;
         }
-        double rad = Math.toRadians(angle());
+        double rad = Math.toRadians(dot);
         int x = event.getWindow().getGuiScaledWidth() / 2 + (int) Math.round(Math.sin(rad) * 12.0D);
         int y = event.getWindow().getGuiScaledHeight() / 2 - (int) Math.round(Math.cos(rad) * 12.0D);
         event.getGuiGraphics().fill(x - 2, y - 2, x + 2, y + 2, curving ? 0xFFE53030 : 0xFFFFFFFF);
