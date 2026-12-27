@@ -2,11 +2,13 @@ package com.example.futebol.client;
 
 import com.example.futebol.ClientPlayerFx;
 import com.example.futebol.FutebolMod;
+import com.example.futebol.JerseyItem;
 import com.example.futebol.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,10 +17,11 @@ import net.minecraft.client.renderer.entity.layers.CustomHeadLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** Pinta o Camaleão de azul e coloca os Óculos de Jogo no rosto, sem mexer no inventário. */
+/** Desenha as camisas, pinta o Camaleão de azul e coloca os Óculos de Jogo no rosto, sem mexer no inventário. */
 public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation WHITE = new ResourceLocation(FutebolMod.MOD_ID, "textures/models/branco.png");
 
@@ -26,12 +29,35 @@ public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
         super(parent);
     }
 
+    /** Desenha a parte do corpo um pouco maior que a pele e devolve o tamanho original. */
+    private static void drawPart(ModelPart part, float wide, float deep, PoseStack pose, VertexConsumer consumer, int light) {
+        float x = part.xScale;
+        float y = part.yScale;
+        float z = part.zScale;
+        part.xScale = x * wide;
+        part.yScale = y * 1.03F;
+        part.zScale = z * deep;
+        part.render(pose, consumer, light, OverlayTexture.NO_OVERLAY);
+        part.xScale = x;
+        part.yScale = y;
+        part.zScale = z;
+    }
+
     @Override
     public void render(PoseStack pose, MultiBufferSource buffer, int light, AbstractClientPlayer player,
                        float limbSwing, float limbAmount, float partialTick, float age, float headYaw, float headPitch) {
         int flags = ClientPlayerFx.get(player.getId());
-        if (flags == 0 || player.isInvisible()) {
+        if (player.isInvisible()) {
             return;
+        }
+        // camisa do time (o Camaleão azul fica sem ela por cima)
+        if ((flags & 1) == 0
+                && player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof JerseyItem jersey) {
+            VertexConsumer cloth = buffer.getBuffer(RenderType.entityCutoutNoCull(jersey.texture()));
+            PlayerModel<AbstractClientPlayer> model = getParentModel();
+            drawPart(model.body, 1.07F, 1.15F, pose, cloth, light);
+            drawPart(model.rightArm, 1.15F, 1.15F, pose, cloth, light);
+            drawPart(model.leftArm, 1.15F, 1.15F, pose, cloth, light);
         }
         if ((flags & 1) != 0) {
             VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(WHITE));

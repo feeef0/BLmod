@@ -27,5 +27,16 @@ public final class ModItems {
     public static final RegistryObject<Item> GLASSES = ITEMS.register("oculos",
             () -> new Item(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> JERSEY_TAXERS = jersey("taxers", 0);
+    public static final RegistryObject<Item> JERSEY_BASTARD = jersey("bastard", 1);
+    public static final RegistryObject<Item> JERSEY_UBERS = jersey("ubers", 2);
+    public static final RegistryObject<Item> JERSEY_PXG = jersey("pxg", 3);
+    public static final RegistryObject<Item> JERSEY_MANSHINE = jersey("manshine", 4);
+    public static final RegistryObject<Item> JERSEY_BARCHA = jersey("barcha", 5);
+
+    private static RegistryObject<Item> jersey(String id, int number) {
+        return ITEMS.register("camisa_" + id, () -> new JerseyItem(id, number, new Item.Properties().stacksTo(1)));
+    }
+
     private ModItems() {}
 }

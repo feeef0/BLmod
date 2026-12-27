@@ -24,6 +24,12 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BALL.get());
                         output.accept(ModItems.GLOVES.get());
                         output.accept(ModItems.GLASSES.get());
+                        output.accept(ModItems.JERSEY_TAXERS.get());
+                        output.accept(ModItems.JERSEY_BASTARD.get());
+                        output.accept(ModItems.JERSEY_UBERS.get());
+                        output.accept(ModItems.JERSEY_PXG.get());
+                        output.accept(ModItems.JERSEY_MANSHINE.get());
+                        output.accept(ModItems.JERSEY_BARCHA.get());
                         for (int color : TEAM_COLORS) {
                             ItemStack vest = new ItemStack(ModItems.VEST.get());
                             ((DyeableLeatherItem) vest.getItem()).setColor(vest, color);
