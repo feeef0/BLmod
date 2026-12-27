@@ -27,10 +27,6 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue DIVE_LIFT;
     public static final ForgeConfigSpec.IntValue DIVE_TICKS;
     public static final ForgeConfigSpec.DoubleValue DIVE_CATCH_RADIUS;
-    public static final ForgeConfigSpec.BooleanValue CAMERA_ENABLED;
-    public static final ForgeConfigSpec.DoubleValue CAMERA_BACK;
-    public static final ForgeConfigSpec.DoubleValue CAMERA_HEIGHT;
-    public static final ForgeConfigSpec.DoubleValue CAMERA_PITCH;
 
     public static final ForgeConfigSpec.IntValue KICKS_COBRA;
     public static final ForgeConfigSpec.IntValue KICKS_CHAMELEON;
@@ -61,7 +57,7 @@ public final class FutebolConfig {
         LUNGE_SPEED = b.comment("Impulso da investida").defineInRange("lungeSpeed", 0.8D, 0.1D, 4.0D);
         b.pop();
 
-        b.comment("Domínio de bola, goleiro e câmera").push("jogo");
+        b.comment("Domínio de bola, goleiro").push("jogo");
         BALL_SPEED_SCALE = b.comment("Multiplicador da velocidade de todos os chutes e passes (1.0 = valor original)")
                 .defineInRange("ballSpeedScale", 0.8D, 0.2D, 2.0D);
         BALL_GROUND_FRICTION = b.comment("Atrito da bola rolando no chão (menor = para mais rápido; 0.94 era 'gelo')")
@@ -78,11 +74,6 @@ public final class FutebolConfig {
         DIVE_TICKS = b.comment("Duração do salto longo (ticks)").defineInRange("diveTicks", 16, 6, 60);
         DIVE_CATCH_RADIUS = b.comment("Alcance de defesa durante o salto longo (blocos)")
                 .defineInRange("diveCatchRadius", 3.0D, 1.0D, 6.0D);
-        CAMERA_ENABLED = b.comment("Câmera em terceira pessoa estilo Rematch enquanto estiver de chuteiras")
-                .define("cameraEnabled", true);
-        CAMERA_BACK = b.comment("Distância da câmera atrás do jogador").defineInRange("cameraBack", 4.6D, 1.0D, 12.0D);
-        CAMERA_HEIGHT = b.comment("Altura da câmera acima da cabeça do jogador").defineInRange("cameraHeight", 2.6D, 0.0D, 10.0D);
-        CAMERA_PITCH = b.comment("Inclinação base da câmera para baixo (graus)").defineInRange("cameraPitch", 27.0D, 0.0D, 80.0D);
         b.pop();
 
         b.comment("Skills de ULT").push("skills");

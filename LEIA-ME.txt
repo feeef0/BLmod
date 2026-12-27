@@ -20,4 +20,3 @@ Suba de novo do mesmo jeito: selecione tudo DENTRO da pasta extraída e arraste 
 Add file > Upload files > Commit changes. Os arquivos iguais são substituídos.
 Teclas: bater (M1) = chute | usar (M2) = passe | F = carrinho/investida (goleiro de luvas: salto longo)
         R = ULT | G = menu de skill | andar 2x = dash
-Câmera estilo Rematch (ajustável em config/futebol-common.toml, seção [jogo]).
