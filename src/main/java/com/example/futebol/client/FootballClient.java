@@ -93,7 +93,7 @@ public final class FootballClient {
             prevLob = lob;
         } else {
             if (charge > 0) {
-                ModNetwork.CHANNEL.sendToServer(new KickPacket(charge, prevLob));
+                ModNetwork.CHANNEL.sendToServer(new KickPacket(charge, prevLob, AimLock.spin()));
             }
             charge = 0;
             prevLob = false;

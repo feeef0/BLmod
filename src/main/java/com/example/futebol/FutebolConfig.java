@@ -12,6 +12,7 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue KICK_MAX_SPEED;
     public static final ForgeConfigSpec.IntValue CHARGE_FULL_TICKS;
     public static final ForgeConfigSpec.DoubleValue KICK_REACH;
+    public static final ForgeConfigSpec.DoubleValue BALL_CURVE;
     public static final ForgeConfigSpec.DoubleValue LOB_MIN_SPEED;
     public static final ForgeConfigSpec.DoubleValue LOB_MAX_SPEED;
     public static final ForgeConfigSpec.DoubleValue LOB_ANGLE;
@@ -53,7 +54,8 @@ public final class FutebolConfig {
         KICK_MIN_SPEED = b.comment("Velocidade do chute sem carregar").defineInRange("kickMinSpeed", 0.7D, 0.1D, 6.0D);
         KICK_MAX_SPEED = b.comment("Velocidade do chute totalmente carregado").defineInRange("kickMaxSpeed", 2.6D, 0.1D, 6.0D);
         CHARGE_FULL_TICKS = b.comment("Ticks segurando o botão para carga total").defineInRange("chargeFullTicks", 30, 5, 200);
-        KICK_REACH = b.comment("Alcance (blocos) para chutar/passar a bola").defineInRange("kickReach", 3.3D, 1.0D, 8.0D);
+        KICK_REACH = b.comment("Distância máxima até a bola para chutar/passar (praticamente encostado)").defineInRange("kickContactReach", 1.3D, 0.8D, 8.0D);
+        BALL_CURVE = b.comment("Força do efeito (curva) na bola").defineInRange("ballCurve", 0.025D, 0.0D, 0.1D);
         LOB_MIN_SPEED = b.comment("Força do chute por cima sem carregar").defineInRange("lobMinSpeed", 0.9D, 0.1D, 6.0D);
         LOB_MAX_SPEED = b.comment("Força do chute por cima totalmente carregado").defineInRange("lobMaxSpeed", 1.4D, 0.1D, 6.0D);
         LOB_ANGLE = b.comment("Ângulo do chute por cima (graus)").defineInRange("lobAngle", 50.0D, 20.0D, 75.0D);

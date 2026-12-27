@@ -52,6 +52,8 @@ public class BallEntity extends Entity {
     @Nullable private UUID controller;   // jogador conduzindo
     @Nullable private UUID droppedBy;    // quem largou só pega de novo depois de se afastar
     private boolean fiery;
+    private Vec3 curve = Vec3.ZERO;     // efeito do chute
+    private int curveTicks;
     private int noCatchTicks;
     private int noControlTicks;
     private int deadTicks;
@@ -102,6 +104,9 @@ public class BallEntity extends Entity {
             killBall(20); // caiu no vazio/lava: volta para o meio campo
             return;
         }
+        if (holder != null || controller != null) {
+            curveTicks = 0;
+        }
         if (holder != null) {
             tickHeld(level);
             return;
@@ -125,8 +130,17 @@ public class BallEntity extends Entity {
 
     // ------------------------------------------------------------- física livre
 
+    public void setCurve(Vec3 acceleration) {
+        this.curve = acceleration;
+        this.curveTicks = 30;
+    }
+
     private void physics(ServerLevel level) {
         Vec3 v = getDeltaMovement();
+        if (curveTicks > 0) {
+            curveTicks--;
+            v = v.add(curve);
+        }
         boolean water = isInWater();
         v = v.add(0.0D, water ? 0.01D : -GRAVITY, 0.0D);
         double air = water ? 0.85D : FutebolConfig.BALL_AIR_DRAG.get();
@@ -148,9 +162,11 @@ public class BallEntity extends Entity {
 
             if (Math.abs(moved.x - step.x) > 1.0E-5D) {
                 v = new Vec3(-v.x * WALL_BOUNCE, v.y, v.z);
+                curveTicks = 0; // bater na parede acaba com o efeito
             }
             if (Math.abs(moved.z - step.z) > 1.0E-5D) {
                 v = new Vec3(v.x, v.y, -v.z * WALL_BOUNCE);
+                curveTicks = 0;
             }
             if (Math.abs(moved.y - step.y) > 1.0E-5D) {
                 if (step.y < 0.0D) { // bateu no chão
@@ -309,6 +325,7 @@ public class BallEntity extends Entity {
         }
         this.fiery = fiery;
         this.hitByShot.clear();
+        this.curveTicks = 0;
         setDeltaMovement(velocity.scale(FutebolConfig.BALL_SPEED_SCALE.get()));
         this.hasImpulse = true;
     }
@@ -382,6 +399,7 @@ public class BallEntity extends Entity {
     /** Bola "morta": some e, depois de um tempo, reaparece no meio campo mais próximo. */
     private void killBall(int ticksUntilRespawn) {
         setDead(true);
+        curveTicks = 0;
         deadTicks = ticksUntilRespawn;
         holder = null;
         controller = null;

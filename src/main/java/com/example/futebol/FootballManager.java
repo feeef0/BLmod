@@ -260,7 +260,7 @@ public final class FootballManager {
         return best;
     }
 
-    public static void kick(ServerPlayer p, int chargeTicks, boolean lob) {
+    public static void kick(ServerPlayer p, int chargeTicks, boolean lob, float spin) {
         if (!hasBoots(p) || p.isSpectator() || !ready(KICK_CD, p, 6)) {
             return;
         }
@@ -293,6 +293,13 @@ public final class FootballManager {
         }
         ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(dir.scale(speed), p, lion);
+        if (Float.isFinite(spin)) { // efeito: puxa a bola para o lado onde a bolinha estava
+            double yaw = Math.toRadians(p.getYRot());
+            double angle = Math.toRadians(spin);
+            double side = Math.sin(angle);
+            ball.setCurve(new Vec3(-Math.cos(yaw) * side, Math.cos(angle), -Math.sin(yaw) * side)
+                    .scale(FutebolConfig.BALL_CURVE.get()));
+        }
 
         animate(p, ClientAnimData.KICK);
         ServerLevel level = p.serverLevel();
