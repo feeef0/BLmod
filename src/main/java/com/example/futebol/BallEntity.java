@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
@@ -194,6 +195,26 @@ public class BallEntity extends Entity {
 
     // ------------------------------------------------------------ interação
 
+    /** Bola solta que acerta a cabeça de quem está de chuteiras quica para cima (dá tempo de cabecear). */
+    private boolean bounceOnHead(ServerPlayer p) {
+        Vec3 v = getDeltaMovement();
+        double height = getY() + getBbHeight() / 2.0D - p.getY();
+        double dx = getX() - p.getX();
+        double dz = getZ() - p.getZ();
+        if (height < 1.35D || height > 2.2D || dx * dx + dz * dz > 0.4D || v.lengthSqr() < 0.02D
+                || !(p.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem)
+                || p.getMainHandItem().getItem() instanceof GlovesItem
+                || p.getOffhandItem().getItem() instanceof GlovesItem) {
+            return false;
+        }
+        setDeltaMovement(-v.x * 0.2D, 0.3D, -v.z * 0.2D);
+        noControlTicks = 10;
+        lastToucher = p.getUUID();
+        this.hasImpulse = true;
+        playSound(SoundEvents.SLIME_BLOCK_HIT, 0.8F, 1.2F);
+        return true;
+    }
+
     private void touchPlayers(ServerLevel level) {
         double biggest = Math.max(FutebolConfig.DIVE_CATCH_RADIUS.get(), 1.5D);
         AABB box = getBoundingBox().inflate(biggest, 1.2D, biggest);
@@ -206,6 +227,9 @@ public class BallEntity extends Entity {
                     continue;
                 }
                 droppedBy = null;
+            }
+            if (controller == null && noControlTicks == 0 && !fiery && !p.isSpectator() && bounceOnHead(p)) {
+                return;
             }
             double speed = getDeltaMovement().length();
             boolean diving = FootballManager.isDiving(p.getUUID());

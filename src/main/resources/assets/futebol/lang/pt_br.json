@@ -49,5 +49,9 @@
   "item.futebol.camisa_ubers": "Camisa Ubers",
   "item.futebol.camisa_pxg": "Camisa PXG",
   "item.futebol.camisa_manshine": "Camisa Manshine City",
-  "item.futebol.camisa_barcha": "Camisa FC Barcha"
+  "item.futebol.camisa_barcha": "Camisa FC Barcha",
+  "key.futebol.kick": "Chutar / cabecear",
+  "key.futebol.pass": "Passar",
+  "key.futebol.tackle": "Carrinho / investida / salto do goleiro",
+  "key.futebol.dash": "Dash (opcional)"
 }
