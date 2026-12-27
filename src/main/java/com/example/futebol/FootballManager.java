@@ -20,7 +20,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
@@ -54,8 +53,6 @@ public final class FootballManager {
         final boolean slide;
         final boolean dive;
         boolean done;
-
-        Vec3 last; // posição no tick anterior
 
         Motion(long end, boolean slide, boolean dive) {
             this.end = end;
@@ -213,32 +210,10 @@ public final class FootballManager {
         Vec3 fwd = new Vec3(look.x, 0.0D, look.z).normalize();
         double speed = ctrl ? FutebolConfig.SLIDE_SPEED.get() : FutebolConfig.LUNGE_SPEED.get();
         int duration = ctrl ? FutebolConfig.SLIDE_TICKS.get() : 6;
-        Motion motion = new Motion(now + duration, ctrl, false);
-        motion.last = p.position();
-        MOTION.put(p.getUUID(), motion);
+        MOTION.put(p.getUUID(), new Motion(now + duration, ctrl, false));
         p.setDeltaMovement(fwd.x * speed, p.getDeltaMovement().y, fwd.z * speed);
         p.hurtMarked = true;
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.9F);
-    }
-
-    /** O carrinho só rouba se o corpo (pernas) realmente bater na bola, inclusive no trajeto entre dois ticks. */
-    private static boolean tackleTouch(ServerPlayer p, Motion m) {
-        AABB body = p.getBoundingBox();
-        AABB legs = new AABB(body.minX, body.minY, body.minZ, body.maxX, body.minY + 0.7D, body.maxZ);
-        Vec3 back = (m.last == null ? p.position() : m.last).subtract(p.position());
-        for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, legs.minmax(legs.move(back)))) {
-            if (ball.isDead() || p.getUUID().equals(ball.getController())) {
-                continue;
-            }
-            if (ball.isProtectedFrom(p)) {
-                msg(p, "message.futebol.protected");
-            } else {
-                ball.stolenBy(p);
-                p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.9F, 1.2F);
-            }
-            return true;
-        }
-        return false;
     }
 
     private static boolean stealBall(ServerPlayer p, double reach) {
@@ -434,30 +409,6 @@ public final class FootballManager {
                 ball.drop(p);
                 return;
             }
-        }
-    }
-
-    /** Cabeçada: no ar, com a bola solta na altura da cabeça, manda para onde está olhando. */
-    public static void header(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator() || p.onGround()) {
-            return;
-        }
-        for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(2.0D))) {
-            if (ball.isDead() || ball.getController() != null || ball.getHolder() != null
-                    || ball.getBoundingBox().getCenter().distanceTo(p.getEyePosition()) > 1.8D
-                    || !ready(KICK_CD, p, 6)) {
-                continue;
-            }
-            Vec3 look = p.getLookAngle();
-            ball.launch(new Vec3(look.x, Math.max(look.y, -0.3D) + 0.1D, look.z).normalize().scale(1.7D), p, false);
-            animate(p, ClientAnimData.KICK);
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 1.1F);
-            p.serverLevel().sendParticles(ParticleTypes.CRIT, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 10, 0.2D, 0.2D, 0.2D, 0.2D);
-            FootballSkill skill = skill(p);
-            if (skill != null) {
-                setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
-            }
-            return;
         }
     }
 
@@ -729,10 +680,9 @@ public final class FootballManager {
                 if (m.slide || m.dive) {
                     p.setPose(Pose.SWIMMING); // deitado no carrinho / no salto longo
                 }
-                if (!m.dive && !m.done && tackleTouch(p, m)) {
+                if (!m.dive && !m.done && stealBall(p, m.slide ? 2.4D : 2.8D)) {
                     m.done = true;
                 }
-                m.last = p.position();
             }
         }
 

@@ -49,9 +49,5 @@
   "item.futebol.camisa_ubers": "Ubers Jersey",
   "item.futebol.camisa_pxg": "PXG Jersey",
   "item.futebol.camisa_manshine": "Manshine City Jersey",
-  "item.futebol.camisa_barcha": "FC Barcha Jersey",
-  "key.futebol.kick": "Kick / header",
-  "key.futebol.pass": "Pass",
-  "key.futebol.tackle": "Tackle / lunge / keeper dive",
-  "key.futebol.dash": "Dash (optional)"
+  "item.futebol.camisa_barcha": "FC Barcha Jersey"
 }
