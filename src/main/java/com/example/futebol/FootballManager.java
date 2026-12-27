@@ -428,7 +428,8 @@ public final class FootballManager {
             return;
         }
         double speed = Mth.clamp(0.5D + dist * 0.045D, 0.8D, 2.0D);
-        Vec3 vel = new Vec3(to.x / dist * speed, 0.1D + dist * 0.004D, to.z / dist * speed);
+        Vec3 vel = new Vec3(to.x / dist * speed, 0.1D + dist * 0.012D, to.z / dist * speed)
+                .scale(0.8D / FutebolConfig.BALL_SPEED_SCALE.get());
         ball.launch(vel, p, false);
         animate(p, ClientAnimData.KICK);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.8F, 1.3F);

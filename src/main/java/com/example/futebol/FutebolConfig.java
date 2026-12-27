@@ -72,9 +72,9 @@ public final class FutebolConfig {
 
         b.comment("Domínio de bola, goleiro").push("jogo");
         BALL_SPEED_SCALE = b.comment("Multiplicador da velocidade de todos os chutes e passes (1.0 = valor original)")
-                .defineInRange("ballSpeedScale", 0.8D, 0.2D, 2.0D);
+                .defineInRange("ballPower", 0.65D, 0.2D, 2.0D);
         BALL_GROUND_FRICTION = b.comment("Atrito da bola rolando no chão (menor = para mais rápido; 0.94 era 'gelo')")
-                .defineInRange("ballGroundFriction", 0.86D, 0.5D, 0.999D);
+                .defineInRange("ballRollFriction", 0.78D, 0.5D, 0.999D);
         BALL_AIR_DRAG = b.comment("Resistência do ar (menor = a bola perde velocidade mais rápido)")
                 .defineInRange("ballAirDrag", 0.985D, 0.8D, 1.0D);
         CONTROL_MAX_SPEED = b.comment("Velocidade máxima da bola para o jogador conseguir dominá-la ao passar por cima")

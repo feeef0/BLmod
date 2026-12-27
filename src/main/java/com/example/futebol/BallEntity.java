@@ -42,7 +42,7 @@ public class BallEntity extends Entity {
 
     private static final double GRAVITY = 0.04D;
     private static final double WALL_BOUNCE = 0.7D;
-    private static final double GROUND_BOUNCE = 0.55D;
+    private static final double GROUND_BOUNCE = 0.45D;
     private static final int MAX_STEPS = 9;
     private static final double MAX_CATCH_SPEED = 3.2D;
     private static final double MAX_DIVE_CATCH_SPEED = 4.6D;
@@ -148,8 +148,8 @@ public class BallEntity extends Entity {
         if (onGround()) {
             double friction = FutebolConfig.BALL_GROUND_FRICTION.get();
             v = v.multiply(friction, 1.0D, friction);
-            if (v.horizontalDistanceSqr() < 0.0225D) { // devagar: para logo, sem ficar "deslizando"
-                v = v.multiply(0.85D, 1.0D, 0.85D);
+            if (v.horizontalDistanceSqr() < 0.04D) { // devagar: para logo, sem ficar "deslizando"
+                v = v.multiply(0.75D, 1.0D, 0.75D);
             }
         }
 
