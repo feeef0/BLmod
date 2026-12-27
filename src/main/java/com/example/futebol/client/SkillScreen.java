@@ -13,8 +13,10 @@ import net.minecraft.world.item.Items;
 
 /** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
-    private static final int PANEL_W = 250;
-    private static final int PANEL_H = 214;
+    private static final int PANEL_W = 300;
+    private static final int PANEL_H = 204;
+
+    private static final int BUTTON_W = 114;
 
     private int left;
     private int top;
@@ -31,8 +33,17 @@ public class SkillScreen extends Screen {
         for (int i = 0; i < skills.length; i++) {
             final FootballSkill skill = skills[i];
             this.addRenderableWidget(Button.builder(Component.translatable(skill.key()), b -> choose(skill))
-                    .bounds(left + 40, top + 28 + i * 22, 170, 20).build());
+                    .bounds(buttonX(i), buttonY(i), BUTTON_W, 20).build());
         }
+    }
+
+    // duas colunas: cabe na tela mesmo com a escala de interface grande
+    private int buttonX(int i) {
+        return left + 30 + (i % 2) * 144;
+    }
+
+    private int buttonY(int i) {
+        return top + 28 + (i / 2) * 22;
     }
 
     private void choose(FootballSkill skill) {
@@ -52,25 +63,28 @@ public class SkillScreen extends Screen {
         FootballSkill[] skills = FootballSkill.values();
         ItemStack[] icons = {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.SLIME_BALL),
                 new ItemStack(Items.TNT), new ItemStack(Items.BLAZE_POWDER),
-                new ItemStack(Items.RABBIT_FOOT), new ItemStack(Items.ENDER_EYE)};
+                new ItemStack(Items.RABBIT_FOOT), new ItemStack(Items.ENDER_EYE),
+                new ItemStack(Items.GOLDEN_HELMET), new ItemStack(Items.PRISMARINE_SHARD),
+                new ItemStack(Items.FEATHER), new ItemStack(Items.DRAGON_BREATH)};
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
         for (int i = 0; i < skills.length; i++) {
-            g.renderItem(icons[i], left + 16, top + 30 + i * 22);
+            g.renderItem(icons[i], buttonX(i) - 20, buttonY(i) + 2);
             if (skills[i] == current) {
-                g.renderOutline(left + 38, top + 27 + i * 22, 174, 22, 0xFFFFAA00);
+                g.renderOutline(buttonX(i) - 2, buttonY(i) - 1, BUTTON_W + 4, 22, 0xFFFFAA00);
             }
         }
         super.render(g, mouseX, mouseY, partialTick);
 
         FootballSkill shown = current;
         for (int i = 0; i < skills.length; i++) { // descrição da skill sob o mouse (ou da escolhida)
-            int by = top + 28 + i * 22;
-            if (mouseX >= left + 40 && mouseX <= left + 210 && mouseY >= by && mouseY <= by + 20) {
+            int bx = buttonX(i);
+            int by = buttonY(i);
+            if (mouseX >= bx && mouseX <= bx + BUTTON_W && mouseY >= by && mouseY <= by + 20) {
                 shown = skills[i];
             }
         }
         if (shown != null) {
-            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 164, PANEL_W - 28, 0xBBBBBB);
+            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 148, PANEL_W - 28, 0xBBBBBB);
         }
     }
 

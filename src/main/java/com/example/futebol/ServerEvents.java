@@ -48,7 +48,7 @@ public class ServerEvents {
     }
 
     /**
-     * /futebol skill <cobra|camaleao|destruidor|leao>   (qualquer jogador)
+     * /futebol skill <nome da skill>                   (qualquer jogador)
      * /futebol bola                                      (operador: solta uma bola no meio campo mais próximo)
      * /futebol ult cheia                                 (operador: enche a ULT, para testar)
      */

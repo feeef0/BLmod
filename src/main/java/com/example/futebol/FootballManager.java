@@ -10,6 +10,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -42,6 +43,8 @@ public final class FootballManager {
     private static final Map<UUID, Long> DESTROYER_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> STREET_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> EMPEROR_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> SHARK_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LEOPARD_STEAL_CD = new HashMap<>();
     private static final Map<UUID, Long> LION_AURA_UNTIL = new HashMap<>();
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
@@ -85,7 +88,13 @@ public final class FootballManager {
     }
 
     private static boolean isActive(UUID id, long now) {
-        return isDestroyerActive(id, now) || isLionArmed(id, now) || isStreetActive(id, now);
+        return isDestroyerActive(id, now) || isLionArmed(id, now) || isStreetActive(id, now)
+                || isArmed(EMPEROR_UNTIL, id, now) || isArmed(SHARK_UNTIL, id, now);
+    }
+
+    private static boolean isArmed(Map<UUID, Long> map, UUID id, long now) {
+        Long until = map.get(id);
+        return until != null && now < until;
     }
 
     public static boolean isStreetActive(UUID id, long now) {
@@ -162,6 +171,8 @@ public final class FootballManager {
         LAST_POS.remove(id);
         FX_SENT.remove(id);
         LEOPARD_STEAL_CD.remove(id);
+        EMPEROR_UNTIL.remove(id);
+        SHARK_UNTIL.remove(id);
     }
 
     private static void msg(ServerPlayer p, String key, Object... args) {
@@ -326,6 +337,12 @@ public final class FootballManager {
             LION_UNTIL.remove(p.getUUID());
             sync(p);
         }
+        boolean emperor = !lob && !lion && isArmed(EMPEROR_UNTIL, p.getUUID(), now);
+        if (emperor) {
+            speed = FutebolConfig.EMPEROR_SPEED.get();
+            EMPEROR_UNTIL.remove(p.getUUID());
+            sync(p);
+        }
         Vec3 look = p.getLookAngle();
         Vec3 dir = new Vec3(look.x, Math.max(look.y, 0.04D), look.z).normalize();
         if (lob) { // sobe em arco: a direção vem da mira, a inclinação é fixa
@@ -335,17 +352,19 @@ public final class FootballManager {
             double yaw = Math.toRadians(p.getYRot());
             dir = new Vec3(-Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle));
         }
-        if (!lob) { // chute normal: sai do pé e sobe em curva até a mira
+        if (!lob && !emperor) { // chute normal: sai do pé e sobe em curva até a mira
             double scale = FutebolConfig.BALL_SPEED_SCALE.get();
             dir = aimVelocity(p, ball, speed * scale);
             speed = 1.0D / scale; // dir já é a velocidade final
         }
-        if (!lion && isLeopardActive(p, now)) { // chute potente do Leopardo
+        if (!lion && !emperor && isLeopardActive(p, now)) { // chute potente do Leopardo
             speed *= FutebolConfig.LEOPARD_KICK_BOOST.get();
         }
         ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(dir.scale(speed), p, lion);
-        if (Float.isFinite(spin)) { // efeito: puxa a bola para o lado onde a bolinha estava
+        if (emperor) { // sai reto, sem curva
+            ball.startEmperor();
+        } else if (Float.isFinite(spin)) { // efeito: puxa a bola para o lado onde a bolinha estava
             double yaw = Math.toRadians(p.getYRot());
             double angle = Math.toRadians(spin);
             double side = Math.sin(angle);
@@ -363,7 +382,7 @@ public final class FootballManager {
         level.sendParticles(ParticleTypes.CLOUD, ball.getX(), ball.getY() + 0.2D, ball.getZ(), 6, 0.15D, 0.1D, 0.15D, 0.03D);
 
         FootballSkill skill = skill(p);
-        if (skill != null && !lion) {
+        if (skill != null && !lion && !emperor) {
             setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
         }
     }
@@ -475,6 +494,17 @@ public final class FootballManager {
             msg(p, "message.futebol.no_ally");
             return;
         }
+        long now = p.level().getGameTime();
+        if (isArmed(SHARK_UNTIL, p.getUUID(), now)) {
+            SHARK_UNTIL.remove(p.getUUID());
+            ball.startShark(p, ally);
+            ally.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,
+                    FutebolConfig.SHARK_BUFF_SECONDS.get() * 20, 1, false, true)); // amplificador 1 = Velocidade II
+            animate(p, ClientAnimData.KICK);
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.9F, 1.1F);
+            sync(p);
+            return;
+        }
         Vec3 to = ally.position().subtract(ball.position());
         double dist = Math.sqrt(to.x * to.x + to.z * to.z);
         if (dist < 0.01D) {
@@ -530,6 +560,10 @@ public final class FootballManager {
             case LION -> castLion(p);
             case LEOPARD -> castLeopard(p);
             case STREET -> castStreet(p);
+            case EMPEROR -> castEmperor(p);
+            case SHARK -> castShark(p);
+            case CROW -> castCrow(p);
+            case DRAGON -> castDragon(p);
         };
         if (ok) {
             setUlt(p, 0.0F);
@@ -590,6 +624,10 @@ public final class FootballManager {
                 case LION -> castLion(p);
                 case LEOPARD -> castLeopard(p);
                 case STREET -> castStreet(p);
+                case EMPEROR -> castEmperor(p);
+                case SHARK -> castShark(p);
+                case CROW -> castCrow(p);
+                case DRAGON -> castDragon(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -660,6 +698,92 @@ public final class FootballManager {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 0.7F);
         sync(p);
         return true;
+    }
+
+    /** Imperador: o próximo chute (botão de chute) é o super chute. */
+    private static boolean castEmperor(ServerPlayer p) {
+        return arm(p, EMPEROR_UNTIL, "message.futebol.emperor_ready", SoundEvents.BEACON_ACTIVATE);
+    }
+
+    /** Tubarão: o próximo passe vira o passe do tubarão. */
+    private static boolean castShark(ServerPlayer p) {
+        return arm(p, SHARK_UNTIL, "message.futebol.shark_ready", SoundEvents.PLAYER_SPLASH);
+    }
+
+    private static boolean arm(ServerPlayer p, Map<UUID, Long> map, String message, SoundEvent sound) {
+        map.put(p.getUUID(), p.level().getGameTime() + FutebolConfig.ARMED_SECONDS.get() * 20L);
+        msg(p, message);
+        p.serverLevel().playSound(null, p.blockPosition(), sound, SoundSource.PLAYERS, 1.0F, 1.0F);
+        sync(p);
+        return true;
+    }
+
+    /** Corvo: teleporta até a bola que não está no pé nem na mão de ninguém e domina ela. */
+    private static boolean castCrow(ServerPlayer p) {
+        BallEntity ball = looseBall(p, FutebolConfig.CROW_RANGE.get(), false);
+        if (ball == null) {
+            msg(p, "message.futebol.no_loose_ball");
+            return false;
+        }
+        Vec3 from = p.position();
+        teleportToBall(p, ball, 0.7D, 0.0D);
+        ball.stolenBy(p);
+        SkillFx.crow(p, from);
+        return true;
+    }
+
+    /** Dragão: teleporta até a bola no ar e chuta para onde o jogador está olhando. */
+    private static boolean castDragon(ServerPlayer p) {
+        BallEntity ball = looseBall(p, FutebolConfig.DRAGON_RANGE.get(), true);
+        if (ball == null) {
+            msg(p, "message.futebol.no_air_ball");
+            return false;
+        }
+        Vec3 from = p.position();
+        teleportToBall(p, ball, 0.6D, 0.8D);
+        ball.setOnGround(false);
+        ball.launch(p.getLookAngle().normalize().scale(FutebolConfig.DRAGON_SPEED.get()), p, false);
+        animate(p, ClientAnimData.KICK);
+        SkillFx.dragon(p, from, ball.position());
+        return true;
+    }
+
+    /** Bola mais próxima que ninguém está conduzindo nem segurando. */
+    private static BallEntity looseBall(ServerPlayer p, double range, boolean onlyAir) {
+        BallEntity best = null;
+        double bestDist = range * range;
+        for (BallEntity b : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(range))) {
+            if (b.isDead() || b.isFiery() || b.getController() != null || b.getHolder() != null
+                    || b.isProtectedFrom(p) || (onlyAir && b.onGround())) {
+                continue;
+            }
+            double d = b.distanceToSqr(p);
+            if (d <= bestDist) {
+                bestDist = d;
+                best = b;
+            }
+        }
+        return best;
+    }
+
+    /** Coloca o jogador atrás da bola (em relação à mira), sem prender ele dentro de um bloco. */
+    private static void teleportToBall(ServerPlayer p, BallEntity ball, double behind, double below) {
+        double yaw = Math.toRadians(p.getYRot());
+        Vec3 base = ball.position();
+        Vec3 back = base.add(Math.sin(yaw) * behind, 0.0D, -Math.cos(yaw) * behind);
+        Vec3[] options = {back.add(0.0D, -below, 0.0D), back, base.add(0.0D, -below, 0.0D), base};
+        Vec3 target = base;
+        for (Vec3 option : options) {
+            Vec3 move = option.subtract(p.position());
+            if (p.level().noCollision(p, p.getBoundingBox().move(move.x, move.y, move.z))) {
+                target = option;
+                break;
+            }
+        }
+        p.teleportTo(target.x, target.y, target.z);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0.0F;
+        p.hurtMarked = true;
     }
 
     private static void tickLeopard(ServerPlayer p, long now) {
@@ -770,6 +894,12 @@ public final class FootballManager {
             }
             if (now < LION_AURA_UNTIL.getOrDefault(id, 0L)) {
                 SkillFx.back(p, SkillFx.RED);
+            }
+            if (isArmed(EMPEROR_UNTIL, id, now)) {
+                SkillFx.back(p, SkillFx.GOLD);
+            }
+            if (isArmed(SHARK_UNTIL, id, now)) {
+                SkillFx.feet(p, SkillFx.PINK);
             }
             if (isLionArmed(id, now)) {
                 SkillFx.back(p, SkillFx.RED);

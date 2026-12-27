@@ -39,6 +39,11 @@ import java.util.UUID;
 public class BallEntity extends Entity {
     private static final EntityDataAccessor<Boolean> DEAD = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.BOOLEAN);
 
+    /** -1 = sem passe do Tubarão; 0..1 = quanto a bola está enterrada. */
+    private static final EntityDataAccessor<Float> SHARK = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> FIN_YAW = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.FLOAT);
+    private static final double SHARK_SPEED = 0.7D;
+
     private static final double GRAVITY = 0.04D;
     private static final double WALL_BOUNCE = 0.7D;
     private static final double GROUND_BOUNCE = 0.45D;
@@ -56,6 +61,9 @@ public class BallEntity extends Entity {
     private int noCatchTicks;
     private int noControlTicks;
     private int deadTicks;
+    private int emperorTicks;           // chute do Imperador em voo
+    @Nullable private UUID sharkTarget;  // aliado que vai receber o passe do Tubarão
+    private int sharkTicks;
     private final Set<UUID> hitByShot = new HashSet<>();
 
     public BallEntity(EntityType<? extends BallEntity> type, Level level) {
@@ -65,6 +73,8 @@ public class BallEntity extends Entity {
     @Override
     protected void defineSynchedData() {
         this.entityData.define(DEAD, false);
+        this.entityData.define(SHARK, -1.0F);
+        this.entityData.define(FIN_YAW, 0.0F);
     }
 
     public boolean isDead() {
@@ -79,6 +89,8 @@ public class BallEntity extends Entity {
     @Nullable public UUID getHolder() { return holder; }
     @Nullable public UUID getController() { return controller; }
     public boolean isFiery() { return fiery; }
+    public float getSharkSink() { return this.entityData.get(SHARK); }
+    public float getFinYaw() { return this.entityData.get(FIN_YAW); }
 
     // ------------------------------------------------------------------ tick
 
@@ -118,7 +130,14 @@ public class BallEntity extends Entity {
             tickControlled(level);
             return;
         }
+        if (sharkTarget != null) {
+            tickShark(level);
+            return;
+        }
         physics(level);
+        if (emperorTicks > 0) {
+            emperorTick(level);
+        }
         if (fiery && getDeltaMovement().horizontalDistanceSqr() < 0.64D) {
             explode(level);
         }
@@ -141,11 +160,12 @@ public class BallEntity extends Entity {
             v = v.add(curve);
         }
         boolean water = isInWater();
-        v = v.add(0.0D, water ? 0.01D : -GRAVITY, 0.0D);
-        double air = water ? 0.85D : FutebolConfig.BALL_AIR_DRAG.get();
+        boolean emperor = emperorTicks > 0; // quase não cai nem perde força: vai longe
+        v = v.add(0.0D, water ? 0.01D : -(emperor ? 0.012D : GRAVITY), 0.0D);
+        double air = water ? 0.85D : emperor ? 0.995D : FutebolConfig.BALL_AIR_DRAG.get();
         v = v.multiply(air, 0.99D, air);
         if (onGround()) {
-            double friction = FutebolConfig.BALL_GROUND_FRICTION.get();
+            double friction = emperor ? 0.97D : FutebolConfig.BALL_GROUND_FRICTION.get();
             v = v.multiply(friction, 1.0D, friction);
             if (v.horizontalDistanceSqr() < 0.04D) { // devagar: para logo, sem ficar "deslizando"
                 v = v.multiply(0.75D, 1.0D, 0.75D);
@@ -162,11 +182,13 @@ public class BallEntity extends Entity {
             if (Math.abs(moved.x - step.x) > 1.0E-5D) {
                 v = new Vec3(-v.x * WALL_BOUNCE, v.y, v.z);
                 explode(level);
+                emperorBoom(level);
                 curveTicks = 0; // bater na parede acaba com o efeito
             }
             if (Math.abs(moved.z - step.z) > 1.0E-5D) {
                 v = new Vec3(v.x, v.y, -v.z * WALL_BOUNCE);
                 explode(level);
+                emperorBoom(level);
                 curveTicks = 0;
             }
             if (Math.abs(moved.y - step.y) > 1.0E-5D) {
@@ -255,6 +277,8 @@ public class BallEntity extends Entity {
                 || speed > FutebolConfig.CONTROL_MAX_SPEED.get() || isProtectedFrom(p)) {
             return false;
         }
+        endShark();
+        emperorTicks = 0;
         controller = p.getUUID();
         lastToucher = controller;
         fiery = false;
@@ -308,6 +332,8 @@ public class BallEntity extends Entity {
     }
 
     private void catchBy(ServerPlayer p) {
+        endShark();
+        emperorBoom((ServerLevel) level());
         holder = p.getUUID();
         controller = null;
         lastToucher = p.getUUID();
@@ -339,6 +365,8 @@ public class BallEntity extends Entity {
 
     /** Dá a velocidade à bola (chute, passe, lançamento). */
     public void launch(Vec3 velocity, @Nullable ServerPlayer toucher, boolean fiery) {
+        endShark();
+        this.emperorTicks = 0;
         this.droppedBy = null;
         this.holder = null;
         this.controller = null;
@@ -356,6 +384,8 @@ public class BallEntity extends Entity {
 
     /** Larga a bola parada onde está (se estava nas mãos, cai no chão). */
     public void drop(ServerPlayer p) {
+        endShark();
+        emperorTicks = 0;
         this.holder = null;
         this.controller = null;
         this.droppedBy = p.getUUID();
@@ -366,6 +396,8 @@ public class BallEntity extends Entity {
 
     /** Roubada (carrinho, investida, Cobra): quem roubou passa a conduzir a bola. */
     public void stolenBy(ServerPlayer thief) {
+        endShark();
+        emperorTicks = 0;
         this.droppedBy = null;
         this.holder = null;
         this.controller = thief.getUUID();
@@ -437,6 +469,8 @@ public class BallEntity extends Entity {
 
     /** Bola "morta": some e, depois de um tempo, reaparece no meio campo mais próximo. */
     private void killBall(int ticksUntilRespawn) {
+        emperorBoom((ServerLevel) level());
+        endShark();
         setDead(true);
         curveTicks = 0;
         deadTicks = ticksUntilRespawn;
@@ -467,6 +501,101 @@ public class BallEntity extends Entity {
         setDead(false);
         level.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 15, 0.3D, 0.3D, 0.3D, 0.03D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 0.8F);
+    }
+
+    // ------------------------------------------------------------- imperador
+
+    /** Chamado logo depois do launch. */
+    public void startEmperor() {
+        emperorTicks = 60;
+        ServerLevel level = (ServerLevel) level();
+        SkillFx.blast(level, position().add(0.0D, 0.3D, 0.0D));
+    }
+
+    private void emperorTick(ServerLevel level) {
+        SkillFx.emperorTrail(level, position().add(0.0D, 0.3D, 0.0D));
+        ServerPlayer shooter = lastToucher != null ? level.getServer().getPlayerList().getPlayer(lastToucher) : null;
+        boolean hit = !level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4D),
+                e -> e != shooter && !e.isSpectator() && (shooter == null || !Teams.sameTeam(shooter, e))).isEmpty();
+        if (hit || --emperorTicks <= 0 || getDeltaMovement().lengthSqr() < 0.64D) {
+            emperorBoom(level);
+        }
+    }
+
+    /** Explosão só visual e sonora: não quebra blocos, não dá dano e não empurra. */
+    private void emperorBoom(ServerLevel level) {
+        if (emperorTicks == 0) {
+            return;
+        }
+        emperorTicks = 0;
+        SkillFx.blast(level, position().add(0.0D, 0.3D, 0.0D));
+    }
+
+    // --------------------------------------------------------------- tubarão
+
+    /** Passe rasteiro que persegue o aliado. */
+    public void startShark(ServerPlayer passer, ServerPlayer ally) {
+        launch(Vec3.ZERO, passer, false);
+        sharkTarget = ally.getUUID();
+        sharkTicks = 120;
+        updateShark(ally.position().subtract(position()));
+    }
+
+    private void updateShark(Vec3 to) {
+        double dist = Math.sqrt(to.x * to.x + to.z * to.z);
+        // enterrada no caminho; sai do chão quando chega perto do aliado
+        this.entityData.set(SHARK, (float) Mth.clamp((dist - 1.0D) / 2.0D, 0.0D, 1.0D));
+        this.entityData.set(FIN_YAW, (float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+    }
+
+    private void endShark() {
+        if (sharkTarget == null) {
+            return;
+        }
+        sharkTarget = null;
+        this.entityData.set(SHARK, -1.0F);
+        SkillFx.splash((ServerLevel) level(), position());
+    }
+
+    private void tickShark(ServerLevel level) {
+        ServerPlayer ally = level.getServer().getPlayerList().getPlayer(sharkTarget);
+        if (--sharkTicks <= 0 || ally == null || !ally.isAlive() || ally.isSpectator() || ally.level() != level) {
+            endShark();
+            return;
+        }
+        Vec3 to = ally.position().subtract(position());
+        double dist = Math.sqrt(to.x * to.x + to.z * to.z);
+        if (dist < 1.1D && Math.abs(to.y) < 2.0D) { // chegou
+            if (FootballManager.hasBoots(ally)) {
+                stolenBy(ally);
+            } else {
+                endShark();
+                setDeltaMovement(Vec3.ZERO);
+            }
+            return;
+        }
+        double step = Math.min(SHARK_SPEED, dist);
+        double vx = dist < 0.01D ? 0.0D : to.x / dist * step;
+        double vz = dist < 0.01D ? 0.0D : to.z / dist * step;
+        double vy = onGround() ? -GRAVITY : getDeltaMovement().y - GRAVITY;
+        Vec3 before = position();
+        move(MoverType.SELF, new Vec3(vx, vy, vz));
+        double movedX = getX() - before.x;
+        double movedZ = getZ() - before.z;
+        if (Math.abs(movedX - vx) > 1.0E-5D || Math.abs(movedZ - vz) > 1.0E-5D) { // degrau de 1 bloco ou parede
+            if (level.noCollision(this, getBoundingBox().move(vx, 1.05D, vz))) {
+                setPos(getX() + vx, getY() + 1.05D, getZ() + vz);
+            } else {
+                endShark();
+                return;
+            }
+        }
+        setDeltaMovement(vx, vy, vz);
+        updateShark(to);
+        if (tickCount % 2 == 0) {
+            SkillFx.wake(level, position());
+        }
+        checkGoal(level);
     }
 
     // ----------------------------------------------------------------- leão

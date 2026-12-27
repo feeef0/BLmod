@@ -32,6 +32,11 @@ public final class SkillFx {
     public static final DustParticleOptions PINK_TRAIL = dust(1.0F, 0.35F, 0.65F, 2.5F); // maior = dura mais
     public static final DustParticleOptions ORANGE = dust(1.0F, 0.55F, 0.0F, 1.2F);
 
+    public static final DustParticleOptions GOLD = dust(1.0F, 0.75F, 0.1F, 1.8F);
+    public static final DustParticleOptions BLACK = dust(0.02F, 0.02F, 0.04F, 1.6F);
+    public static final DustParticleOptions PURPLE_DARK = dust(0.15F, 0.02F, 0.22F, 1.2F);
+    public static final DustParticleOptions PINK_DARK = dust(0.75F, 0.0F, 0.4F, 1.8F);
+
     private static final int SNAKE_TICKS = 10;
     private static final List<Snake> SNAKES = new ArrayList<>();
 
@@ -87,6 +92,103 @@ public final class SkillFx {
         }
     }
 
+    // ------------------------------------------------------------- imperador
+
+    public static void blast(ServerLevel level, Vec3 p) {
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.FLASH, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 40, 0.2D, 0.2D, 0.2D, 0.25D);
+        level.sendParticles(GOLD, p.x, p.y, p.z, 40, 0.9D, 0.6D, 0.9D, 0.0D);
+        level.playSound(null, BlockPos.containing(p), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 2.0F, 0.8F);
+    }
+
+    public static void emperorTrail(ServerLevel level, Vec3 p) {
+        level.sendParticles(GOLD, p.x, p.y, p.z, 8, 0.2D, 0.2D, 0.2D, 0.0D);
+        level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 4, 0.1D, 0.1D, 0.1D, 0.02D);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, 2, 0.1D, 0.1D, 0.1D, 0.01D);
+    }
+
+    // --------------------------------------------------------------- tubarão
+
+    public static void wake(ServerLevel level, Vec3 p) {
+        level.sendParticles(PINK, p.x, p.y + 0.08D, p.z, 2, 0.2D, 0.02D, 0.2D, 0.0D);
+    }
+
+    public static void splash(ServerLevel level, Vec3 p) {
+        level.sendParticles(PINK, p.x, p.y + 0.2D, p.z, 25, 0.45D, 0.25D, 0.45D, 0.0D);
+    }
+
+    // ----------------------------------------------------------------- corvo
+
+    /** Duas asas pretas abertas nas costas do jogador, mais penas no lugar de onde ele saiu. */
+    public static void crow(ServerPlayer p, Vec3 from) {
+        ServerLevel level = p.serverLevel();
+        double yaw = Math.toRadians(p.getYRot());
+        Vec3 side = new Vec3(Math.cos(yaw), 0.0D, Math.sin(yaw));
+        Vec3 back = new Vec3(Math.sin(yaw), 0.0D, -Math.cos(yaw));
+        Vec3 root = p.position().add(back.scale(0.35D)).add(0.0D, 1.25D, 0.0D);
+        for (int wing = -1; wing <= 1; wing += 2) {
+            for (int i = 0; i <= 12; i++) {
+                double t = i / 12.0D;
+                double out = 0.15D + t * 1.6D;
+                double top = Math.sin(t * Math.PI * 0.75D) * 0.8D;      // borda de cima, curvada
+                double length = 0.25D + 0.85D * Math.sin(t * Math.PI) + (i % 2) * 0.2D; // penas
+                for (double d = 0.0D; d <= length; d += 0.18D) {
+                    Vec3 q = root.add(side.scale(wing * out)).add(back.scale(t * 0.35D)).add(0.0D, top - d, 0.0D);
+                    dot(level, d == 0.0D ? PURPLE_DARK : BLACK, q);
+                }
+            }
+        }
+        level.sendParticles(BLACK, from.x, from.y + 1.0D, from.z, 40, 0.35D, 0.6D, 0.35D, 0.0D);
+        level.sendParticles(ParticleTypes.SQUID_INK, from.x, from.y + 1.0D, from.z, 15, 0.2D, 0.4D, 0.2D, 0.05D);
+        level.playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.2F, 0.7F);
+        level.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 0.8F);
+    }
+
+    // ---------------------------------------------------------------- dragão
+
+    private static final List<Dragon> DRAGONS = new ArrayList<>();
+
+    private record Dragon(ServerLevel level, Vec3 from, Vec3 to, long start) {}
+
+    /** Dragão rosa que sai de onde o jogador estava e sobe serpenteando até a bola. */
+    public static void dragon(ServerPlayer p, Vec3 from, Vec3 to) {
+        ServerLevel level = p.serverLevel();
+        DRAGONS.add(new Dragon(level, from.add(0.0D, 0.3D, 0.0D), to.add(0.0D, 0.3D, 0.0D), level.getGameTime()));
+        level.sendParticles(PINK, to.x, to.y, to.z, 30, 0.5D, 0.5D, 0.5D, 0.0D);
+        level.playSound(null, p.blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 0.5F, 1.5F);
+    }
+
+    private static Vec3 dragonPoint(Dragon d, double t) {
+        Vec3 line = d.to().subtract(d.from());
+        Vec3 side = new Vec3(-line.z, 0.0D, line.x).normalize();
+        double wave = Math.sin(t * Math.PI * 3.0D) * 0.7D;
+        return d.from().add(line.scale(t)).add(side.scale(wave)).add(0.0D, Math.sin(t * Math.PI) * 0.9D, 0.0D);
+    }
+
+    private static void drawDragon(Dragon d) {
+        ServerLevel level = d.level();
+        for (int i = 0; i <= 22; i++) { // corpo com espinhos
+            double t = i / 26.0D;
+            Vec3 q = dragonPoint(d, t);
+            dot(level, i < 8 ? PINK : PINK_DARK, q);
+            if (i % 4 == 0) {
+                dot(level, PINK, q.add(0.0D, 0.3D, 0.0D));
+            }
+        }
+        Vec3 h = dragonPoint(d, 1.0D);
+        Vec3 forward = h.subtract(dragonPoint(d, 0.92D)).normalize();
+        Vec3 side = new Vec3(-forward.z, 0.0D, forward.x).normalize();
+        level.sendParticles(PINK_DARK, h.x, h.y, h.z, 6, 0.15D, 0.12D, 0.15D, 0.0D);
+        for (int wing = -1; wing <= 1; wing += 2) {
+            for (int i = 1; i <= 4; i++) { // chifres e mandíbula aberta
+                dot(level, PINK, h.add(side.scale(wing * (0.15D + i * 0.1D))).subtract(forward.scale(i * 0.14D)).add(0.0D, i * 0.17D, 0.0D));
+                dot(level, PINK_DARK, h.add(forward.scale(i * 0.15D)).add(0.0D, wing * i * 0.09D, 0.0D));
+            }
+            dot(level, EYE, h.add(side.scale(wing * 0.2D)).add(0.0D, 0.15D, 0.0D));
+        }
+    }
+
     public static void body(ServerPlayer p, DustParticleOptions color) {
         p.serverLevel().sendParticles(color, p.getX(), p.getY() + 1.0D, p.getZ(), 4, 0.35D, 0.55D, 0.35D, 0.0D);
     }
@@ -116,6 +218,19 @@ public final class SkillFx {
                 return true;
             }
             drawSnake(s, age);
+            return false;
+        });
+        DRAGONS.removeIf(d -> {
+            if (d.level() != level) {
+                return false;
+            }
+            long age = now - d.start();
+            if (age >= 12) {
+                return true;
+            }
+            if (age % 3 == 0) {
+                drawDragon(d);
+            }
             return false;
         });
     }

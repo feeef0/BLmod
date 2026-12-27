@@ -21,3 +21,11 @@ Add file > Upload files > Commit changes. Os arquivos iguais são substituídos.
 Teclas: bater (M1) = chute | usar (M2) = passe | F = carrinho/investida (goleiro de luvas: salto longo)
         R = ULT | H = menu de skill | G = chute por cima (segure para carregar) | V = largar a bola
         | andar 2x = dash
+
+
+--- ATUALIZAÇÃO (v18) - 4 skills novas (menu H, ativa com R) ---
+Imperador: R e depois chute (M1). Super chute reto com explosão só visual.
+Tubarão:   R e depois passe (M2). Passe rasteiro com barbatana rosa; aliado ganha Velocidade II por 5s.
+Corvo:     R com a bola solta a até 4 blocos. Teleporta e domina.
+Dragão:    R com a bola no ar a até 5 blocos. Teleporta e chuta na mira.
+Comandos:  /futebol skill imperador | tubarao | corvo | dragao

@@ -53,5 +53,17 @@
   "key.futebol.kick": "Kick / header",
   "key.futebol.pass": "Pass",
   "key.futebol.tackle": "Tackle / lunge / keeper dive",
-  "key.futebol.dash": "Dash (optional)"
+  "key.futebol.dash": "Dash (optional)",
+  "skill.futebol.imperador": "The Emperor",
+  "skill.futebol.imperador.desc": "Next shot is extremely strong, fast and long, with a harmless explosion.",
+  "skill.futebol.tubarao": "The Shark",
+  "skill.futebol.tubarao.desc": "Next pass dives to your ally and gives them Speed II for 5s.",
+  "skill.futebol.corvo": "The Crow",
+  "skill.futebol.corvo.desc": "Teleport to a loose ball (4 blocks) and take control.",
+  "skill.futebol.dragao": "The Dragon",
+  "skill.futebol.dragao.desc": "Teleport to an airborne ball (5 blocks) and blast it where you look.",
+  "message.futebol.emperor_ready": "Emperor shot ready! Kick the ball.",
+  "message.futebol.shark_ready": "Shark pass ready! Pass the ball.",
+  "message.futebol.no_loose_ball": "No loose ball nearby.",
+  "message.futebol.no_air_ball": "No airborne ball nearby."
 }

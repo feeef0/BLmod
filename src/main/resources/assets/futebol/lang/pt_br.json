@@ -53,5 +53,17 @@
   "key.futebol.kick": "Chutar / cabecear",
   "key.futebol.pass": "Passar",
   "key.futebol.tackle": "Carrinho / investida / salto do goleiro",
-  "key.futebol.dash": "Dash (opcional)"
+  "key.futebol.dash": "Dash (opcional)",
+  "skill.futebol.imperador": "O Imperador",
+  "skill.futebol.imperador.desc": "Próximo chute absurdamente forte, rápido e longo, com explosão que não destrói nada.",
+  "skill.futebol.tubarao": "O Tubarão",
+  "skill.futebol.tubarao.desc": "Próximo passe vai enterrado até o aliado e dá Velocidade II a ele por 5s.",
+  "skill.futebol.corvo": "O Corvo",
+  "skill.futebol.corvo.desc": "Teleporta até a bola solta (4 blocos) e domina ela.",
+  "skill.futebol.dragao": "O Dragão",
+  "skill.futebol.dragao.desc": "Teleporta até a bola no ar (5 blocos) e chuta forte para onde você olha.",
+  "message.futebol.emperor_ready": "Chute do Imperador pronto! Chute a bola.",
+  "message.futebol.shark_ready": "Passe do Tubarão pronto! Passe a bola.",
+  "message.futebol.no_loose_ball": "Nenhuma bola solta por perto.",
+  "message.futebol.no_air_ball": "Nenhuma bola no ar por perto."
 }
