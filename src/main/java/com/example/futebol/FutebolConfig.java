@@ -98,10 +98,10 @@ public final class FutebolConfig {
         COBRA_BLIND_SECONDS = b.comment("Segundos de cegueira do adversário").defineInRange("cobraBlindSeconds", 6, 1, 60);
         KICKS_LEOPARD = b.comment("Chutes para carregar a ULT do Leopardo").defineInRange("ultKicksLeopard", 8, 1, 100);
         KICKS_STREET = b.comment("Chutes para carregar a ULT do Estilo de Rua").defineInRange("ultKicksStreet", 8, 1, 100);
-        LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardSeconds", 120, 1, 600);
+        LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardDuration", 50, 1, 600);
         LEOPARD_SLOW_SECONDS = b.comment("Lentidão depois do Leopardo (segundos)").defineInRange("leopardSlowSeconds", 30, 0, 600);
-        STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetSeconds", 90, 1, 600);
-        DESTROYER_SECONDS = b.comment("Duração do Destruidor (segundos)").defineInRange("destroyerSeconds", 15, 1, 120);
+        STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetDuration", 40, 1, 600);
+        DESTROYER_SECONDS = b.comment("Duração do Destruidor (segundos)").defineInRange("destroyerDuration", 60, 1, 120);
         DESTROYER_SPEED_LEVEL = b.comment("Nível de Velocidade do Destruidor (1 = Velocidade I)").defineInRange("destroyerSpeedLevel", 2, 1, 5);
         LION_SPEED = b.comment("Velocidade do chute do Leão").defineInRange("lionSpeed", 4.0D, 1.0D, 8.0D);
         LION_DAMAGE = b.comment("Dano do chute do Leão (2 = 1 coração)").defineInRange("lionDamage", 10.0D, 0.0D, 100.0D);
