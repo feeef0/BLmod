@@ -1,5 +1,6 @@
 package com.example.futebol;
 
+import com.example.futebol.network.AnimationPacket;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.SyncFootballPacket;
 import net.minecraft.core.particles.ParticleTypes;
@@ -33,6 +34,7 @@ public final class FootballManager {
     private static final Map<UUID, Long> KICK_CD = new HashMap<>();
     private static final Map<UUID, Long> TACKLE_CD = new HashMap<>();
     private static final Map<UUID, Long> PASS_CD = new HashMap<>();
+    private static final Map<UUID, Long> DIVE_CD = new HashMap<>();
     private static final Map<UUID, Motion> MOTION = new HashMap<>();
     private static final Map<UUID, Long> DESTROYER_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
@@ -42,11 +44,13 @@ public final class FootballManager {
     private static final class Motion {
         final long end;
         final boolean slide;
+        final boolean dive;
         boolean done;
 
-        Motion(long end, boolean slide) {
+        Motion(long end, boolean slide, boolean dive) {
             this.end = end;
             this.slide = slide;
+            this.dive = dive;
         }
     }
 
@@ -126,6 +130,7 @@ public final class FootballManager {
         KICK_CD.remove(id);
         TACKLE_CD.remove(id);
         PASS_CD.remove(id);
+        DIVE_CD.remove(id);
         MOTION.remove(id);
         DESTROYER_UNTIL.remove(id);
         LION_UNTIL.remove(id);
@@ -181,7 +186,7 @@ public final class FootballManager {
         Vec3 fwd = new Vec3(look.x, 0.0D, look.z).normalize();
         double speed = ctrl ? FutebolConfig.SLIDE_SPEED.get() : FutebolConfig.LUNGE_SPEED.get();
         int duration = ctrl ? FutebolConfig.SLIDE_TICKS.get() : 6;
-        MOTION.put(p.getUUID(), new Motion(now + duration, ctrl));
+        MOTION.put(p.getUUID(), new Motion(now + duration, ctrl, false));
         p.setDeltaMovement(fwd.x * speed, p.getDeltaMovement().y, fwd.z * speed);
         p.hurtMarked = true;
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.9F);
@@ -199,6 +204,41 @@ public final class FootballManager {
         ball.stolenBy(p);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.9F, 1.2F);
         return true;
+    }
+
+    // -------------------------------------------------------- goleiro e animações
+
+    public static boolean isDiving(UUID id) {
+        Motion m = MOTION.get(id);
+        return m != null && m.dive;
+    }
+
+    /** Toca uma animação (ClientAnimData.KICK/DIVE/CATCH) no jogador, para quem estiver vendo ele. */
+    public static void animate(ServerPlayer p, int type) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new AnimationPacket(p.getId(), type));
+    }
+
+    /** Salto longo do goleiro (precisa de luvas e chuteiras): arremessa o corpo para defender. */
+    public static void dive(ServerPlayer p, int forward, int strafe) {
+        if (!hasBoots(p) || !hasGloves(p) || p.isSpectator() || MOTION.containsKey(p.getUUID()) || !p.onGround()
+                || !ready(DIVE_CD, p, FutebolConfig.DIVE_COOLDOWN.get())) {
+            return;
+        }
+        forward = Mth.clamp(forward, -1, 1);
+        strafe = Mth.clamp(strafe, -1, 1);
+        if (forward == 0 && strafe == 0) {
+            forward = 1;
+        }
+        double yaw = Math.toRadians(p.getYRot());
+        Vec3 fwd = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
+        Vec3 left = new Vec3(Math.cos(yaw), 0.0D, Math.sin(yaw));
+        Vec3 dir = fwd.scale(forward).add(left.scale(strafe)).normalize().scale(FutebolConfig.DIVE_SPEED.get());
+        p.setDeltaMovement(dir.x, FutebolConfig.DIVE_LIFT.get(), dir.z);
+        p.hurtMarked = true;
+        long now = p.level().getGameTime();
+        MOTION.put(p.getUUID(), new Motion(now + FutebolConfig.DIVE_TICKS.get(), false, true));
+        animate(p, ClientAnimData.DIVE);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PHANTOM_SWOOP, SoundSource.PLAYERS, 0.8F, 1.2F);
     }
 
     // ------------------------------------------------------------ chute e passe
@@ -224,7 +264,8 @@ public final class FootballManager {
             return;
         }
         BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
-        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))) {
+        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))
+                || (ball.getController() != null && !ball.getController().equals(p.getUUID()))) {
             return;
         }
         long now = p.level().getGameTime();
@@ -240,7 +281,7 @@ public final class FootballManager {
         Vec3 dir = new Vec3(look.x, Math.max(look.y, 0.04D), look.z).normalize();
         ball.launch(dir.scale(speed), p, lion);
 
-        p.swing(InteractionHand.MAIN_HAND, true);
+        animate(p, ClientAnimData.KICK);
         ServerLevel level = p.serverLevel();
         level.playSound(null, p.blockPosition(), lion ? SoundEvents.BLAZE_SHOOT : SoundEvents.PLAYER_ATTACK_STRONG,
                 SoundSource.PLAYERS, 1.0F, lion ? 0.6F : (float) (1.4D - t * 0.5D));
@@ -257,7 +298,8 @@ public final class FootballManager {
             return;
         }
         BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
-        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))) {
+        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))
+                || (ball.getController() != null && !ball.getController().equals(p.getUUID()))) {
             return;
         }
         ServerPlayer ally = nearestAlly(p, 60.0D);
@@ -273,7 +315,7 @@ public final class FootballManager {
         double speed = Mth.clamp(0.5D + dist * 0.045D, 0.8D, 2.0D);
         Vec3 vel = new Vec3(to.x / dist * speed, 0.1D + dist * 0.004D, to.z / dist * speed);
         ball.launch(vel, p, false);
-        p.swing(InteractionHand.MAIN_HAND, true);
+        animate(p, ClientAnimData.KICK);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.8F, 1.3F);
     }
 
@@ -439,10 +481,10 @@ public final class FootballManager {
             if (now > m.end || !hasBoots(p)) {
                 MOTION.remove(id);
             } else {
-                if (m.slide) {
-                    p.setPose(Pose.SWIMMING); // deitado no carrinho
+                if (m.slide || m.dive) {
+                    p.setPose(Pose.SWIMMING); // deitado no carrinho / no salto longo
                 }
-                if (!m.done && stealBall(p, m.slide ? 2.4D : 2.8D)) {
+                if (!m.dive && !m.done && stealBall(p, m.slide ? 2.4D : 2.8D)) {
                     m.done = true;
                 }
             }

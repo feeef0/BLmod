@@ -17,6 +17,21 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue SLIDE_SPEED;
     public static final ForgeConfigSpec.DoubleValue LUNGE_SPEED;
 
+    public static final ForgeConfigSpec.DoubleValue BALL_SPEED_SCALE;
+    public static final ForgeConfigSpec.DoubleValue BALL_GROUND_FRICTION;
+    public static final ForgeConfigSpec.DoubleValue BALL_AIR_DRAG;
+    public static final ForgeConfigSpec.DoubleValue CATCH_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue CONTROL_MAX_SPEED;
+    public static final ForgeConfigSpec.IntValue DIVE_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue DIVE_SPEED;
+    public static final ForgeConfigSpec.DoubleValue DIVE_LIFT;
+    public static final ForgeConfigSpec.IntValue DIVE_TICKS;
+    public static final ForgeConfigSpec.DoubleValue DIVE_CATCH_RADIUS;
+    public static final ForgeConfigSpec.BooleanValue CAMERA_ENABLED;
+    public static final ForgeConfigSpec.DoubleValue CAMERA_BACK;
+    public static final ForgeConfigSpec.DoubleValue CAMERA_HEIGHT;
+    public static final ForgeConfigSpec.DoubleValue CAMERA_PITCH;
+
     public static final ForgeConfigSpec.IntValue KICKS_COBRA;
     public static final ForgeConfigSpec.IntValue KICKS_CHAMELEON;
     public static final ForgeConfigSpec.IntValue KICKS_DESTROYER;
@@ -44,6 +59,30 @@ public final class FutebolConfig {
         SLIDE_TICKS = b.comment("Duração do carrinho (ticks)").defineInRange("slideTicks", 12, 4, 60);
         SLIDE_SPEED = b.comment("Impulso do carrinho").defineInRange("slideSpeed", 1.35D, 0.1D, 4.0D);
         LUNGE_SPEED = b.comment("Impulso da investida").defineInRange("lungeSpeed", 0.8D, 0.1D, 4.0D);
+        b.pop();
+
+        b.comment("Domínio de bola, goleiro e câmera").push("jogo");
+        BALL_SPEED_SCALE = b.comment("Multiplicador da velocidade de todos os chutes e passes (1.0 = valor original)")
+                .defineInRange("ballSpeedScale", 0.8D, 0.2D, 2.0D);
+        BALL_GROUND_FRICTION = b.comment("Atrito da bola rolando no chão (menor = para mais rápido; 0.94 era 'gelo')")
+                .defineInRange("ballGroundFriction", 0.86D, 0.5D, 0.999D);
+        BALL_AIR_DRAG = b.comment("Resistência do ar (menor = a bola perde velocidade mais rápido)")
+                .defineInRange("ballAirDrag", 0.985D, 0.8D, 1.0D);
+        CONTROL_MAX_SPEED = b.comment("Velocidade máxima da bola para o jogador conseguir dominá-la ao passar por cima")
+                .defineInRange("controlMaxSpeed", 2.0D, 0.3D, 6.0D);
+        CATCH_RADIUS = b.comment("Distância (blocos) em que o goleiro de luvas pega a bola")
+                .defineInRange("catchRadius", 1.6D, 0.5D, 5.0D);
+        DIVE_COOLDOWN = b.comment("Recarga do salto longo do goleiro (ticks)").defineInRange("diveCooldown", 60, 0, 1200);
+        DIVE_SPEED = b.comment("Força do salto longo").defineInRange("diveSpeed", 1.25D, 0.2D, 4.0D);
+        DIVE_LIFT = b.comment("Altura do salto longo").defineInRange("diveLift", 0.32D, 0.0D, 1.5D);
+        DIVE_TICKS = b.comment("Duração do salto longo (ticks)").defineInRange("diveTicks", 16, 6, 60);
+        DIVE_CATCH_RADIUS = b.comment("Alcance de defesa durante o salto longo (blocos)")
+                .defineInRange("diveCatchRadius", 3.0D, 1.0D, 6.0D);
+        CAMERA_ENABLED = b.comment("Câmera em terceira pessoa estilo Rematch enquanto estiver de chuteiras")
+                .define("cameraEnabled", true);
+        CAMERA_BACK = b.comment("Distância da câmera atrás do jogador").defineInRange("cameraBack", 4.6D, 1.0D, 12.0D);
+        CAMERA_HEIGHT = b.comment("Altura da câmera acima da cabeça do jogador").defineInRange("cameraHeight", 2.6D, 0.0D, 10.0D);
+        CAMERA_PITCH = b.comment("Inclinação base da câmera para baixo (graus)").defineInRange("cameraPitch", 27.0D, 0.0D, 80.0D);
         b.pop();
 
         b.comment("Skills de ULT").push("skills");

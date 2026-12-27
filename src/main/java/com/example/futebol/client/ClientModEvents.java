@@ -21,6 +21,13 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BALL.get(), BallRenderer::new);
     }
 
+    /** Cria os renderizadores de jogador animados (usados só durante chute/defesa/salto longo). */
+    @SubscribeEvent
+    public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
+        FootballPlayerRenderer.DEFAULT = new FootballPlayerRenderer(event.getContext(), false);
+        FootballPlayerRenderer.SLIM = new FootballPlayerRenderer(event.getContext(), true);
+    }
+
     @SubscribeEvent
     public static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         event.register(ModKeys.ULT);

@@ -14,3 +14,10 @@ MOD DE FUTEBOL (Forge 1.20.1) - PROJETO COMPLETO E NOVO
 Comandos: /futebol skill <cobra|camaleao|destruidor|leao>   (qualquer jogador)
           /futebol bola | /futebol ult cheia                 (operador)
 Valores ajustáveis: config/futebol-common.toml
+
+--- ATUALIZAÇÃO (v2) ---
+Suba de novo do mesmo jeito: selecione tudo DENTRO da pasta extraída e arraste para
+Add file > Upload files > Commit changes. Os arquivos iguais são substituídos.
+Teclas: bater (M1) = chute | usar (M2) = passe | F = carrinho/investida (goleiro de luvas: salto longo)
+        R = ULT | G = menu de skill | andar 2x = dash
+Câmera estilo Rematch (ajustável em config/futebol-common.toml, seção [jogo]).

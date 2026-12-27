@@ -33,24 +33,26 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A bola. Toda a física roda só no servidor (o cliente só recebe a posição), em passos pequenos
- * quando está rápida para não atravessar paredes, jogadores nem o gol.
+ * A bola. A física roda só no servidor. Estados:
+ * livre (física), dominada (grudada nos pés de um jogador de chuteiras, que anda com ela),
+ * segurada (nas mãos de um goleiro de luvas) e morta (depois de um gol, até voltar ao meio campo).
  */
 public class BallEntity extends Entity {
     private static final EntityDataAccessor<Boolean> DEAD = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.BOOLEAN);
 
     private static final double GRAVITY = 0.04D;
-    private static final double GROUND_FRICTION = 0.94D;
     private static final double WALL_BOUNCE = 0.7D;
     private static final double GROUND_BOUNCE = 0.55D;
     private static final int MAX_STEPS = 9;
-    private static final double CATCH_RADIUS = 2.2D;
     private static final double MAX_CATCH_SPEED = 3.2D;
+    private static final double MAX_DIVE_CATCH_SPEED = 4.6D;
 
     @Nullable private UUID lastToucher;
-    @Nullable private UUID holder;
+    @Nullable private UUID holder;       // goleiro segurando
+    @Nullable private UUID controller;   // jogador conduzindo
     private boolean fiery;
     private int noCatchTicks;
+    private int noControlTicks;
     private int deadTicks;
     private final Set<UUID> hitByShot = new HashSet<>();
 
@@ -73,6 +75,7 @@ public class BallEntity extends Entity {
 
     @Nullable public UUID getLastToucher() { return lastToucher; }
     @Nullable public UUID getHolder() { return holder; }
+    @Nullable public UUID getController() { return controller; }
     public boolean isFiery() { return fiery; }
 
     // ------------------------------------------------------------------ tick
@@ -87,12 +90,15 @@ public class BallEntity extends Entity {
         if (noCatchTicks > 0) {
             noCatchTicks--;
         }
+        if (noControlTicks > 0) {
+            noControlTicks--;
+        }
         if (isDead()) {
             tickDead(level);
             return;
         }
         if (getY() < level.getMinBuildHeight() - 8 || isInLava()) {
-            killBall(level, 20); // caiu no vazio/lava: volta para o meio campo
+            killBall(20); // caiu no vazio/lava: volta para o meio campo
             return;
         }
         if (holder != null) {
@@ -101,6 +107,10 @@ public class BallEntity extends Entity {
         }
         touchPlayers(level);
         if (holder != null) {
+            return;
+        }
+        if (controller != null) {
+            tickControlled(level);
             return;
         }
         physics(level);
@@ -112,16 +122,20 @@ public class BallEntity extends Entity {
         }
     }
 
-    // ------------------------------------------------------------- física
+    // ------------------------------------------------------------- física livre
 
     private void physics(ServerLevel level) {
         Vec3 v = getDeltaMovement();
         boolean water = isInWater();
         v = v.add(0.0D, water ? 0.01D : -GRAVITY, 0.0D);
-        double air = water ? 0.85D : 0.995D;
+        double air = water ? 0.85D : FutebolConfig.BALL_AIR_DRAG.get();
         v = v.multiply(air, 0.99D, air);
         if (onGround()) {
-            v = v.multiply(GROUND_FRICTION, 1.0D, GROUND_FRICTION);
+            double friction = FutebolConfig.BALL_GROUND_FRICTION.get();
+            v = v.multiply(friction, 1.0D, friction);
+            if (v.horizontalDistanceSqr() < 0.0225D) { // devagar: para logo, sem ficar "deslizando"
+                v = v.multiply(0.85D, 1.0D, 0.85D);
+            }
         }
 
         int steps = (int) Math.max(1, Math.min(MAX_STEPS, Math.ceil(v.length() / 0.45D)));
@@ -155,7 +169,7 @@ public class BallEntity extends Entity {
                 return;
             }
         }
-        if (v.lengthSqr() < 1.0E-4D && onGround()) {
+        if (v.lengthSqr() < 9.0E-4D && onGround()) {
             v = Vec3.ZERO;
         }
         setDeltaMovement(v);
@@ -164,48 +178,95 @@ public class BallEntity extends Entity {
     // ------------------------------------------------------------ interação
 
     private void touchPlayers(ServerLevel level) {
-        AABB box = getBoundingBox().inflate(CATCH_RADIUS, 1.0D, CATCH_RADIUS);
+        double biggest = Math.max(FutebolConfig.DIVE_CATCH_RADIUS.get(), 1.5D);
+        AABB box = getBoundingBox().inflate(biggest, 1.2D, biggest);
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box)) {
             if (p.isSpectator() || !p.isAlive()) {
                 continue;
             }
             double speed = getDeltaMovement().length();
-            if (noCatchTicks == 0 && !fiery && speed < MAX_CATCH_SPEED
-                    && FootballManager.hasGloves(p) && distanceToSqr(p) <= CATCH_RADIUS * CATCH_RADIUS) {
+            boolean diving = FootballManager.isDiving(p.getUUID());
+            double reach = diving ? FutebolConfig.DIVE_CATCH_RADIUS.get() : FutebolConfig.CATCH_RADIUS.get();
+            double maxSpeed = diving ? MAX_DIVE_CATCH_SPEED : MAX_CATCH_SPEED;
+            // luvas: o goleiro pega a bola que bate nele
+            if (noCatchTicks == 0 && !fiery && speed < maxSpeed
+                    && FootballManager.hasGloves(p) && distanceToSqr(p) <= reach * reach) {
                 catchBy(p);
                 return;
             }
-            if (FootballManager.hasBoots(p)) {
-                dribble(p);
+            // chuteiras: passar por cima da bola livre domina ela
+            if (controller == null && noControlTicks == 0 && FootballManager.hasBoots(p) && tryControl(p, speed)) {
+                return;
             }
         }
     }
 
-    /** Conduzir: correr em direção à bola empurra ela para a frente. */
-    private void dribble(ServerPlayer p) {
+    private boolean tryControl(ServerPlayer p, double speed) {
         double dx = getX() - p.getX();
         double dz = getZ() - p.getZ();
-        double dist = Math.sqrt(dx * dx + dz * dz);
-        if (dist > 0.95D || dist < 1.0E-4D || Math.abs(getY() - p.getY()) > 1.2D || isProtectedFrom(p)) {
+        if (dx * dx + dz * dz > 0.81D || Math.abs(getY() - p.getY()) > 1.3D
+                || speed > FutebolConfig.CONTROL_MAX_SPEED.get() || isProtectedFrom(p)) {
+            return false;
+        }
+        controller = p.getUUID();
+        lastToucher = controller;
+        fiery = false;
+        hitByShot.clear();
+        level().playSound(null, getX(), getY(), getZ(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.PLAYERS, 0.6F, 1.5F);
+        return true;
+    }
+
+    /** Bola dominada: fica um pouco à frente dos pés, "quicando" enquanto o jogador corre. */
+    private void tickControlled(ServerLevel level) {
+        ServerPlayer c = level.getServer().getPlayerList().getPlayer(controller);
+        if (c == null || !c.isAlive() || c.isSpectator() || c.level() != level
+                || !FootballManager.hasBoots(c) || distanceToSqr(c) > 9.0D) {
+            loseControl();
             return;
         }
-        Vec3 pv = new Vec3(p.getX() - p.xo, 0.0D, p.getZ() - p.zo);
-        if (pv.lengthSqr() < 0.0004D) {
-            return; // parado não empurra
+        double mx = c.getX() - c.xo;
+        double mz = c.getZ() - c.zo;
+        double speed = Math.sqrt(mx * mx + mz * mz);
+        double dirX;
+        double dirZ;
+        if (speed > 0.03D) {
+            dirX = mx / speed;
+            dirZ = mz / speed;
+        } else {
+            Vec3 look = c.getLookAngle();
+            double len = Math.sqrt(look.x * look.x + look.z * look.z);
+            dirX = len > 1.0E-4D ? look.x / len : 0.0D;
+            dirZ = len > 1.0E-4D ? look.z / len : 1.0D;
         }
-        Vec3 dir = new Vec3(dx / dist, 0.0D, dz / dist);
-        if (pv.normalize().dot(dir) < 0.3D) {
-            return;
+        double wobble = speed > 0.03D ? 0.18D * Math.sin(tickCount * 0.85D) : 0.0D;
+        double dist = 0.72D + wobble;
+        Vec3 target = new Vec3(c.getX() + dirX * dist, c.getY(), c.getZ() + dirZ * dist);
+
+        // se o ponto está dentro de um bloco, chega mais perto do jogador
+        if (!level.noCollision(this, getBoundingBox().move(target.x - getX(), target.y - getY(), target.z - getZ()))) {
+            target = new Vec3(c.getX() + dirX * 0.3D, c.getY(), c.getZ() + dirZ * 0.3D);
+            if (!level.noCollision(this, getBoundingBox().move(target.x - getX(), target.y - getY(), target.z - getZ()))) {
+                return;
+            }
         }
-        Vec3 nv = pv.scale(1.15D).add(dir.scale(0.04D));
-        setDeltaMovement(nv.x, Math.max(getDeltaMovement().y, 0.0D), nv.z);
-        lastToucher = p.getUUID();
+        setPos(target.x, target.y, target.z);
+        setDeltaMovement(dirX * speed, 0.0D, dirZ * speed); // se soltar, segue com o embalo
+        this.fallDistance = 0.0F;
+        checkGoal(level); // correr com a bola para dentro do gol também vale
+    }
+
+    private void loseControl() {
+        controller = null;
+        noControlTicks = 10;
     }
 
     private void catchBy(ServerPlayer p) {
         holder = p.getUUID();
+        controller = null;
         lastToucher = p.getUUID();
+        fiery = false;
         setDeltaMovement(Vec3.ZERO);
+        FootballManager.animate(p, ClientAnimData.CATCH);
         level().playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8F, 0.7F);
     }
 
@@ -215,8 +276,8 @@ public class BallEntity extends Entity {
             release();
             return;
         }
-        Vec3 target = h.getEyePosition().add(h.getLookAngle().scale(0.8D));
-        setPos(target.x, target.y - 0.3125D - 0.1D, target.z);
+        Vec3 target = h.getEyePosition().add(h.getLookAngle().scale(0.75D));
+        setPos(target.x, target.y - 0.3125D - 0.45D, target.z);
         setDeltaMovement(Vec3.ZERO);
         this.fallDistance = 0.0F;
     }
@@ -224,6 +285,7 @@ public class BallEntity extends Entity {
     public void release() {
         holder = null;
         noCatchTicks = 15;
+        noControlTicks = 15;
     }
 
     // ------------------------------------------------------- ações dos jogadores
@@ -231,39 +293,43 @@ public class BallEntity extends Entity {
     /** Dá a velocidade à bola (chute, passe, lançamento). */
     public void launch(Vec3 velocity, @Nullable ServerPlayer toucher, boolean fiery) {
         this.holder = null;
+        this.controller = null;
         this.noCatchTicks = 12;
+        this.noControlTicks = 12;
         if (toucher != null) {
             this.lastToucher = toucher.getUUID();
         }
         this.fiery = fiery;
         this.hitByShot.clear();
-        setDeltaMovement(velocity);
+        setDeltaMovement(velocity.scale(FutebolConfig.BALL_SPEED_SCALE.get()));
         this.hasImpulse = true;
     }
 
-    /** A bola vai para os pés de quem roubou. */
+    /** Roubada (carrinho, investida, Cobra): quem roubou passa a conduzir a bola. */
     public void stolenBy(ServerPlayer thief) {
         this.holder = null;
+        this.controller = thief.getUUID();
+        this.lastToucher = thief.getUUID();
         this.noCatchTicks = 15;
+        this.noControlTicks = 0;
         this.fiery = false;
         Vec3 look = thief.getLookAngle();
         Vec3 fwd = new Vec3(look.x, 0.0D, look.z).normalize();
-        setPos(thief.getX() + fwd.x * 0.9D, thief.getY() + 0.1D, thief.getZ() + fwd.z * 0.9D);
-        setDeltaMovement(fwd.scale(0.2D));
-        this.lastToucher = thief.getUUID();
+        setPos(thief.getX() + fwd.x * 0.7D, thief.getY(), thief.getZ() + fwd.z * 0.7D);
+        setDeltaMovement(Vec3.ZERO);
     }
 
-    /** O Destruidor ativo protege a bola que ele tocou por último contra adversários. */
+    /** O Destruidor ativo protege a bola dele contra adversários. */
     public boolean isProtectedFrom(ServerPlayer thief) {
-        if (lastToucher == null || lastToucher.equals(thief.getUUID())) {
+        UUID owner = controller != null ? controller : lastToucher;
+        if (owner == null || owner.equals(thief.getUUID())) {
             return false;
         }
-        long now = level().getGameTime();
-        if (!FootballManager.isDestroyerActive(lastToucher, now)) {
+        if (!FootballManager.isDestroyerActive(owner, level().getGameTime())) {
             return false;
         }
-        ServerPlayer owner = ((ServerLevel) level()).getServer().getPlayerList().getPlayer(lastToucher);
-        return owner == null || !Teams.sameTeam(owner, thief);
+        ServerPlayer ownerPlayer = ((ServerLevel) level()).getServer().getPlayerList().getPlayer(owner);
+        return ownerPlayer == null || !Teams.sameTeam(ownerPlayer, thief);
     }
 
     // ------------------------------------------------------------------ gol
@@ -291,14 +357,15 @@ public class BallEntity extends Entity {
         level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.futebol.goal", name), false);
         level.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 0.3D, getZ(), 40, 0.5D, 0.5D, 0.5D, 0.15D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 2.0F, 1.0F);
-        killBall(level, 60);
+        killBall(60);
     }
 
     /** Bola "morta": some e, depois de um tempo, reaparece no meio campo mais próximo. */
-    private void killBall(ServerLevel level, int ticksUntilRespawn) {
+    private void killBall(int ticksUntilRespawn) {
         setDead(true);
         deadTicks = ticksUntilRespawn;
         holder = null;
+        controller = null;
         fiery = false;
         setDeltaMovement(Vec3.ZERO);
     }
@@ -320,6 +387,7 @@ public class BallEntity extends Entity {
         setPos(mid.getX() + 0.5D, mid.getY() + 1.0D, mid.getZ() + 0.5D);
         setDeltaMovement(0.0D, 0.25D, 0.0D);
         lastToucher = null;
+        noControlTicks = 20;
         setDead(false);
         level.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), 15, 0.3D, 0.3D, 0.3D, 0.03D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 1.0F, 0.8F);

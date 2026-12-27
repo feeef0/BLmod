@@ -2,9 +2,12 @@ package com.example.futebol.client;
 
 import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballBootsItem;
+import com.example.futebol.ClientAnimData;
 import com.example.futebol.FutebolConfig;
+import com.example.futebol.GlovesItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
+import com.example.futebol.network.DivePacket;
 import com.example.futebol.network.KickPacket;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.PassPacket;
@@ -95,8 +98,17 @@ public final class FootballClient {
         prevUse = use;
 
         // carrinho (com Ctrl) ou investida: usa a tecla de "trocar item de mão" (F)
+        // goleiro (luvas na mão): a mesma tecla vira o salto longo, na direção em que está andando
+        boolean keeper = player.getMainHandItem().getItem() instanceof GlovesItem
+                || player.getOffhandItem().getItem() instanceof GlovesItem;
         while (mc.options.keySwapOffhand.consumeClick()) {
-            ModNetwork.CHANNEL.sendToServer(new TacklePacket(physicallyDown(mc.options.keySprint)));
+            if (keeper) {
+                int forward = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
+                int strafe = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
+                ModNetwork.CHANNEL.sendToServer(new DivePacket(forward, strafe));
+            } else {
+                ModNetwork.CHANNEL.sendToServer(new TacklePacket(physicallyDown(mc.options.keySprint)));
+            }
         }
 
         // dash: tocar duas vezes numa tecla de andar
@@ -118,6 +130,7 @@ public final class FootballClient {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientFootballData.reset();
+        ClientAnimData.clear();
         reset();
     }
 
