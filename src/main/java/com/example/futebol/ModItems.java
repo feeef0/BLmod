@@ -23,5 +23,9 @@ public final class ModItems {
     public static final RegistryObject<Item> MIDFIELD = ITEMS.register("meio_campo",
             () -> new BlockItem(ModBlocks.MIDFIELD.get(), new Item.Properties()));
 
+    /** Aparece no rosto durante o Estilo de Rua. */
+    public static final RegistryObject<Item> GLASSES = ITEMS.register("oculos",
+            () -> new Item(new Item.Properties().stacksTo(1)));
+
     private ModItems() {}
 }

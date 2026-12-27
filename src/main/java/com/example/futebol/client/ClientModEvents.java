@@ -3,6 +3,7 @@ package com.example.futebol.client;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.ModEntities;
 import com.example.futebol.ModItems;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -26,6 +27,15 @@ public class ClientModEvents {
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         FootballPlayerRenderer.DEFAULT = new FootballPlayerRenderer(event.getContext(), false);
         FootballPlayerRenderer.SLIM = new FootballPlayerRenderer(event.getContext(), true);
+
+        PlayerRenderer normal = event.getSkin("default");
+        PlayerRenderer slim = event.getSkin("slim");
+        for (PlayerRenderer renderer : new PlayerRenderer[]{normal, slim,
+                FootballPlayerRenderer.DEFAULT, FootballPlayerRenderer.SLIM}) {
+            if (renderer != null) {
+                renderer.addLayer(new SkillLayer(renderer));
+            }
+        }
     }
 
     @SubscribeEvent

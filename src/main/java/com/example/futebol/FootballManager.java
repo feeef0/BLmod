@@ -2,6 +2,7 @@ package com.example.futebol;
 
 import com.example.futebol.network.AnimationPacket;
 import com.example.futebol.network.ModNetwork;
+import com.example.futebol.network.PlayerFxPacket;
 import com.example.futebol.network.SyncFootballPacket;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -41,6 +42,9 @@ public final class FootballManager {
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> STREET_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LEOPARD_STEAL_CD = new HashMap<>();
+    private static final Map<UUID, Long> LION_AURA_UNTIL = new HashMap<>();
+    private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
+    private static final Map<UUID, Integer> FX_SENT = new HashMap<>();
     private static final Map<UUID, Integer> ACTIVE_SYNCED = new HashMap<>();
 
     /** Carrinho ou investida em andamento. */
@@ -114,6 +118,7 @@ public final class FootballManager {
 
     public static void setSkill(ServerPlayer p, FootballSkill skill) {
         data(p).putInt("Skill", skill.ordinal());
+        data(p).remove("Copied");
         data(p).putFloat("Ult", 0.0F);
         sync(p);
         msg(p, "message.futebol.skill_selected", Component.translatable(skill.key()));
@@ -150,6 +155,9 @@ public final class FootballManager {
         DESTROYER_UNTIL.remove(id);
         LION_UNTIL.remove(id);
         ACTIVE_SYNCED.remove(id);
+        LION_AURA_UNTIL.remove(id);
+        LAST_POS.remove(id);
+        FX_SENT.remove(id);
         LEOPARD_STEAL_CD.remove(id);
     }
 
@@ -317,6 +325,9 @@ public final class FootballManager {
         }
 
         animate(p, ClientAnimData.KICK);
+        if (lion) {
+            LION_AURA_UNTIL.put(p.getUUID(), now + 60L);
+        }
         ServerLevel level = p.serverLevel();
         level.playSound(null, p.blockPosition(), lion ? SoundEvents.BLAZE_SHOOT : SoundEvents.PLAYER_ATTACK_STRONG,
                 SoundSource.PLAYERS, 1.0F, lion ? 0.6F : (float) (1.4D - t * 0.5D));
@@ -454,9 +465,13 @@ public final class FootballManager {
             msg(p, "message.futebol.ult_not_ready");
             return;
         }
+        if (skill == FootballSkill.CHAMELEON) {
+            useChameleon(p);
+            return;
+        }
         boolean ok = switch (skill) {
             case COBRA -> castCobra(p);
-            case CHAMELEON -> castChameleon(p);
+            case CHAMELEON -> false; // tratado acima
             case DESTROYER -> castDestroyer(p);
             case LION -> castLion(p);
             case LEOPARD -> castLeopard(p);
@@ -479,6 +494,7 @@ public final class FootballManager {
             return false;
         }
         ServerLevel level = p.serverLevel();
+        SkillFx.snake(level, p.position(), ball.position()); // antes de a bola vir para o jogador
         ServerPlayer victim = null;
         UUID last = ball.getLastToucher();
         if (last != null) {
@@ -509,26 +525,38 @@ public final class FootballManager {
         return true;
     }
 
-    /** Camaleão: copia a skill do jogador que está na mira. */
-    private static boolean castChameleon(ServerPlayer p) {
+    /** Camaleão: o primeiro R copia (fica azul), o segundo usa a skill copiada. */
+    private static void useChameleon(ServerPlayer p) {
+        CompoundTag d = data(p);
+        if (d.contains("Copied")) {
+            FootballSkill copied = FootballSkill.byId(d.getInt("Copied"));
+            boolean ok = copied != null && switch (copied) {
+                case COBRA -> castCobra(p);
+                case DESTROYER -> castDestroyer(p);
+                case LION -> castLion(p);
+                case LEOPARD -> castLeopard(p);
+                case STREET -> castStreet(p);
+                case CHAMELEON -> false;
+            };
+            if (ok) {
+                d.remove("Copied");
+                setUlt(p, 0.0F);
+            }
+            return;
+        }
         ServerPlayer target = lookTarget(p, 30.0D);
         if (target == null) {
             msg(p, "message.futebol.no_target");
-            return false;
+            return;
         }
         FootballSkill copied = skill(target);
         if (copied == null || copied == FootballSkill.CHAMELEON) {
             msg(p, "message.futebol.cant_copy");
-            return false;
+            return;
         }
-        return switch (copied) {
-            case COBRA -> castCobra(p);
-            case DESTROYER -> castDestroyer(p);
-            case LION -> castLion(p);
-            case LEOPARD -> castLeopard(p);
-            case STREET -> castStreet(p);
-            default -> false;
-        };
+        d.putInt("Copied", copied.ordinal());
+        msg(p, "message.futebol.copied", Component.translatable(copied.key()));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 1.6F);
     }
 
     /** Destruidor: mais velocidade e a bola dele não pode ser roubada. */
@@ -651,20 +679,51 @@ public final class FootballManager {
             }
         }
 
-        if (now % 4L == 0L) {
-            if (isDestroyerActive(id, now)) {
-                p.serverLevel().sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.getX(), p.getY() + 1.0D, p.getZ(), 2, 0.3D, 0.5D, 0.3D, 0.01D);
-            }
-            if (isLionArmed(id, now)) {
-                p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 0.3D, p.getZ(), 3, 0.25D, 0.1D, 0.25D, 0.02D);
-            }
-        }
+        effects(p, id, now);
         if (now % 10L == 0L) { // avisa o cliente quando o efeito termina
             int state = (isActive(id, now) || isLeopardActive(p, now) ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0);
             Integer last = ACTIVE_SYNCED.get(id);
             if (last == null || last != state) {
                 ACTIVE_SYNCED.put(id, state);
                 sync(p);
+            }
+        }
+    }
+
+    private static void effects(ServerPlayer p, UUID id, long now) {
+        boolean leopard = isLeopardActive(p, now);
+        boolean street = isStreetActive(id, now);
+        if (leopard) { // rastro só enquanto anda
+            Vec3 last = LAST_POS.put(id, p.position());
+            if (last != null && last.distanceToSqr(p.position()) > 0.01D) {
+                SkillFx.feet(p, SkillFx.PINK_TRAIL);
+            }
+        }
+        if (now % 2L == 0L && !p.isSpectator() && !p.isInvisible()) {
+            if (leopard) {
+                SkillFx.back(p, SkillFx.PINK);
+                SkillFx.back(p, SkillFx.RED);
+                SkillFx.feet(p, SkillFx.PINK);
+            }
+            if (isDestroyerActive(id, now)) {
+                SkillFx.body(p, SkillFx.CYAN);
+            }
+            if (street) {
+                SkillFx.body(p, SkillFx.ORANGE);
+            }
+            if (now < LION_AURA_UNTIL.getOrDefault(id, 0L)) {
+                SkillFx.back(p, SkillFx.RED);
+            }
+            if (isLionArmed(id, now)) {
+                p.serverLevel().sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 0.3D, p.getZ(), 3, 0.25D, 0.1D, 0.25D, 0.02D);
+            }
+        }
+        if (now % 5L == 0L) { // avisa quem vê o jogador: azul do Camaleão e óculos do Estilo de Rua
+            int flags = (data(p).contains("Copied") ? 1 : 0) | (street ? 2 : 0);
+            Integer sent = FX_SENT.put(id, flags);
+            if (flags != 0 || (sent != null && sent != 0)) {
+                ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
+                        new PlayerFxPacket(p.getId(), flags));
             }
         }
     }

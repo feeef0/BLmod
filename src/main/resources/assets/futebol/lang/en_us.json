@@ -41,5 +41,7 @@
   "skill.futebol.rua": "Street Style",
   "skill.futebol.rua.desc": "1:30 blind and very fast. The ball glows for you and nobody can take it.",
   "message.futebol.leopard_on": "Leopard activated!",
-  "message.futebol.street_on": "Street Style activated!"
+  "message.futebol.street_on": "Street Style activated!",
+  "item.futebol.oculos": "Game Glasses",
+  "message.futebol.copied": "Copied %s! Press R again to use it."
 }

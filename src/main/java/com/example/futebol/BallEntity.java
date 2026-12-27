@@ -454,6 +454,7 @@ public class BallEntity extends Entity {
                 BlockState fire = BaseFireBlock.getState(level, fp);
                 if (fire.canSurvive(level, fp)) {
                     level.setBlockAndUpdate(fp, fire);
+                    SkillFx.trackFire(level, fp);
                 }
             }
         }

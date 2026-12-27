@@ -41,5 +41,7 @@
   "skill.futebol.rua": "Estilo de Rua",
   "skill.futebol.rua.desc": "1:30 cego e muito rápido. Vê a bola brilhando e ninguém tira a sua bola.",
   "message.futebol.leopard_on": "Leopardo ativado!",
-  "message.futebol.street_on": "Estilo de Rua ativado!"
+  "message.futebol.street_on": "Estilo de Rua ativado!",
+  "item.futebol.oculos": "Óculos de Jogo",
+  "message.futebol.copied": "Copiou %s! Aperte R de novo para usar."
 }
