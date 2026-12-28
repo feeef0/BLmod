@@ -37,6 +37,8 @@ public final class SkillFx {
     public static final DustParticleOptions PURPLE_DARK = dust(0.15F, 0.02F, 0.22F, 1.2F);
     public static final DustParticleOptions PINK_DARK = dust(0.75F, 0.0F, 0.4F, 1.8F);
 
+    public static final DustParticleOptions BROWN = dust(0.4F, 0.22F, 0.05F, 1.8F);
+
     private static final int SNAKE_TICKS = 10;
     private static final List<Snake> SNAKES = new ArrayList<>();
 
@@ -187,6 +189,28 @@ public final class SkillFx {
             }
             dot(level, EYE, h.add(side.scale(wing * 0.2D)).add(0.0D, 0.15D, 0.0D));
         }
+    }
+
+    // ------------------------------------------------------ ninja, belo, monge
+
+    public static void smoke(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        level.sendParticles(GREEN_HEAD, p.getX(), p.getY() + 1.0D, p.getZ(), 90, 0.7D, 0.8D, 0.7D, 0.0D);
+        level.sendParticles(GREEN_DARK, p.getX(), p.getY() + 0.8D, p.getZ(), 60, 0.9D, 0.6D, 0.9D, 0.0D);
+        level.playSound(null, p.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8F, 0.8F);
+    }
+
+    public static void beloTrail(ServerPlayer p) {
+        p.serverLevel().sendParticles(BLACK, p.getX(), p.getY() + 0.05D, p.getZ(), 4, 0.12D, 0.05D, 0.12D, 0.0D);
+    }
+
+    /** Nuvem verde e marrom atrás do jogador. */
+    public static void monk(ServerPlayer p) {
+        double yaw = Math.toRadians(p.getYRot());
+        double x = p.getX() + Math.sin(yaw) * 0.5D;
+        double z = p.getZ() - Math.cos(yaw) * 0.5D;
+        p.serverLevel().sendParticles(GREEN_TAIL, x, p.getY() + 0.7D, z, 6, 0.2D, 0.2D, 0.2D, 0.0D);
+        p.serverLevel().sendParticles(BROWN, x, p.getY() + 0.6D, z, 6, 0.2D, 0.2D, 0.2D, 0.0D);
     }
 
     public static void body(ServerPlayer p, DustParticleOptions color) {

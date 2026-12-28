@@ -16,6 +16,7 @@ public class FutebolMod {
         ModBlocks.BLOCKS.register(bus);
         ModItems.ITEMS.register(bus);
         ModEntities.ENTITIES.register(bus);
+        ModSounds.SOUNDS.register(bus);
         ModCreativeTabs.TABS.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, FutebolConfig.SPEC);
         ModNetwork.register();

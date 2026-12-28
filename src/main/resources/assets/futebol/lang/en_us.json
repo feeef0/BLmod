@@ -65,5 +65,12 @@
   "message.futebol.emperor_ready": "Emperor shot ready! Kick the ball.",
   "message.futebol.shark_ready": "Shark pass ready! Pass the ball.",
   "message.futebol.no_loose_ball": "No loose ball nearby.",
-  "message.futebol.no_air_ball": "No airborne ball nearby."
+  "message.futebol.no_air_ball": "No airborne ball nearby.",
+  "skill.futebol.ninja": "The Ninja",
+  "skill.futebol.ninja.desc": "Green smoke, invisibility and Speed I for 20s.",
+  "skill.futebol.belo": "Belo",
+  "skill.futebol.belo.desc": "High jump with no fall damage; steals balls within 3 blocks.",
+  "skill.futebol.monge": "The Monk",
+  "skill.futebol.monge.desc": "Very short dash with a suspicious cloud.",
+  "subtitles.futebol.peido": "Fart"
 }

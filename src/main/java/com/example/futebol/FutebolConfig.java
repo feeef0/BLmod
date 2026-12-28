@@ -61,6 +61,10 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue DRAGON_SPEED;
     public static final ForgeConfigSpec.IntValue ARMED_SECONDS;
 
+    public static final ForgeConfigSpec.IntValue KICKS_NINJA;
+    public static final ForgeConfigSpec.IntValue KICKS_BELO;
+    public static final ForgeConfigSpec.IntValue KICKS_MONK;
+
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
@@ -127,6 +131,9 @@ public final class FutebolConfig {
         CROW_RANGE = b.comment("Alcance do teleporte do Corvo (blocos)").defineInRange("crowReach", 6.0D, 1.0D, 15.0D);
         DRAGON_RANGE = b.comment("Alcance do teleporte do Dragão (blocos)").defineInRange("dragonRange", 5.0D, 1.0D, 15.0D);
         DRAGON_SPEED = b.comment("Velocidade do chute do Dragão").defineInRange("dragonSpeed", 4.0D, 1.0D, 8.0D);
+        KICKS_NINJA = b.comment("Chutes para carregar a ULT do Ninja").defineInRange("chargeNinja", 7, 1, 100);
+        KICKS_BELO = b.comment("Chutes para carregar a ULT do Belo").defineInRange("chargeBelo", 6, 1, 100);
+        KICKS_MONK = b.comment("Chutes para carregar a ULT do Monge").defineInRange("chargeMonk", 4, 1, 100);
         ARMED_SECONDS = b.comment("Tempo para usar o chute do Imperador ou o passe do Tubarão depois de ativar (segundos)").defineInRange("armedSeconds", 15, 1, 120);
         b.pop();
 

@@ -65,5 +65,12 @@
   "message.futebol.emperor_ready": "Chute do Imperador pronto! Chute a bola.",
   "message.futebol.shark_ready": "Passe do Tubarão pronto! Passe a bola.",
   "message.futebol.no_loose_ball": "Nenhuma bola solta por perto.",
-  "message.futebol.no_air_ball": "Nenhuma bola no ar por perto."
+  "message.futebol.no_air_ball": "Nenhuma bola no ar por perto.",
+  "skill.futebol.ninja": "O Ninja",
+  "skill.futebol.ninja.desc": "Fumaça verde, invisibilidade e Velocidade I por 20s.",
+  "skill.futebol.belo": "O Belo",
+  "skill.futebol.belo.desc": "Pulo alto sem dano de queda; rouba bolas num raio de 3 blocos.",
+  "skill.futebol.monge": "O Monge",
+  "skill.futebol.monge.desc": "Dash bem curto com uma nuvem suspeita.",
+  "subtitles.futebol.peido": "Peido"
 }

@@ -1,7 +1,7 @@
 package com.example.futebol;
 
 public enum FootballSkill {
-    COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao");
+    COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge");
 
     private final String id;
 
@@ -29,6 +29,9 @@ public enum FootballSkill {
             case SHARK: return FutebolConfig.KICKS_SHARK.get();
             case CROW: return FutebolConfig.KICKS_CROW.get();
             case DRAGON: return FutebolConfig.KICKS_DRAGON.get();
+            case NINJA: return FutebolConfig.KICKS_NINJA.get();
+            case BELO: return FutebolConfig.KICKS_BELO.get();
+            case MONK: return FutebolConfig.KICKS_MONK.get();
             default: return FutebolConfig.KICKS_STREET.get();
         }
     }

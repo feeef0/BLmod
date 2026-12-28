@@ -43,6 +43,9 @@ public final class FootballManager {
     private static final Map<UUID, Long> DESTROYER_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> STREET_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> BELO_UNTIL = new HashMap<>();
+    private static final Map<UUID, Long> MONK_UNTIL = new HashMap<>();
+    private static final int BELO_TICKS = 100;
     private static final Map<UUID, Long> EMPEROR_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> SHARK_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LEOPARD_STEAL_CD = new HashMap<>();
@@ -89,7 +92,7 @@ public final class FootballManager {
 
     private static boolean isActive(UUID id, long now) {
         return isDestroyerActive(id, now) || isLionArmed(id, now) || isStreetActive(id, now)
-                || isArmed(EMPEROR_UNTIL, id, now) || isArmed(SHARK_UNTIL, id, now);
+                || isArmed(EMPEROR_UNTIL, id, now) || isArmed(SHARK_UNTIL, id, now) || isArmed(BELO_UNTIL, id, now);
     }
 
     private static boolean isArmed(Map<UUID, Long> map, UUID id, long now) {
@@ -173,6 +176,8 @@ public final class FootballManager {
         LEOPARD_STEAL_CD.remove(id);
         EMPEROR_UNTIL.remove(id);
         SHARK_UNTIL.remove(id);
+        BELO_UNTIL.remove(id);
+        MONK_UNTIL.remove(id);
     }
 
     private static void msg(ServerPlayer p, String key, Object... args) {
@@ -564,6 +569,9 @@ public final class FootballManager {
             case SHARK -> castShark(p);
             case CROW -> castCrow(p);
             case DRAGON -> castDragon(p);
+            case NINJA -> castNinja(p);
+            case BELO -> castBelo(p);
+            case MONK -> castMonk(p);
         };
         if (ok) {
             setUlt(p, 0.0F);
@@ -628,6 +636,9 @@ public final class FootballManager {
                 case SHARK -> castShark(p);
                 case CROW -> castCrow(p);
                 case DRAGON -> castDragon(p);
+                case NINJA -> castNinja(p);
+                case BELO -> castBelo(p);
+                case MONK -> castMonk(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -786,6 +797,88 @@ public final class FootballManager {
         p.hurtMarked = true;
     }
 
+    /** Ninja: fumaça verde, invisibilidade e Velocidade I. */
+    private static boolean castNinja(ServerPlayer p) {
+        SkillFx.smoke(p);
+        p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 20, 0, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 20, 0, false, false, true));
+        return true;
+    }
+
+    /** Belo: pulo alto sem dano de queda, roubando as bolas que chegam perto até pousar. */
+    private static boolean castBelo(ServerPlayer p) {
+        BELO_UNTIL.put(p.getUUID(), p.level().getGameTime() + BELO_TICKS);
+        Vec3 v = p.getDeltaMovement();
+        p.setDeltaMovement(v.x, 0.95D, v.z);
+        p.hurtMarked = true;
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.0F, 1.2F);
+        sync(p);
+        return true;
+    }
+
+    public static boolean isBeloJumping(UUID id) {
+        return BELO_UNTIL.containsKey(id);
+    }
+
+    private static void tickBelo(ServerPlayer p, long now) {
+        Long until = BELO_UNTIL.get(p.getUUID());
+        if (until == null) {
+            return;
+        }
+        long age = BELO_TICKS - (until - now);
+        if (now >= until || !p.isAlive() || !hasBoots(p) || (age > 8 && p.onGround())) {
+            BELO_UNTIL.remove(p.getUUID());
+            sync(p);
+            return;
+        }
+        SkillFx.beloTrail(p);
+        Vec3 center = p.position().add(0.0D, 0.9D, 0.0D);
+        for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(3.0D))) {
+            if (ball.isDead() || ball.isFiery() || ball.getHolder() != null || ball.isProtectedFrom(p)
+                    || ball.position().distanceToSqr(center) > 9.0D || isMineOrTeammate(p, ball)) {
+                continue;
+            }
+            ball.stolenBy(p);
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 1.0F, 0.6F);
+            break;
+        }
+    }
+
+    private static boolean isMineOrTeammate(ServerPlayer p, BallEntity ball) {
+        UUID owner = ball.getController();
+        if (owner == null) {
+            return false;
+        }
+        if (owner.equals(p.getUUID())) {
+            return true;
+        }
+        ServerPlayer other = p.server.getPlayerList().getPlayer(owner);
+        return other != null && Teams.sameTeam(p, other);
+    }
+
+    /** Monge: dash curtinho na direção do olhar. */
+    private static boolean castMonk(ServerPlayer p) {
+        double yaw = Math.toRadians(p.getYRot());
+        p.setDeltaMovement(-Math.sin(yaw) * 0.95D, 0.15D, Math.cos(yaw) * 0.95D);
+        p.hurtMarked = true;
+        MONK_UNTIL.put(p.getUUID(), p.level().getGameTime() + 8L);
+        SkillFx.monk(p);
+        p.serverLevel().playSound(null, p.blockPosition(), ModSounds.PEIDO.get(), SoundSource.PLAYERS, 1.3F, 1.0F);
+        return true;
+    }
+
+    private static void tickMonk(ServerPlayer p, long now) {
+        Long until = MONK_UNTIL.get(p.getUUID());
+        if (until == null) {
+            return;
+        }
+        if (now >= until) {
+            MONK_UNTIL.remove(p.getUUID());
+            return;
+        }
+        SkillFx.monk(p);
+    }
+
     private static void tickLeopard(ServerPlayer p, long now) {
         long until = data(p).getLong("LeopardUntil");
         if (until == 0L) {
@@ -844,6 +937,8 @@ public final class FootballManager {
         long now = p.level().getGameTime();
 
         tickLeopard(p, now);
+        tickBelo(p, now);
+        tickMonk(p, now);
 
         Motion m = MOTION.get(id);
         if (m != null) {

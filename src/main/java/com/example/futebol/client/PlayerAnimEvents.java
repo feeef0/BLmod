@@ -1,6 +1,7 @@
 package com.example.futebol.client;
 
 import com.example.futebol.ClientAnimData;
+import com.example.futebol.FootballManager;
 import com.example.futebol.FutebolMod;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
@@ -16,6 +17,11 @@ public final class PlayerAnimEvents {
 
     @SubscribeEvent
     public static void onRenderPlayer(RenderPlayerEvent.Pre event) {
+        // invisível de chuteira (Ninja): some por inteiro, inclusive chuteira, colete e luvas
+        if (event.getEntity().isInvisible() && FootballManager.hasBoots(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         if (rendering || ClientAnimData.isEmpty() || !(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }

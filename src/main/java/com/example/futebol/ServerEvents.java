@@ -40,6 +40,14 @@ public class ServerEvents {
         FootballManager.copyData(event.getOriginal(), event.getEntity());
     }
 
+    /** O pulo do Belo não causa dano de queda. */
+    @SubscribeEvent
+    public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && FootballManager.isBeloJumping(player.getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {

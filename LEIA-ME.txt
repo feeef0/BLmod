@@ -33,3 +33,7 @@ Comandos:  /futebol skill imperador | tubarao | corvo | dragao
 --- BALANCEAMENTO (v19) ---
 Imperador: 10 chutes, efeitos azuis, ícone de flor azul.
 Corvo: alcance 6 blocos. Dragão: alcance 5 blocos.
+
+--- v20 - Ninja, Belo e Monge (menu H, ativa com R) ---
+Comandos: /futebol skill ninja | belo | monge
+Som novo: assets/futebol/sounds/peido.ogg
