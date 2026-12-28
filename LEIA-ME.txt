@@ -39,8 +39,7 @@ Comandos: /futebol skill ninja | belo | monge
 Som novo: assets/futebol/sounds/peido.ogg
 
 --- v21 - carga das skills ---
-/futebol skill <nome> <chutes>  (operador, 1 a 100)
-/futebol chutes                 (lista os valores)
+(trocado na v24: a carga agora é por tempo)
 
 --- v22 - balanceamento ---
 Investida removida: F é sempre carrinho (recarga 3s). Goleiro com luvas continua com o salto longo.
@@ -52,13 +51,21 @@ Belo: cabeceia a bola roubada para o aliado mais próximo. Monge: dash menor.
 Item secreto "O Rei": dá para fazer na bancada, mas não aparece no livro de receitas
 (a receita está em KingRecipe.java). Ao usar, o Rei roda em volta do jogador, entra no peito dele
 e libera o Gotham no menu H. Vale só para quem usou e fica salvo no mundo.
-ULT (6 chutes) "THE ROOOOOOK": o jogador monta na torre, que vai reto para onde ele olha, sempre no chão,
+ULT "THE ROOOOOOK": o jogador monta na torre, que vai reto para onde ele olha, sempre no chão,
 levando tudo que estiver na frente. Ao bater numa parede ela explode, sem quebrar blocos nem dar dano.
 Shift desce da torre. Quem está sendo levado só sai quando ela bater.
 Para testar (operador): /give @s futebol:o_rei | /futebol ult cheia
-Config: chargeGotham (chutes) | rookSpeed (velocidade) | rookMaxTime (segundos até explodir sem parede)
+Config: rookSpeed (velocidade) | rookMaxTime (segundos até explodir sem parede)
 Som novo: assets/futebol/sounds/the_rook.ogg
 O servidor e TODOS os jogadores precisam do jar da v23.
+
+--- v24 - recarga por tempo ---
+As skills não carregam mais com chutes: a barra enche sozinha assim que a skill é escolhida.
+Ao usar a ULT, a barra fica cheia e verde enquanto o efeito dura. Quando ele acaba, ela zera e recarrega.
+Por enquanto todas levam 10 segundos.
+/futebol skill <nome> <segundos>  (operador, 1 a 3600: muda na hora e fica salvo)
+/futebol tempos                   (lista os tempos)
+Config: cooldownCobra, cooldownLion... (os antigos "charge..." não valem mais)
 
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

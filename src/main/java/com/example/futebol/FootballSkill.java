@@ -24,28 +24,28 @@ public enum FootballSkill {
         return this == GOTHAM;
     }
 
-    /** Chutes necessários para encher a barra de ULT. */
-    public int kicksRequired() {
-        return kicksConfig().get();
+    /** Segundos para a barra da ULT ir de 0 a 100%. */
+    public int rechargeSeconds() {
+        return rechargeConfig().get();
     }
 
-    /** Opção do config com os chutes desta skill (usada também pelo comando que altera o valor). */
-    public ForgeConfigSpec.IntValue kicksConfig() {
+    /** Opção do config com o tempo desta skill (usada também pelo comando que altera o valor). */
+    public ForgeConfigSpec.IntValue rechargeConfig() {
         switch (this) {
-            case COBRA: return FutebolConfig.KICKS_COBRA;
-            case CHAMELEON: return FutebolConfig.KICKS_CHAMELEON;
-            case DESTROYER: return FutebolConfig.KICKS_DESTROYER;
-            case LION: return FutebolConfig.KICKS_LION;
-            case LEOPARD: return FutebolConfig.KICKS_LEOPARD;
-            case EMPEROR: return FutebolConfig.KICKS_EMPEROR;
-            case SHARK: return FutebolConfig.KICKS_SHARK;
-            case CROW: return FutebolConfig.KICKS_CROW;
-            case DRAGON: return FutebolConfig.KICKS_DRAGON;
-            case NINJA: return FutebolConfig.KICKS_NINJA;
-            case BELO: return FutebolConfig.KICKS_BELO;
-            case MONK: return FutebolConfig.KICKS_MONK;
-            case GOTHAM: return FutebolConfig.KICKS_GOTHAM;
-            default: return FutebolConfig.KICKS_STREET;
+            case COBRA: return FutebolConfig.RECHARGE_COBRA;
+            case CHAMELEON: return FutebolConfig.RECHARGE_CHAMELEON;
+            case DESTROYER: return FutebolConfig.RECHARGE_DESTROYER;
+            case LION: return FutebolConfig.RECHARGE_LION;
+            case LEOPARD: return FutebolConfig.RECHARGE_LEOPARD;
+            case EMPEROR: return FutebolConfig.RECHARGE_EMPEROR;
+            case SHARK: return FutebolConfig.RECHARGE_SHARK;
+            case CROW: return FutebolConfig.RECHARGE_CROW;
+            case DRAGON: return FutebolConfig.RECHARGE_DRAGON;
+            case NINJA: return FutebolConfig.RECHARGE_NINJA;
+            case BELO: return FutebolConfig.RECHARGE_BELO;
+            case MONK: return FutebolConfig.RECHARGE_MONK;
+            case GOTHAM: return FutebolConfig.RECHARGE_GOTHAM;
+            default: return FutebolConfig.RECHARGE_STREET;
         }
     }
 

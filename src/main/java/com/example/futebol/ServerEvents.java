@@ -90,8 +90,8 @@ public class ServerEvents {
 
     /**
      * /futebol skill <nome da skill>                   (qualquer jogador)
-     * /futebol skill <nome da skill> <chutes 1-100>     (operador: muda a carga da ULT)
-     * /futebol chutes                                   (qualquer jogador: lista as cargas)
+     * /futebol skill <nome da skill> <segundos 1-3600>  (operador: muda o tempo de recarga da ULT)
+     * /futebol tempos                                   (qualquer jogador: lista os tempos de recarga)
      * /futebol bola                                      (operador: solta uma bola no meio campo mais próximo)
      * /futebol ult cheia                                 (operador: enche a ULT, para testar)
      */
@@ -104,27 +104,27 @@ public class ServerEvents {
             skill.then(Commands.literal(s.id()).requires(src -> canSee(src, s)).executes(ctx -> {
                 FootballManager.setSkill(ctx.getSource().getPlayerOrException(), s);
                 return 1;
-            }).then(Commands.argument("chutes", IntegerArgumentType.integer(1, 100))
+            }).then(Commands.argument("segundos", IntegerArgumentType.integer(1, 3600))
                     .requires(src -> src.hasPermission(2))
                     .executes(ctx -> {
-                        int kicks = IntegerArgumentType.getInteger(ctx, "chutes");
-                        s.kicksConfig().set(kicks);
+                        int seconds = IntegerArgumentType.getInteger(ctx, "segundos");
+                        s.rechargeConfig().set(seconds);
                         FutebolConfig.SPEC.save(); // continua valendo depois de reiniciar
-                        ctx.getSource().sendSuccess(() -> Component.translatable("message.futebol.kicks_set",
-                                Component.translatable(s.key()), kicks), true);
-                        return kicks;
+                        ctx.getSource().sendSuccess(() -> Component.translatable("message.futebol.recharge_set",
+                                Component.translatable(s.key()), seconds), true);
+                        return seconds;
                     })));
         }
         root.then(skill);
 
-        // /futebol chutes: mostra quantos chutes cada skill pede
-        root.then(Commands.literal("chutes").executes(ctx -> {
+        // /futebol tempos: mostra em quantos segundos cada skill recarrega
+        root.then(Commands.literal("tempos").executes(ctx -> {
             for (FootballSkill s : FootballSkill.values()) {
                 if (!canSee(ctx.getSource(), s)) {
                     continue;
                 }
                 ctx.getSource().sendSuccess(() -> Component.translatable(s.key())
-                        .append(" (" + s.id() + "): " + s.kicksRequired()), false);
+                        .append(" (" + s.id() + "): " + s.rechargeSeconds() + "s"), false);
             }
             return 1;
         }));

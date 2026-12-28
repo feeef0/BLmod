@@ -49,7 +49,9 @@ public final class FootballHud {
         g.fill(x - 1, y - 1, x + barW + 1, y + 9, 0xFF0C0C18);
         g.fill(x, y, x + barW, y + 8, 0xFF2A2440);
         g.fill(x, y, x + barW * percent / 100, y + 8, fill);
-        Component label = full
+        Component label = ClientFootballData.active
+                ? Component.translatable("hud.futebol.ult_active", Component.translatable(skill.key()))
+                : full
                 ? Component.translatable("hud.futebol.ult_ready", Component.translatable(skill.key()))
                 : Component.translatable("hud.futebol.ult", Component.translatable(skill.key()), percent);
         g.drawString(mc.font, label, x, y - 11, 0xFFFFFFFF, true);

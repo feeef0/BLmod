@@ -55,7 +55,9 @@ public final class FootballManager {
     private static final Map<UUID, Long> LION_AURA_UNTIL = new HashMap<>();
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
     private static final Map<UUID, Integer> FX_SENT = new HashMap<>();
-    private static final Map<UUID, Integer> ACTIVE_SYNCED = new HashMap<>();
+    private static final Map<UUID, Boolean> STREET_SYNCED = new HashMap<>();
+    private static final Map<UUID, Long> NINJA_UNTIL = new HashMap<>();
+    private static final Map<UUID, RookEntity> ROOKS = new HashMap<>(); // última torre de cada Gotham
     private static final Map<UUID, Long> RITUAL = new HashMap<>(); // animação de "O Rei" em andamento
 
     /** Carrinho ou investida em andamento. */
@@ -94,9 +96,22 @@ public final class FootballManager {
         return until != null && now < until;
     }
 
-    private static boolean isActive(UUID id, long now) {
-        return isDestroyerActive(id, now) || isLionArmed(id, now) || isStreetActive(id, now)
-                || isArmed(EMPEROR_UNTIL, id, now) || isArmed(SHARK_UNTIL, id, now) || isArmed(BELO_UNTIL, id, now);
+    /** A ULT desta skill ainda está fazendo efeito no jogador? */
+    private static boolean isRunning(FootballSkill skill, ServerPlayer p, long now) {
+        UUID id = p.getUUID();
+        return switch (skill) {
+            case DESTROYER -> isDestroyerActive(id, now);
+            case LION -> isLionArmed(id, now);
+            case LEOPARD -> isLeopardActive(p, now);
+            case STREET -> isStreetActive(id, now);
+            case EMPEROR -> isArmed(EMPEROR_UNTIL, id, now);
+            case SHARK -> isArmed(SHARK_UNTIL, id, now);
+            case NINJA -> isArmed(NINJA_UNTIL, id, now) && p.hasEffect(MobEffects.INVISIBILITY);
+            case BELO -> isArmed(BELO_UNTIL, id, now);
+            case MONK -> isArmed(MONK_UNTIL, id, now);
+            case GOTHAM -> ROOKS.containsKey(id) && !ROOKS.get(id).isRemoved();
+            case COBRA, CROW, DRAGON, CHAMELEON -> false; // agem na hora
+        };
     }
 
     private static boolean isArmed(Map<UUID, Long> map, UUID id, long now) {
@@ -136,8 +151,43 @@ public final class FootballManager {
     }
 
     private static void setUlt(ServerPlayer p, float value) {
-        data(p).putFloat("Ult", Mth.clamp(value, 0.0F, 100.0F));
+        data(p).putFloat("Ult", value);
         sync(p);
+    }
+
+    /** Porcentagem que aparece na barra: só chega a 100 quando a ULT pode mesmo ser usada. */
+    private static int percent(float ult) {
+        return ult >= 99.9F ? 100 : (int) ult;
+    }
+
+    /** Usou a ULT: a barra fica cheia até o efeito acabar. */
+    private static void ultUsed(ServerPlayer p, FootballSkill skill) {
+        data(p).putInt("UltRunning", skill.ordinal());
+        tickCharge(p, p.level().getGameTime()); // as que agem na hora já zeram aqui
+        sync(p);
+    }
+
+    /** A barra carrega sozinha com o tempo. Quando o efeito da ULT acaba, ela zera e começa de novo. */
+    private static void tickCharge(ServerPlayer p, long now) {
+        CompoundTag d = data(p);
+        if (d.contains("UltRunning")) {
+            FootballSkill running = FootballSkill.byId(d.getInt("UltRunning"));
+            if (running == null || !isRunning(running, p, now)) {
+                d.remove("UltRunning");
+                setUlt(p, 0.0F);
+            }
+            return;
+        }
+        FootballSkill skill = skill(p);
+        float before = ult(p);
+        if (skill == null || before >= 99.9F) {
+            return;
+        }
+        float after = Math.min(100.0F, before + 100.0F / (skill.rechargeSeconds() * 20));
+        d.putFloat("Ult", after);
+        if (percent(after) != percent(before)) {
+            sync(p);
+        }
     }
 
     public static void setSkill(ServerPlayer p, FootballSkill skill) {
@@ -145,14 +195,24 @@ public final class FootballManager {
             msg(p, "message.futebol.locked");
             return;
         }
-        data(p).putInt("Skill", skill.ordinal());
-        data(p).remove("Copied");
-        data(p).putFloat("Ult", 0.0F);
-        sync(p);
+        CompoundTag d = data(p);
+        boolean same = skill(p) == skill && d.contains("UltRunning");
+        if (!same) { // escolher de novo a skill que está em uso não adianta a recarga dela
+            boolean running = isRunning(skill, p, p.level().getGameTime());
+            d.putInt("Skill", skill.ordinal());
+            d.remove("Copied");
+            if (running) { // voltou para uma skill que ainda está fazendo efeito
+                d.putInt("UltRunning", skill.ordinal());
+            } else {
+                d.remove("UltRunning");
+            }
+            setUlt(p, running ? 100.0F : 0.0F); // a skill nova começa a carregar do zero
+        }
         msg(p, "message.futebol.skill_selected", Component.translatable(skill.key()));
     }
 
     public static void fillUlt(ServerPlayer p) {
+        data(p).remove("UltRunning");
         setUlt(p, 100.0F);
     }
 
@@ -160,7 +220,7 @@ public final class FootballManager {
         FootballSkill s = skill(p);
         long now = p.level().getGameTime();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
-                new SyncFootballPacket(s == null ? -1 : s.ordinal(), Math.round(ult(p)), isActive(p.getUUID(), now) || isLeopardActive(p, now), isStreetActive(p.getUUID(), now),
+                new SyncFootballPacket(s == null ? -1 : s.ordinal(), percent(ult(p)), data(p).contains("UltRunning"), isStreetActive(p.getUUID(), now),
                         isUnlocked(p, FootballSkill.GOTHAM)));
     }
 
@@ -183,7 +243,7 @@ public final class FootballManager {
         MOTION.remove(id);
         DESTROYER_UNTIL.remove(id);
         LION_UNTIL.remove(id);
-        ACTIVE_SYNCED.remove(id);
+        STREET_SYNCED.remove(id);
         LION_AURA_UNTIL.remove(id);
         LAST_POS.remove(id);
         FX_SENT.remove(id);
@@ -194,6 +254,8 @@ public final class FootballManager {
         BELO_PASSED.remove(id);
         MONK_UNTIL.remove(id);
         RITUAL.remove(id);
+        NINJA_UNTIL.remove(id);
+        ROOKS.remove(id);
     }
 
     private static void msg(ServerPlayer p, String key, Object... args) {
@@ -400,11 +462,6 @@ public final class FootballManager {
         level.playSound(null, p.blockPosition(), lion ? SoundEvents.BLAZE_SHOOT : SoundEvents.PLAYER_ATTACK_STRONG,
                 SoundSource.PLAYERS, 1.0F, lion ? 0.6F : (float) (1.4D - t * 0.5D));
         level.sendParticles(ParticleTypes.CLOUD, ball.getX(), ball.getY() + 0.2D, ball.getZ(), 6, 0.15D, 0.1D, 0.15D, 0.03D);
-
-        FootballSkill skill = skill(p);
-        if (skill != null && !lion && !emperor) {
-            setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
-        }
     }
 
     /**
@@ -492,10 +549,6 @@ public final class FootballManager {
             animate(p, ClientAnimData.KICK);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 1.1F);
             p.serverLevel().sendParticles(ParticleTypes.CRIT, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 10, 0.2D, 0.2D, 0.2D, 0.2D);
-            FootballSkill skill = skill(p);
-            if (skill != null) {
-                setUlt(p, ult(p) + 100.0F / skill.kicksRequired());
-            }
             return;
         }
     }
@@ -565,6 +618,10 @@ public final class FootballManager {
             msg(p, "message.futebol.no_skill");
             return;
         }
+        if (data(p).contains("UltRunning")) {
+            msg(p, "message.futebol.ult_active");
+            return;
+        }
         if (ult(p) < 99.9F) {
             msg(p, "message.futebol.ult_not_ready");
             return;
@@ -590,7 +647,7 @@ public final class FootballManager {
             case GOTHAM -> castGotham(p);
         };
         if (ok) {
-            setUlt(p, 0.0F);
+            ultUsed(p, skill);
         }
     }
 
@@ -660,7 +717,7 @@ public final class FootballManager {
             };
             if (ok) {
                 d.remove("Copied");
-                setUlt(p, 0.0F);
+                ultUsed(p, copied);
             }
             return;
         }
@@ -816,6 +873,7 @@ public final class FootballManager {
 
     /** Ninja: fumaça verde, invisibilidade e Velocidade I. */
     private static boolean castNinja(ServerPlayer p) {
+        NINJA_UNTIL.put(p.getUUID(), p.level().getGameTime() + 14 * 20);
         SkillFx.smoke(p);
         p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 14 * 20, 0, false, false, true));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 14 * 20, 0, false, false, true));
@@ -926,10 +984,12 @@ public final class FootballManager {
 
     /** Gotham: THE ROOOOOOK. Sobe na torre, que vai reto levando tudo o que estiver na frente até bater na parede. */
     private static boolean castGotham(ServerPlayer p) {
-        if (RookEntity.summon(p) == null) {
+        RookEntity rook = RookEntity.summon(p);
+        if (rook == null) {
             msg(p, "message.futebol.no_room");
             return false;
         }
+        ROOKS.put(p.getUUID(), rook);
         MOTION.remove(p.getUUID());
         p.serverLevel().playSound(null, p, ModSounds.THE_ROOK.get(), SoundSource.PLAYERS, 4.0F, 1.0F); // o som acompanha a torre
         return true;
@@ -1036,6 +1096,7 @@ public final class FootballManager {
         tickBelo(p, now);
         tickMonk(p, now);
         tickRitual(p, now);
+        tickCharge(p, now);
 
         Motion m = MOTION.get(id);
         if (m != null) {
@@ -1053,11 +1114,10 @@ public final class FootballManager {
         }
 
         effects(p, id, now);
-        if (now % 10L == 0L) { // avisa o cliente quando o efeito termina
-            int state = (isActive(id, now) || isLeopardActive(p, now) ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0);
-            Integer last = ACTIVE_SYNCED.get(id);
-            if (last == null || last != state) {
-                ACTIVE_SYNCED.put(id, state);
+        if (now % 10L == 0L) { // avisa o cliente quando o Estilo de Rua termina
+            boolean street = isStreetActive(id, now);
+            Boolean last = STREET_SYNCED.put(id, street);
+            if (last == null || last != street) {
                 sync(p);
             }
         }
