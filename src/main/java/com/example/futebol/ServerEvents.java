@@ -1,5 +1,7 @@
 package com.example.futebol;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.network.chat.Component;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -57,6 +59,8 @@ public class ServerEvents {
 
     /**
      * /futebol skill <nome da skill>                   (qualquer jogador)
+     * /futebol skill <nome da skill> <chutes 1-100>     (operador: muda a carga da ULT)
+     * /futebol chutes                                   (qualquer jogador: lista as cargas)
      * /futebol bola                                      (operador: solta uma bola no meio campo mais próximo)
      * /futebol ult cheia                                 (operador: enche a ULT, para testar)
      */
@@ -69,9 +73,27 @@ public class ServerEvents {
             skill.then(Commands.literal(s.id()).executes(ctx -> {
                 FootballManager.setSkill(ctx.getSource().getPlayerOrException(), s);
                 return 1;
-            }));
+            }).then(Commands.argument("chutes", IntegerArgumentType.integer(1, 100))
+                    .requires(src -> src.hasPermission(2))
+                    .executes(ctx -> {
+                        int kicks = IntegerArgumentType.getInteger(ctx, "chutes");
+                        s.kicksConfig().set(kicks);
+                        FutebolConfig.SPEC.save(); // continua valendo depois de reiniciar
+                        ctx.getSource().sendSuccess(() -> Component.translatable("message.futebol.kicks_set",
+                                Component.translatable(s.key()), kicks), true);
+                        return kicks;
+                    })));
         }
         root.then(skill);
+
+        // /futebol chutes: mostra quantos chutes cada skill pede
+        root.then(Commands.literal("chutes").executes(ctx -> {
+            for (FootballSkill s : FootballSkill.values()) {
+                ctx.getSource().sendSuccess(() -> Component.translatable(s.key())
+                        .append(" (" + s.id() + "): " + s.kicksRequired()), false);
+            }
+            return 1;
+        }));
 
         root.then(Commands.literal("bola").requires(src -> src.hasPermission(2)).executes(ctx -> {
             ServerPlayer player = ctx.getSource().getPlayerOrException();

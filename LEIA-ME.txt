@@ -37,3 +37,7 @@ Corvo: alcance 6 blocos. Dragão: alcance 5 blocos.
 --- v20 - Ninja, Belo e Monge (menu H, ativa com R) ---
 Comandos: /futebol skill ninja | belo | monge
 Som novo: assets/futebol/sounds/peido.ogg
+
+--- v21 - carga das skills ---
+/futebol skill <nome> <chutes>  (operador, 1 a 100)
+/futebol chutes                 (lista os valores)

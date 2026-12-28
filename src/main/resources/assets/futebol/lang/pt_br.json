@@ -72,5 +72,6 @@
   "skill.futebol.belo.desc": "Pulo alto sem dano de queda; rouba bolas num raio de 3 blocos.",
   "skill.futebol.monge": "O Monge",
   "skill.futebol.monge.desc": "Dash bem curto com uma nuvem suspeita.",
-  "subtitles.futebol.peido": "Peido"
+  "subtitles.futebol.peido": "Peido",
+  "message.futebol.kicks_set": "%s agora carrega com %s chutes."
 }

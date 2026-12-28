@@ -1,5 +1,7 @@
 package com.example.futebol;
 
+import net.minecraftforge.common.ForgeConfigSpec;
+
 public enum FootballSkill {
     COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge");
 
@@ -19,20 +21,25 @@ public enum FootballSkill {
 
     /** Chutes necessários para encher a barra de ULT. */
     public int kicksRequired() {
+        return kicksConfig().get();
+    }
+
+    /** Opção do config com os chutes desta skill (usada também pelo comando que altera o valor). */
+    public ForgeConfigSpec.IntValue kicksConfig() {
         switch (this) {
-            case COBRA: return FutebolConfig.KICKS_COBRA.get();
-            case CHAMELEON: return FutebolConfig.KICKS_CHAMELEON.get();
-            case DESTROYER: return FutebolConfig.KICKS_DESTROYER.get();
-            case LION: return FutebolConfig.KICKS_LION.get();
-            case LEOPARD: return FutebolConfig.KICKS_LEOPARD.get();
-            case EMPEROR: return FutebolConfig.KICKS_EMPEROR.get();
-            case SHARK: return FutebolConfig.KICKS_SHARK.get();
-            case CROW: return FutebolConfig.KICKS_CROW.get();
-            case DRAGON: return FutebolConfig.KICKS_DRAGON.get();
-            case NINJA: return FutebolConfig.KICKS_NINJA.get();
-            case BELO: return FutebolConfig.KICKS_BELO.get();
-            case MONK: return FutebolConfig.KICKS_MONK.get();
-            default: return FutebolConfig.KICKS_STREET.get();
+            case COBRA: return FutebolConfig.KICKS_COBRA;
+            case CHAMELEON: return FutebolConfig.KICKS_CHAMELEON;
+            case DESTROYER: return FutebolConfig.KICKS_DESTROYER;
+            case LION: return FutebolConfig.KICKS_LION;
+            case LEOPARD: return FutebolConfig.KICKS_LEOPARD;
+            case EMPEROR: return FutebolConfig.KICKS_EMPEROR;
+            case SHARK: return FutebolConfig.KICKS_SHARK;
+            case CROW: return FutebolConfig.KICKS_CROW;
+            case DRAGON: return FutebolConfig.KICKS_DRAGON;
+            case NINJA: return FutebolConfig.KICKS_NINJA;
+            case BELO: return FutebolConfig.KICKS_BELO;
+            case MONK: return FutebolConfig.KICKS_MONK;
+            default: return FutebolConfig.KICKS_STREET;
         }
     }
 
