@@ -3,7 +3,7 @@ package com.example.futebol;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public enum FootballSkill {
-    COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge");
+    COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge"), GOTHAM("gotham");
 
     private final String id;
 
@@ -17,6 +17,11 @@ public enum FootballSkill {
 
     public String key() {
         return "skill.futebol." + id;
+    }
+
+    /** Só aparece no menu de quem desbloqueou com o item "O Rei". */
+    public boolean isSecret() {
+        return this == GOTHAM;
     }
 
     /** Chutes necessários para encher a barra de ULT. */
@@ -39,6 +44,7 @@ public enum FootballSkill {
             case NINJA: return FutebolConfig.KICKS_NINJA;
             case BELO: return FutebolConfig.KICKS_BELO;
             case MONK: return FutebolConfig.KICKS_MONK;
+            case GOTHAM: return FutebolConfig.KICKS_GOTHAM;
             default: return FutebolConfig.KICKS_STREET;
         }
     }

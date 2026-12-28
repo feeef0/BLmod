@@ -4,5 +4,11 @@
     "sounds": [
       "futebol:peido"
     ]
+  },
+  "the_rook": {
+    "subtitle": "subtitles.futebol.the_rook",
+    "sounds": [
+      "futebol:the_rook"
+    ]
   }
 }

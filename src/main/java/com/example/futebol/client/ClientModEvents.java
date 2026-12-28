@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -20,6 +21,14 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.BALL.get(), BallRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROOK.get(), RookRenderer::new);
+        event.registerEntityRenderer(ModEntities.KING_SPIRIT.get(), KingSpiritRenderer::new);
+    }
+
+    /** O modelo da torre não é de nenhum bloco nem item: precisa pedir para o jogo carregar. */
+    @SubscribeEvent
+    public static void onRegisterModels(ModelEvent.RegisterAdditional event) {
+        event.register(RookRenderer.MODEL);
     }
 
     /** Cria os renderizadores de jogador animados (usados só durante chute/defesa/salto longo). */

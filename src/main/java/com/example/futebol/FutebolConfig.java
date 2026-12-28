@@ -63,6 +63,9 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue KICKS_NINJA;
     public static final ForgeConfigSpec.IntValue KICKS_BELO;
     public static final ForgeConfigSpec.IntValue KICKS_MONK;
+    public static final ForgeConfigSpec.IntValue KICKS_GOTHAM;
+    public static final ForgeConfigSpec.DoubleValue ROOK_SPEED;
+    public static final ForgeConfigSpec.IntValue ROOK_MAX_SECONDS;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -132,6 +135,9 @@ public final class FutebolConfig {
         KICKS_NINJA = b.comment("Chutes para carregar a ULT do Ninja").defineInRange("chargeNinja", 7, 1, 100);
         KICKS_BELO = b.comment("Chutes para carregar a ULT do Belo").defineInRange("chargeBelo", 6, 1, 100);
         KICKS_MONK = b.comment("Chutes para carregar a ULT do Monge").defineInRange("chargeMonk", 4, 1, 100);
+        KICKS_GOTHAM = b.comment("Chutes para carregar a ULT do Gotham").defineInRange("chargeGotham", 6, 1, 100);
+        ROOK_SPEED = b.comment("Velocidade da torre do Gotham (blocos por tick; 0.7 = 14 blocos por segundo)").defineInRange("rookSpeed", 0.7D, 0.2D, 1.5D);
+        ROOK_MAX_SECONDS = b.comment("Tempo máximo da torre do Gotham se ela não achar parede (segundos)").defineInRange("rookMaxTime", 10, 1, 60);
         ARMED_SECONDS = b.comment("Tempo para usar o chute do Imperador ou o passe do Tubarão depois de ativar (segundos)").defineInRange("armedSeconds", 15, 1, 120);
         b.pop();
 

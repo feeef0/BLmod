@@ -2,6 +2,7 @@ package com.example.futebol.client;
 
 import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballSkill;
+import com.example.futebol.ModItems;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.SelectSkillPacket;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,6 +12,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
     private static final int PANEL_W = 300;
@@ -18,6 +22,7 @@ public class SkillScreen extends Screen {
 
     private static final int BUTTON_W = 114;
 
+    private final List<FootballSkill> skills = new ArrayList<>();
     private int left;
     private int top;
 
@@ -29,11 +34,24 @@ public class SkillScreen extends Screen {
     protected void init() {
         left = (this.width - PANEL_W) / 2;
         top = (this.height - PANEL_H) / 2;
-        FootballSkill[] skills = FootballSkill.values();
-        for (int i = 0; i < skills.length; i++) {
-            final FootballSkill skill = skills[i];
+        skills.clear();
+        for (FootballSkill skill : FootballSkill.values()) { // o Gotham só entra na lista de quem desbloqueou
+            if (!skill.isSecret() || ClientFootballData.gotham) {
+                skills.add(skill);
+            }
+        }
+        for (int i = 0; i < skills.size(); i++) {
+            final FootballSkill skill = skills.get(i);
             this.addRenderableWidget(Button.builder(Component.translatable(skill.key()), b -> choose(skill))
                     .bounds(buttonX(i), buttonY(i), BUTTON_W, 18).build());
+        }
+    }
+
+    /** Desbloqueou com o menu aberto: a opção nova aparece na hora. */
+    @Override
+    public void tick() {
+        if (ClientFootballData.gotham && !skills.contains(FootballSkill.GOTHAM)) {
+            this.rebuildWidgets();
         }
     }
 
@@ -60,29 +78,28 @@ public class SkillScreen extends Screen {
         g.renderOutline(left, top, PANEL_W, PANEL_H, 0xFFB0A080);
         g.drawCenteredString(this.font, this.title, left + PANEL_W / 2, top + 10, 0xFFFFFF);
 
-        FootballSkill[] skills = FootballSkill.values();
         ItemStack[] icons = {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.SLIME_BALL),
                 new ItemStack(Items.TNT), new ItemStack(Items.BLAZE_POWDER),
                 new ItemStack(Items.RABBIT_FOOT), new ItemStack(Items.ENDER_EYE),
                 new ItemStack(Items.CORNFLOWER), new ItemStack(Items.PRISMARINE_SHARD),
                 new ItemStack(Items.FEATHER), new ItemStack(Items.DRAGON_BREATH),
                 new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.BLACK_DYE),
-                new ItemStack(Items.BROWN_MUSHROOM)};
+                new ItemStack(Items.BROWN_MUSHROOM), new ItemStack(ModItems.KING.get())}; // na ordem do FootballSkill
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
-        for (int i = 0; i < skills.length; i++) {
-            g.renderItem(icons[i], buttonX(i) - 20, buttonY(i) + 1);
-            if (skills[i] == current) {
+        for (int i = 0; i < skills.size(); i++) {
+            g.renderItem(icons[skills.get(i).ordinal()], buttonX(i) - 20, buttonY(i) + 1);
+            if (skills.get(i) == current) {
                 g.renderOutline(buttonX(i) - 2, buttonY(i) - 1, BUTTON_W + 4, 20, 0xFFFFAA00);
             }
         }
         super.render(g, mouseX, mouseY, partialTick);
 
         FootballSkill shown = current;
-        for (int i = 0; i < skills.length; i++) { // descrição da skill sob o mouse (ou da escolhida)
+        for (int i = 0; i < skills.size(); i++) { // descrição da skill sob o mouse (ou da escolhida)
             int bx = buttonX(i);
             int by = buttonY(i);
             if (mouseX >= bx && mouseX <= bx + BUTTON_W && mouseY >= by && mouseY <= by + 18) {
-                shown = skills[i];
+                shown = skills.get(i);
             }
         }
         if (shown != null) {

@@ -73,5 +73,16 @@
   "skill.futebol.monge": "O Monge",
   "skill.futebol.monge.desc": "Dash bem curto com uma nuvem suspeita.",
   "subtitles.futebol.peido": "Peido",
-  "message.futebol.kicks_set": "%s agora carrega com %s chutes."
+  "message.futebol.kicks_set": "%s agora carrega com %s chutes.",
+  "item.futebol.o_rei": "O Rei",
+  "entity.futebol.o_rei": "O Rei",
+  "entity.futebol.torre": "THE ROOOOOOK",
+  "skill.futebol.gotham": "Gotham",
+  "skill.futebol.gotham.desc": "THE ROOOOOOK: sobe numa torre que vai reto para onde você olha e leva tudo pela frente até bater na parede.",
+  "message.futebol.gotham_unlocked": "§6O Rei agora vive em você. Personagem secreto desbloqueado: Gotham! §7(menu de skills, tecla H)",
+  "message.futebol.king_used": "O Rei já vive em você.",
+  "message.futebol.locked": "Você ainda não desbloqueou essa skill.",
+  "message.futebol.no_room": "A torre não cabe aqui: precisa de um espaço 2x2 com 4 blocos de altura.",
+  "message.futebol.rook_held": "A torre te pegou! Só dá para sair quando ela bater.",
+  "subtitles.futebol.the_rook": "THE ROOOOOOK"
 }

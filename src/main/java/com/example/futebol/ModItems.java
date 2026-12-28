@@ -2,6 +2,7 @@ package com.example.futebol;
 
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -26,6 +27,10 @@ public final class ModItems {
     /** Aparece no rosto durante o Estilo de Rua. */
     public static final RegistryObject<Item> GLASSES = ITEMS.register("oculos",
             () -> new Item(new Item.Properties().stacksTo(1)));
+
+    /** Item secreto: fora da aba criativa e do livro de receitas (veja KingRecipe). */
+    public static final RegistryObject<Item> KING = ITEMS.register("o_rei",
+            () -> new KingItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> JERSEY_TAXERS = jersey("taxers", 0);
     public static final RegistryObject<Item> JERSEY_BASTARD = jersey("bastard", 1);

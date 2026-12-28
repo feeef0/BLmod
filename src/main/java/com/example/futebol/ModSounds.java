@@ -12,6 +12,8 @@ public final class ModSounds {
 
     public static final RegistryObject<SoundEvent> PEIDO = SOUNDS.register("peido",
             () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(FutebolMod.MOD_ID, "peido")));
+    public static final RegistryObject<SoundEvent> THE_ROOK = SOUNDS.register("the_rook",
+            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(FutebolMod.MOD_ID, "the_rook")));
 
     private ModSounds() {}
 }

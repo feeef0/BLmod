@@ -115,6 +115,10 @@ public class BallEntity extends Entity {
             killBall(20); // caiu no vazio/lava: volta para o meio campo
             return;
         }
+        if (getVehicle() instanceof RookEntity) { // na frente da torre do Gotham: é ela quem move a bola
+            checkGoal(level);
+            return;
+        }
         if (holder != null || controller != null) {
             curveTicks = 0;
         }
@@ -369,6 +373,7 @@ public class BallEntity extends Entity {
 
     /** Dá a velocidade à bola (chute, passe, lançamento). */
     public void launch(Vec3 velocity, @Nullable ServerPlayer toucher, boolean fiery) {
+        stopRiding(); // chutada para fora da torre do Gotham
         endShark();
         this.emperorTicks = 0;
         this.droppedBy = null;
@@ -429,6 +434,9 @@ public class BallEntity extends Entity {
 
     /** O Destruidor ativo protege a bola dele contra adversários. */
     public boolean isProtectedFrom(ServerPlayer thief) {
+        if (getVehicle() instanceof RookEntity) {
+            return true; // ninguém rouba a bola que a torre está levando
+        }
         if (isStreetLocked(thief)) {
             return true;
         }
@@ -475,6 +483,7 @@ public class BallEntity extends Entity {
     private void killBall(int ticksUntilRespawn) {
         emperorBoom((ServerLevel) level());
         endShark();
+        stopRiding();
         setDead(true);
         curveTicks = 0;
         deadTicks = ticksUntilRespawn;
@@ -600,6 +609,36 @@ public class BallEntity extends Entity {
             SkillFx.wake(level, position());
         }
         checkGoal(level);
+    }
+
+    // ------------------------------------------------------------------ torre
+
+    /** A torre do Gotham pegou a bola. Devolve false se ela está com alguém protegido (aí segue com o dono). */
+    public boolean takenByRook(@Nullable ServerPlayer gotham) {
+        if (gotham != null && (controller != null || holder != null) && isProtectedFrom(gotham)) {
+            return false;
+        }
+        ServerLevel level = (ServerLevel) level();
+        explode(level); // super chute que acerta a torre explode nela
+        emperorBoom(level);
+        endShark();
+        curveTicks = 0;
+        droppedBy = null;
+        holder = null;
+        controller = null;
+        if (gotham != null) {
+            lastToucher = gotham.getUUID(); // gol empurrado pela torre é dele
+        }
+        setDeltaMovement(Vec3.ZERO);
+        return true;
+    }
+
+    /** A torre bateu: a bola fica livre de novo. */
+    public void leaveRook(Vec3 velocity) {
+        noCatchTicks = 8;
+        noControlTicks = 8;
+        setDeltaMovement(velocity);
+        this.hasImpulse = true;
     }
 
     // ----------------------------------------------------------------- leão

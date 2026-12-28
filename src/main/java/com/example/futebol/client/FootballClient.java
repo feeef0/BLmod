@@ -6,6 +6,7 @@ import com.example.futebol.FootballBootsItem;
 import com.example.futebol.ClientAnimData;
 import com.example.futebol.FutebolConfig;
 import com.example.futebol.GlovesItem;
+import com.example.futebol.KingItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
 import com.example.futebol.network.DivePacket;
@@ -84,6 +85,8 @@ public final class FootballClient {
 
         boolean attack = physicallyDown(ModKeys.KICK);
         boolean use = physicallyDown(ModKeys.PASS);
+        boolean king = player.getMainHandItem().getItem() instanceof KingItem
+                || player.getOffhandItem().getItem() instanceof KingItem;
         boolean tackle = physicallyDown(ModKeys.TACKLE);
         boolean dash = physicallyDown(ModKeys.DASH);
         boolean tacklePressed = tackle && !prevTackle;
@@ -92,7 +95,9 @@ public final class FootballClient {
         prevDash = dash;
         // só desliga a ação normal do jogo se ela estiver na mesma tecla de uma ação de futebol
         mute(mc.options.keyAttack);
-        mute(mc.options.keyUse);
+        if (!king) { // com "O Rei" na mão, o botão de usar usa o item em vez de passar a bola
+            mute(mc.options.keyUse);
+        }
         mute(mc.options.keySwapOffhand);
 
         // cabeçada: no ar, com a bola na altura da cabeça, apertou chutar
@@ -126,7 +131,7 @@ public final class FootballClient {
         }
 
         // passe
-        if (use && !prevUse) {
+        if (use && !prevUse && !king) {
             ModNetwork.CHANNEL.sendToServer(new PassPacket());
         }
         prevUse = use;

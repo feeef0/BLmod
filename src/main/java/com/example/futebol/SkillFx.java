@@ -1,12 +1,15 @@
 package com.example.futebol;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -211,6 +214,39 @@ public final class SkillFx {
         double z = p.getZ() - Math.cos(yaw) * 0.5D;
         p.serverLevel().sendParticles(GREEN_TAIL, x, p.getY() + 0.7D, z, 6, 0.2D, 0.2D, 0.2D, 0.0D);
         p.serverLevel().sendParticles(BROWN, x, p.getY() + 0.6D, z, 6, 0.2D, 0.2D, 0.2D, 0.0D);
+    }
+
+    // ---------------------------------------------------------------- gotham
+
+    /** "O Rei" entrou no peito do jogador. */
+    public static void kingEnter(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        double y = p.getY() + p.getBbHeight() * 0.68D;
+        level.sendParticles(ParticleTypes.FLASH, p.getX(), y, p.getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(ParticleTypes.END_ROD, p.getX(), y, p.getZ(), 60, 0.15D, 0.2D, 0.15D, 0.12D);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
+                p.getX(), y, p.getZ(), 30, 0.2D, 0.25D, 0.2D, 0.1D);
+        level.playSound(null, p, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 1.2F);
+        level.playSound(null, p, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.7F);
+    }
+
+    /** Pedaços do chão e poeira saindo da base da torre. */
+    public static void rookDust(ServerLevel level, RookEntity rook) {
+        Vec3 p = rook.position().add(rook.direction().scale(0.9D));
+        BlockState ground = level.getBlockState(rook.getOnPos());
+        if (!ground.isAir()) {
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), p.x, p.y + 0.1D, p.z, 10, 0.7D, 0.1D, 0.7D, 0.15D);
+        }
+        level.sendParticles(ParticleTypes.POOF, p.x, p.y + 0.15D, p.z, 3, 0.8D, 0.1D, 0.8D, 0.03D);
+    }
+
+    /** A torre bateu: explosão só visual e sonora, com pedaços de quartzo voando. */
+    public static void rookCrash(ServerLevel level, Vec3 p) {
+        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.x, p.y + 1.2D, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.QUARTZ_BLOCK.defaultBlockState()),
+                p.x, p.y + 1.5D, p.z, 200, 0.9D, 1.2D, 0.9D, 0.3D);
+        level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y + 1.0D, p.z, 40, 0.9D, 0.9D, 0.9D, 0.08D);
+        level.playSound(null, BlockPos.containing(p), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 3.0F, 0.8F);
     }
 
     public static void body(ServerPlayer p, DustParticleOptions color) {

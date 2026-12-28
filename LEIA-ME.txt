@@ -47,3 +47,18 @@ Investida removida: F é sempre carrinho (recarga 3s). Goleiro com luvas continu
 Cobra 4 blocos / cegueira 3s. Leão: explosões visuais no trajeto. Destruidor 30s.
 Leopardo 20s + Lentidão IV 5s. Estilo de Rua 30s. Tubarão: buff 3s. Ninja 14s.
 Belo: cabeceia a bola roubada para o aliado mais próximo. Monge: dash menor.
+
+--- v23 - personagem secreto Gotham ---
+Item secreto "O Rei": dá para fazer na bancada, mas não aparece no livro de receitas
+(a receita está em KingRecipe.java). Ao usar, o Rei roda em volta do jogador, entra no peito dele
+e libera o Gotham no menu H. Vale só para quem usou e fica salvo no mundo.
+ULT (6 chutes) "THE ROOOOOOK": o jogador monta na torre, que vai reto para onde ele olha, sempre no chão,
+levando tudo que estiver na frente. Ao bater numa parede ela explode, sem quebrar blocos nem dar dano.
+Shift desce da torre. Quem está sendo levado só sai quando ela bater.
+Para testar (operador): /give @s futebol:o_rei | /futebol ult cheia
+Config: chargeGotham (chutes) | rookSpeed (velocidade) | rookMaxTime (segundos até explodir sem parede)
+Som novo: assets/futebol/sounds/the_rook.ogg
+O servidor e TODOS os jogadores precisam do jar da v23.
+
+Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
+para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

@@ -56,6 +56,7 @@ public final class FootballManager {
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
     private static final Map<UUID, Integer> FX_SENT = new HashMap<>();
     private static final Map<UUID, Integer> ACTIVE_SYNCED = new HashMap<>();
+    private static final Map<UUID, Long> RITUAL = new HashMap<>(); // animação de "O Rei" em andamento
 
     /** Carrinho ou investida em andamento. */
     private static final class Motion {
@@ -108,6 +109,11 @@ public final class FootballManager {
         return until != null && now < until;
     }
 
+    /** Em cima da torre do Gotham (ou levado por ela) não dá para usar os movimentos. */
+    private static boolean onRook(Player p) {
+        return p.getVehicle() instanceof RookEntity;
+    }
+
     private static boolean isLeopardActive(ServerPlayer p, long now) {
         return data(p).getLong("LeopardUntil") > now;
     }
@@ -135,6 +141,10 @@ public final class FootballManager {
     }
 
     public static void setSkill(ServerPlayer p, FootballSkill skill) {
+        if (!isUnlocked(p, skill)) {
+            msg(p, "message.futebol.locked");
+            return;
+        }
         data(p).putInt("Skill", skill.ordinal());
         data(p).remove("Copied");
         data(p).putFloat("Ult", 0.0F);
@@ -150,7 +160,8 @@ public final class FootballManager {
         FootballSkill s = skill(p);
         long now = p.level().getGameTime();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
-                new SyncFootballPacket(s == null ? -1 : s.ordinal(), Math.round(ult(p)), isActive(p.getUUID(), now) || isLeopardActive(p, now), isStreetActive(p.getUUID(), now)));
+                new SyncFootballPacket(s == null ? -1 : s.ordinal(), Math.round(ult(p)), isActive(p.getUUID(), now) || isLeopardActive(p, now), isStreetActive(p.getUUID(), now),
+                        isUnlocked(p, FootballSkill.GOTHAM)));
     }
 
     public static void copyData(Player from, Player to) {
@@ -182,6 +193,7 @@ public final class FootballManager {
         BELO_UNTIL.remove(id);
         BELO_PASSED.remove(id);
         MONK_UNTIL.remove(id);
+        RITUAL.remove(id);
     }
 
     private static void msg(ServerPlayer p, String key, Object... args) {
@@ -202,7 +214,7 @@ public final class FootballManager {
 
     /** forward: 1 frente, -1 trás; strafe: 1 esquerda, -1 direita. */
     public static void dash(ServerPlayer p, int forward, int strafe) {
-        if (!hasBoots(p) || p.isSpectator() || MOTION.containsKey(p.getUUID()) || !p.onGround()) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID()) || !p.onGround()) {
             return;
         }
         forward = Mth.clamp(forward, -1, 1);
@@ -225,7 +237,7 @@ public final class FootballManager {
 
     /** Carrinho (F). O parâmetro ctrl vem do pacote e não muda mais nada. */
     public static void tackle(ServerPlayer p, boolean ctrl) {
-        if (!hasBoots(p) || p.isSpectator() || !ready(TACKLE_CD, p, FutebolConfig.TACKLE_COOLDOWN.get())) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(TACKLE_CD, p, FutebolConfig.TACKLE_COOLDOWN.get())) {
             return;
         }
         long now = p.level().getGameTime();
@@ -288,7 +300,7 @@ public final class FootballManager {
 
     /** Salto longo do goleiro (precisa de luvas e chuteiras): arremessa o corpo para defender. */
     public static void dive(ServerPlayer p, int forward, int strafe) {
-        if (!hasBoots(p) || !hasGloves(p) || p.isSpectator() || MOTION.containsKey(p.getUUID()) || !p.onGround()
+        if (!hasBoots(p) || !hasGloves(p) || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID()) || !p.onGround()
                 || !ready(DIVE_CD, p, FutebolConfig.DIVE_COOLDOWN.get())) {
             return;
         }
@@ -328,7 +340,7 @@ public final class FootballManager {
     }
 
     public static void kick(ServerPlayer p, int chargeTicks, boolean lob, float spin) {
-        if (!hasBoots(p) || p.isSpectator() || !ready(KICK_CD, p, 6)) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(KICK_CD, p, 6)) {
             return;
         }
         BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
@@ -466,7 +478,7 @@ public final class FootballManager {
 
     /** Cabeçada: no ar, com a bola solta na altura da cabeça, manda para onde está olhando. */
     public static void header(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator() || p.onGround()) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || p.onGround()) {
             return;
         }
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(2.0D))) {
@@ -489,7 +501,7 @@ public final class FootballManager {
     }
 
     public static void pass(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator() || !ready(PASS_CD, p, 8)) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(PASS_CD, p, 8)) {
             return;
         }
         BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
@@ -545,7 +557,7 @@ public final class FootballManager {
     // -------------------------------------------------------------------- ULT
 
     public static void useUlt(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator()) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p)) {
             return;
         }
         FootballSkill skill = skill(p);
@@ -575,6 +587,7 @@ public final class FootballManager {
             case NINJA -> castNinja(p);
             case BELO -> castBelo(p);
             case MONK -> castMonk(p);
+            case GOTHAM -> castGotham(p);
         };
         if (ok) {
             setUlt(p, 0.0F);
@@ -642,6 +655,7 @@ public final class FootballManager {
                 case NINJA -> castNinja(p);
                 case BELO -> castBelo(p);
                 case MONK -> castMonk(p);
+                case GOTHAM -> castGotham(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -910,6 +924,57 @@ public final class FootballManager {
         SkillFx.monk(p);
     }
 
+    /** Gotham: THE ROOOOOOK. Sobe na torre, que vai reto levando tudo o que estiver na frente até bater na parede. */
+    private static boolean castGotham(ServerPlayer p) {
+        if (RookEntity.summon(p) == null) {
+            msg(p, "message.futebol.no_room");
+            return false;
+        }
+        MOTION.remove(p.getUUID());
+        p.serverLevel().playSound(null, p, ModSounds.THE_ROOK.get(), SoundSource.PLAYERS, 4.0F, 1.0F); // o som acompanha a torre
+        return true;
+    }
+
+    // ------------------------------------------------------- "O Rei" e o Gotham
+
+    /** O personagem secreto só vale para quem usou "O Rei" e já viu a animação terminar. */
+    public static boolean isUnlocked(Player p, FootballSkill skill) {
+        return !skill.isSecret() || (data(p).getBoolean("Gotham") && !RITUAL.containsKey(p.getUUID()));
+    }
+
+    /** Usou "O Rei": começa a animação que desbloqueia o Gotham. Devolve false se o item não deve ser gasto. */
+    public static boolean useKing(ServerPlayer p) {
+        if (data(p).getBoolean("Gotham")) {
+            if (!RITUAL.containsKey(p.getUUID())) {
+                msg(p, "message.futebol.king_used");
+            }
+            return false;
+        }
+        ServerLevel level = p.serverLevel();
+        KingSpiritEntity king = ModEntities.KING_SPIRIT.get().create(level);
+        if (king == null) {
+            return false;
+        }
+        king.follow(p);
+        level.addFreshEntity(king);
+        data(p).putBoolean("Gotham", true); // grava já: sair no meio da animação não perde o desbloqueio
+        RITUAL.put(p.getUUID(), level.getGameTime() + KingSpiritEntity.TOTAL_TICKS);
+        level.playSound(null, p, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.0F, 0.7F);
+        return true;
+    }
+
+    private static void tickRitual(ServerPlayer p, long now) {
+        Long end = RITUAL.get(p.getUUID());
+        if (end == null || now < end) {
+            return;
+        }
+        RITUAL.remove(p.getUUID());
+        SkillFx.kingEnter(p);
+        p.displayClientMessage(Component.translatable("message.futebol.gotham_unlocked"), false);
+        sync(p);
+        p.server.getCommands().sendCommands(p); // /futebol skill gotham passa a aparecer para ele
+    }
+
     private static void tickLeopard(ServerPlayer p, long now) {
         long until = data(p).getLong("LeopardUntil");
         if (until == 0L) {
@@ -970,6 +1035,7 @@ public final class FootballManager {
         tickLeopard(p, now);
         tickBelo(p, now);
         tickMonk(p, now);
+        tickRitual(p, now);
 
         Motion m = MOTION.get(id);
         if (m != null) {

@@ -3,9 +3,11 @@ package com.example.futebol.client;
 import com.example.futebol.ClientAnimData;
 import com.example.futebol.FootballManager;
 import com.example.futebol.FutebolMod;
+import com.example.futebol.RookEntity;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -40,6 +42,14 @@ public final class PlayerAnimEvents {
                     event.getMultiBufferSource(), event.getPackedLight());
         } finally {
             rendering = false;
+        }
+    }
+
+    /** Na torre do Gotham, só quem está montado aparece sentado; quem é levado na frente fica em pé. */
+    @SubscribeEvent
+    public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
+        if (event.getEntity().getVehicle() instanceof RookEntity rook) {
+            rook.drawSeated = rook.isRider(event.getEntity());
         }
     }
 

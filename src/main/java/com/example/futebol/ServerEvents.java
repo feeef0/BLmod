@@ -10,7 +10,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityMountEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -34,12 +36,35 @@ public class ServerEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getVehicle() instanceof RookEntity rook) {
+            rook.playerLeft(player);
+        }
         FootballManager.forget(event.getEntity().getUUID());
     }
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         FootballManager.copyData(event.getOriginal(), event.getEntity());
+    }
+
+    /** Quem está sendo levado pela torre do Gotham não escapa agachando. */
+    @SubscribeEvent
+    public static void onMount(EntityMountEvent event) {
+        if (event.isDismounting() && event.getEntityBeingMounted() instanceof RookEntity rook
+                && event.getEntityMounting() instanceof ServerPlayer player && player.isShiftKeyDown()
+                && player.isAlive() && !player.isSpectator() && rook.holds(player)) {
+            event.setCanceled(true);
+            rook.positionRider(player); // cancelar pula o tick em que a torre moveria ele
+            player.displayClientMessage(Component.translatable("message.futebol.rook_held"), true);
+        }
+    }
+
+    /** A torre não é salva no mundo: ao fechar, ela solta antes a bola e quem mais estiver levando. */
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            level.getEntities(ModEntities.ROOK.get(), rook -> true).forEach(RookEntity::crash);
+        }
     }
 
     /** O pulo do Belo não causa dano de queda. */
@@ -57,6 +82,12 @@ public class ServerEvents {
         }
     }
 
+    /** Skill secreta só aparece nos comandos para operador ou para quem já desbloqueou. */
+    private static boolean canSee(CommandSourceStack src, FootballSkill s) {
+        return !s.isSecret() || src.hasPermission(2)
+                || (src.getEntity() instanceof ServerPlayer player && FootballManager.isUnlocked(player, s));
+    }
+
     /**
      * /futebol skill <nome da skill>                   (qualquer jogador)
      * /futebol skill <nome da skill> <chutes 1-100>     (operador: muda a carga da ULT)
@@ -70,7 +101,7 @@ public class ServerEvents {
 
         LiteralArgumentBuilder<CommandSourceStack> skill = Commands.literal("skill");
         for (FootballSkill s : FootballSkill.values()) {
-            skill.then(Commands.literal(s.id()).executes(ctx -> {
+            skill.then(Commands.literal(s.id()).requires(src -> canSee(src, s)).executes(ctx -> {
                 FootballManager.setSkill(ctx.getSource().getPlayerOrException(), s);
                 return 1;
             }).then(Commands.argument("chutes", IntegerArgumentType.integer(1, 100))
@@ -89,6 +120,9 @@ public class ServerEvents {
         // /futebol chutes: mostra quantos chutes cada skill pede
         root.then(Commands.literal("chutes").executes(ctx -> {
             for (FootballSkill s : FootballSkill.values()) {
+                if (!canSee(ctx.getSource(), s)) {
+                    continue;
+                }
                 ctx.getSource().sendSuccess(() -> Component.translatable(s.key())
                         .append(" (" + s.id() + "): " + s.kicksRequired()), false);
             }

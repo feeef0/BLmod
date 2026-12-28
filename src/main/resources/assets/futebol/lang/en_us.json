@@ -73,5 +73,16 @@
   "skill.futebol.monge": "The Monk",
   "skill.futebol.monge.desc": "Very short dash with a suspicious cloud.",
   "subtitles.futebol.peido": "Fart",
-  "message.futebol.kicks_set": "%s now charges with %s kicks."
+  "message.futebol.kicks_set": "%s now charges with %s kicks.",
+  "item.futebol.o_rei": "The King",
+  "entity.futebol.o_rei": "The King",
+  "entity.futebol.torre": "THE ROOOOOOK",
+  "skill.futebol.gotham": "Gotham",
+  "skill.futebol.gotham.desc": "THE ROOOOOOK: ride a tower that charges straight where you look and carries everything ahead of it until it hits a wall.",
+  "message.futebol.gotham_unlocked": "§6The King now lives in you. Secret character unlocked: Gotham! §7(skill menu, H key)",
+  "message.futebol.king_used": "The King already lives in you.",
+  "message.futebol.locked": "You haven't unlocked that skill yet.",
+  "message.futebol.no_room": "The tower doesn't fit here: it needs a 2x2 area, 4 blocks high.",
+  "message.futebol.rook_held": "The rook caught you! You can only get off when it crashes.",
+  "subtitles.futebol.the_rook": "THE ROOOOOOK"
 }
