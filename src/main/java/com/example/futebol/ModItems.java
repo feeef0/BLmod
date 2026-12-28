@@ -1,6 +1,7 @@
 package com.example.futebol;
 
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraftforge.registries.DeferredRegister;
@@ -15,14 +16,18 @@ public final class ModItems {
             () -> new FootballBootsItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> VEST = ITEMS.register("colete",
             () -> new VestItem(new Item.Properties().stacksTo(1)));
-    public static final RegistryObject<Item> GLOVES = ITEMS.register("luvas",
-            () -> new GlovesItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> GLOVES_BLUE = gloves("luvas_azul", DyeColor.BLUE);
+    public static final RegistryObject<Item> GLOVES_RED = gloves("luvas_vermelha", DyeColor.RED);
     public static final RegistryObject<Item> BALL = ITEMS.register("bola",
             () -> new BallItem(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> GOAL = ITEMS.register("gol",
             () -> new BlockItem(ModBlocks.GOAL.get(), new Item.Properties()));
     public static final RegistryObject<Item> MIDFIELD = ITEMS.register("meio_campo",
             () -> new BlockItem(ModBlocks.MIDFIELD.get(), new Item.Properties()));
+    public static final RegistryObject<Item> OUT_BLUE = ITEMS.register("fora_azul",
+            () -> new BlockItem(ModBlocks.OUT_BLUE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> OUT_RED = ITEMS.register("fora_vermelho",
+            () -> new BlockItem(ModBlocks.OUT_RED.get(), new Item.Properties()));
 
     /** Aparece no rosto durante o Estilo de Rua. */
     public static final RegistryObject<Item> GLASSES = ITEMS.register("oculos",
@@ -38,6 +43,10 @@ public final class ModItems {
     public static final RegistryObject<Item> JERSEY_PXG = jersey("pxg", 3);
     public static final RegistryObject<Item> JERSEY_MANSHINE = jersey("manshine", 4);
     public static final RegistryObject<Item> JERSEY_BARCHA = jersey("barcha", 5);
+
+    private static RegistryObject<Item> gloves(String id, DyeColor color) {
+        return ITEMS.register(id, () -> new GlovesItem(color, new Item.Properties().stacksTo(1)));
+    }
 
     private static RegistryObject<Item> jersey(String id, int number) {
         return ITEMS.register("camisa_" + id, () -> new JerseyItem(id, number, new Item.Properties().stacksTo(1)));

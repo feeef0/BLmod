@@ -4,19 +4,28 @@ import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballBootsItem;
 import com.example.futebol.FootballSkill;
 import com.example.futebol.FutebolConfig;
+import com.example.futebol.Keeper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.DyeColor;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 
-/** Barra de carga do chute (embaixo da mira) e barra de ULT (canto inferior esquerdo). */
+/** Barra de carga do chute (embaixo da mira), barra de ULT e aviso de goleiro (canto inferior esquerdo). */
 public final class FootballHud {
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui
-                || !(mc.player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem)) {
+        if (mc.player == null || mc.options.hideGui) {
+            return;
+        }
+        DyeColor gloves = Keeper.color(mc.player);
+        if (gloves != null) { // luva nas duas mãos: modo goleiro
+            int color = gloves == DyeColor.RED ? 0xFFFF5555 : 0xFF66A3FF;
+            g.drawString(mc.font, Component.translatable("hud.futebol.keeper"), 12, height - 11, color, true); // embaixo da barra da ULT, longe do chat
+        }
+        if (!(mc.player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem)) {
             return;
         }
 

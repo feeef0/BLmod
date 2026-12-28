@@ -23,13 +23,18 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue BALL_SPEED_SCALE;
     public static final ForgeConfigSpec.DoubleValue BALL_GROUND_FRICTION;
     public static final ForgeConfigSpec.DoubleValue BALL_AIR_DRAG;
-    public static final ForgeConfigSpec.DoubleValue CATCH_RADIUS;
     public static final ForgeConfigSpec.DoubleValue CONTROL_MAX_SPEED;
-    public static final ForgeConfigSpec.IntValue DIVE_COOLDOWN;
-    public static final ForgeConfigSpec.DoubleValue DIVE_SPEED;
-    public static final ForgeConfigSpec.DoubleValue DIVE_LIFT;
-    public static final ForgeConfigSpec.IntValue DIVE_TICKS;
-    public static final ForgeConfigSpec.DoubleValue DIVE_CATCH_RADIUS;
+
+    public static final ForgeConfigSpec.DoubleValue KEEPER_REACH;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_STANCE_REACH;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_DIVE_REACH;
+    public static final ForgeConfigSpec.IntValue KEEPER_COOLDOWN;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_SLIDE_SPEED;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_DIVE_SPEED;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_DIVE_LIFT;
+    public static final ForgeConfigSpec.IntValue KEEPER_DIVE_TICKS;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_DASH_SPEED;
+    public static final ForgeConfigSpec.IntValue OUT_RANGE;
 
     public static final ForgeConfigSpec.IntValue RECHARGE_COBRA;
     public static final ForgeConfigSpec.IntValue RECHARGE_CHAMELEON;
@@ -86,7 +91,7 @@ public final class FutebolConfig {
         SLIDE_SPEED = b.comment("Impulso do carrinho").defineInRange("slideSpeed", 1.35D, 0.1D, 4.0D);
         b.pop();
 
-        b.comment("Domínio de bola, goleiro").push("jogo");
+        b.comment("Física e domínio da bola").push("jogo");
         BALL_SPEED_SCALE = b.comment("Multiplicador da velocidade de todos os chutes e passes (1.0 = valor original)")
                 .defineInRange("kickStrength", 0.5D, 0.2D, 2.0D);
         BALL_GROUND_FRICTION = b.comment("Atrito da bola rolando no chão (menor = para mais rápido; 0.94 era 'gelo')")
@@ -95,14 +100,23 @@ public final class FutebolConfig {
                 .defineInRange("ballAirDrag", 0.985D, 0.8D, 1.0D);
         CONTROL_MAX_SPEED = b.comment("Velocidade máxima da bola para o jogador conseguir dominá-la ao passar por cima")
                 .defineInRange("controlMaxSpeed", 2.0D, 0.3D, 6.0D);
-        CATCH_RADIUS = b.comment("Distância (blocos) em que o goleiro de luvas pega a bola")
-                .defineInRange("catchRadius", 1.6D, 0.5D, 5.0D);
-        DIVE_COOLDOWN = b.comment("Recarga do salto longo do goleiro (ticks)").defineInRange("diveCooldown", 60, 0, 1200);
-        DIVE_SPEED = b.comment("Força do salto longo").defineInRange("diveSpeed", 1.25D, 0.2D, 4.0D);
-        DIVE_LIFT = b.comment("Altura do salto longo").defineInRange("diveLift", 0.32D, 0.0D, 1.5D);
-        DIVE_TICKS = b.comment("Duração do salto longo (ticks)").defineInRange("diveTicks", 16, 6, 60);
-        DIVE_CATCH_RADIUS = b.comment("Alcance de defesa durante o salto longo (blocos)")
-                .defineInRange("diveCatchRadius", 3.0D, 1.0D, 6.0D);
+        b.pop();
+
+        b.comment("Goleiro: uma luva em cada mão, com ou sem chuteiras").push("goleiro");
+        KEEPER_REACH = b.comment("Alcance das mãos em pé (blocos, contados a partir do corpo)")
+                .defineInRange("keeperReach", 1.0D, 0.0D, 5.0D);
+        KEEPER_STANCE_REACH = b.comment("Alcance das mãos na postura defensiva (Shift)")
+                .defineInRange("keeperStanceReach", 1.5D, 0.0D, 5.0D);
+        KEEPER_DIVE_REACH = b.comment("Alcance das mãos durante o carrinho e os mergulhos")
+                .defineInRange("keeperDiveReach", 2.0D, 0.0D, 5.0D);
+        KEEPER_COOLDOWN = b.comment("Recarga do carrinho/mergulho e do reposicionamento (ticks)").defineInRange("keeperCooldown", 20, 0, 1200);
+        KEEPER_SLIDE_SPEED = b.comment("Impulso do carrinho de goleiro (F)").defineInRange("keeperSlideSpeed", 1.35D, 0.1D, 4.0D);
+        KEEPER_DIVE_SPEED = b.comment("Impulso do mergulho (F + pulo)").defineInRange("keeperDiveSpeed", 0.95D, 0.1D, 4.0D);
+        KEEPER_DIVE_LIFT = b.comment("Altura do mergulho").defineInRange("keeperDiveLift", 0.42D, 0.0D, 1.5D);
+        KEEPER_DIVE_TICKS = b.comment("Duração do carrinho e dos mergulhos (ticks)").defineInRange("keeperDiveTicks", 14, 4, 60);
+        KEEPER_DASH_SPEED = b.comment("Impulso do reposicionamento (Shift + G + A/D)").defineInRange("keeperDashSpeed", 0.8D, 0.1D, 4.0D);
+        OUT_RANGE = b.comment("Bola no bloco de Fora: até quantos blocos dela o goleiro ainda conta como \"em campo\"")
+                .defineInRange("outRange", 160, 16, 1000);
         b.pop();
 
         b.comment("Skills de ULT").push("skills");

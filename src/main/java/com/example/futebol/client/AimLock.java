@@ -1,6 +1,7 @@
 package com.example.futebol.client;
 
 import com.example.futebol.BallEntity;
+import com.example.futebol.ClientFootballData;
 import com.example.futebol.FutebolConfig;
 import com.example.futebol.FutebolMod;
 import net.minecraft.client.Minecraft;
@@ -81,6 +82,9 @@ public final class AimLock {
     }
 
     private static boolean ballNear(LocalPlayer player) {
+        if (ClientFootballData.heldBy(player) != null) {
+            return true; // goleiro com a bola na mão, para onde quer que esteja olhando
+        }
         double reach = FutebolConfig.KICK_REACH.get();
         return !player.level().getEntitiesOfClass(BallEntity.class, player.getBoundingBox().inflate(reach),
                 ball -> !ball.isDead() && ball.distanceToSqr(player) <= reach * reach).isEmpty();

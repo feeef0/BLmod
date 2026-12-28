@@ -6,7 +6,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
 
-/** Modelo do jogador com as animações de chute, defesa e salto longo por cima da animação normal. */
+/** Modelo do jogador com as animações de chute, defesa e mergulho por cima da animação normal. */
 public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
 
     public FootballPlayerModel(ModelPart root, boolean slim) {
@@ -16,9 +16,12 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
     @Override
     public void setupAnim(AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-
         ClientAnimData.Active anim = ClientAnimData.get(player.getId());
+        if (anim != null && anim.isDive()) { // o corpo é deitado pelo renderizador: aqui ele parte da posição em pé
+            this.crouching = false;
+            this.swimAmount = 0.0F;
+        }
+        super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         if (anim == null) {
             return;
         }
@@ -48,14 +51,9 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
                 this.rightArm.yRot = -0.3F;
                 this.leftArm.yRot = 0.3F;
             }
-            case ClientAnimData.DIVE -> {
-                // corpo deitado (pose de nado do servidor) com os braços esticados à frente
-                this.rightArm.xRot = -2.9F;
-                this.leftArm.xRot = -2.9F;
-                this.rightArm.zRot = 0.12F;
-                this.leftArm.zRot = -0.12F;
-                this.rightLeg.xRot = 0.1F;
-                this.leftLeg.xRot = 0.1F;
+            case ClientAnimData.DIVE, ClientAnimData.DIVE_LEFT, ClientAnimData.DIVE_RIGHT -> {
+                dive(this, anim);
+                this.hat.copyFrom(this.head);
             }
             default -> { }
         }
@@ -64,5 +62,23 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
         this.rightPants.copyFrom(this.rightLeg);
         this.leftSleeve.copyFrom(this.leftArm);
         this.rightSleeve.copyFrom(this.rightArm);
+    }
+
+    /** Mergulho: braços esticados acima da cabeça, na direção da bola. */
+    static void dive(PlayerModel<?> model, ClientAnimData.Active anim) {
+        boolean front = anim.type() == ClientAnimData.DIVE;
+        float lean = anim.lean();
+        stretch(model.rightArm, lean, 0.1F);
+        stretch(model.leftArm, lean, -0.1F);
+        model.rightLeg.xRot = Mth.lerp(lean, model.rightLeg.xRot, front ? 0.1F : 0.35F);
+        model.leftLeg.xRot = Mth.lerp(lean, model.leftLeg.xRot, front ? 0.05F : -0.15F);
+        model.head.xRot = Mth.lerp(lean, model.head.xRot, front ? -1.0F : 0.0F);
+        model.head.yRot = Mth.lerp(lean, model.head.yRot, 0.0F);
+    }
+
+    private static void stretch(ModelPart arm, float lean, float side) {
+        arm.xRot = Mth.lerp(lean, arm.xRot, -3.1F);
+        arm.yRot = Mth.lerp(lean, arm.yRot, 0.0F);
+        arm.zRot = Mth.lerp(lean, arm.zRot, side);
     }
 }

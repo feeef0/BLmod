@@ -1,0 +1,10 @@
+{
+  "loader": "forge:separate_transforms",
+  "textures": { "particle": "futebol:item/luvas_azul" },
+  "base": { "parent": "futebol:item/luva/azul_direita" },
+  "perspectives": {
+    "firstperson_lefthand": { "parent": "futebol:item/luva/azul_esquerda" },
+    "thirdperson_lefthand": { "parent": "futebol:item/luva/azul_esquerda" },
+    "gui": { "parent": "futebol:item/luva/azul_esquerda" }
+  }
+}

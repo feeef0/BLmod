@@ -3,13 +3,24 @@ package com.example.futebol;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Animações de jogadores (chute, defesa, salto longo) em andamento no cliente. Sem imports de cliente. */
+/** Animações de jogadores (chute, defesa, mergulho) em andamento no cliente. Sem imports de cliente. */
 public final class ClientAnimData {
     public static final int KICK = 1;
     public static final int DIVE = 2;
     public static final int CATCH = 3;
+    public static final int DIVE_LEFT = 4;
+    public static final int DIVE_RIGHT = 5;
 
-    public record Active(int type, float progress) {}
+    public record Active(int type, float progress) {
+        public boolean isDive() {
+            return type == DIVE || type == DIVE_LEFT || type == DIVE_RIGHT;
+        }
+
+        /** Quanto o corpo já está deitado no mergulho: 0 = em pé, 1 = esticado. */
+        public float lean() {
+            return Math.min(1.0F, Math.min(progress, 1.0F - progress) * 7.0F);
+        }
+    }
 
     private static final Map<Integer, long[]> ANIMS = new HashMap<>();
 
@@ -44,7 +55,7 @@ public final class ClientAnimData {
         switch (type) {
             case KICK: return 450L;
             case CATCH: return 650L;
-            default: return 900L;
+            default: return 750L; // um pouco mais que o mergulho (14 ticks)
         }
     }
 

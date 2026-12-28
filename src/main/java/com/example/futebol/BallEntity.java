@@ -27,7 +27,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -42,14 +44,14 @@ public class BallEntity extends Entity {
     /** -1 = sem passe do Tubarão; 0..1 = quanto a bola está enterrada. */
     private static final EntityDataAccessor<Float> SHARK = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> FIN_YAW = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.FLOAT);
+    /** Id do goleiro que está com ela na mão (0 = ninguém): o cliente desenha a bola grudada nele. */
+    private static final EntityDataAccessor<Integer> HOLDER = SynchedEntityData.defineId(BallEntity.class, EntityDataSerializers.INT);
     private static final double SHARK_SPEED = 0.7D;
 
     private static final double GRAVITY = 0.04D;
     private static final double WALL_BOUNCE = 0.7D;
     private static final double GROUND_BOUNCE = 0.45D;
     private static final int MAX_STEPS = 9;
-    private static final double MAX_CATCH_SPEED = 3.2D;
-    private static final double MAX_DIVE_CATCH_SPEED = 4.6D;
 
     @Nullable private UUID lastToucher;
     @Nullable private UUID holder;       // goleiro segurando
@@ -59,6 +61,10 @@ public class BallEntity extends Entity {
     private Vec3 curve = Vec3.ZERO;     // efeito do chute
     private int curveTicks;
     private int noCatchTicks;
+    @Nullable private UUID noCatchFor;   // só este goleiro não pode pegar agora (null = nenhum pode)
+    private boolean netSafe;             // veio de um goleiro: dentro da rede não é gol enquanto não sair dela
+    @Nullable private BlockPos ground;   // bloco em que ela está apoiada e que já foi conferido (fora)
+    private final List<ServerPlayer> keepers = new ArrayList<>(2); // goleiros que alcançam a bola neste tick
     private int noControlTicks;
     private int deadTicks;
     private int emperorTicks;           // chute do Imperador em voo
@@ -75,6 +81,15 @@ public class BallEntity extends Entity {
         this.entityData.define(DEAD, false);
         this.entityData.define(SHARK, -1.0F);
         this.entityData.define(FIN_YAW, 0.0F);
+        this.entityData.define(HOLDER, 0);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (HOLDER.equals(key) && level().isClientSide && getHolderId() != 0) {
+            ClientFootballData.held(getHolderId(), this);
+        }
     }
 
     public boolean isDead() {
@@ -87,6 +102,7 @@ public class BallEntity extends Entity {
 
     @Nullable public UUID getLastToucher() { return lastToucher; }
     @Nullable public UUID getHolder() { return holder; }
+    public int getHolderId() { return this.entityData.get(HOLDER); }
     @Nullable public UUID getController() { return controller; }
     public boolean isFiery() { return fiery; }
     public float getSharkSink() { return this.entityData.get(SHARK); }
@@ -126,9 +142,13 @@ public class BallEntity extends Entity {
             tickHeld(level);
             return;
         }
-        touchPlayers(level);
-        if (holder != null) {
+        forgetDropper(level);
+        findKeepers(level);
+        if (keeperCatch(getDeltaMovement().length())) {
             return;
+        }
+        if (controller == null) {
+            touchPlayers(level);
         }
         if (controller != null) {
             tickControlled(level);
@@ -201,13 +221,16 @@ public class BallEntity extends Entity {
             }
             if (Math.abs(moved.y - step.y) > 1.0E-5D) {
                 if (step.y < 0.0D) { // bateu no chão
+                    if (checkOut(level, getOnPos())) {
+                        return;
+                    }
                     double vy = -v.y * GROUND_BOUNCE;
                     v = new Vec3(v.x, Math.abs(vy) < 0.09D ? 0.0D : vy, v.z);
                 } else {             // bateu no teto
                     v = new Vec3(v.x, -v.y * 0.3D, v.z);
                 }
             }
-            if (checkGoal(level)) {
+            if (keeperCatch(v.length()) || checkGoal(level)) { // o goleiro pega antes de ela entrar
                 return;
             }
             if (fiery) {
@@ -221,6 +244,9 @@ public class BallEntity extends Entity {
             v = Vec3.ZERO;
         }
         setDeltaMovement(v);
+        if (!onGround()) {
+            ground = null;
+        }
     }
 
     // ------------------------------------------------------------ interação
@@ -233,8 +259,7 @@ public class BallEntity extends Entity {
         double dz = getZ() - p.getZ();
         if (height < 1.35D || height > 2.2D || dx * dx + dz * dz > 0.4D || v.lengthSqr() < 0.02D
                 || !(p.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem)
-                || p.getMainHandItem().getItem() instanceof GlovesItem
-                || p.getOffhandItem().getItem() instanceof GlovesItem) {
+                || Keeper.is(p)) {
             return false;
         }
         setDeltaMovement(-v.x * 0.2D, 0.3D, -v.z * 0.2D);
@@ -245,34 +270,68 @@ public class BallEntity extends Entity {
         return true;
     }
 
-    private void touchPlayers(ServerLevel level) {
-        double biggest = Math.max(FutebolConfig.DIVE_CATCH_RADIUS.get(), 1.5D);
-        AABB box = getBoundingBox().inflate(biggest, 1.2D, biggest);
-        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box)) {
-            if (p.isSpectator() || !p.isAlive()) {
+    /** Goleiros que podem alcançar a bola neste tick. Quase sempre fica vazia, e aí o resto da conta nem acontece. */
+    private void findKeepers(ServerLevel level) {
+        keepers.clear();
+        if (fiery) {
+            return; // o chute do Leão não pode ser defendido
+        }
+        double range = Keeper.maxReach() + getDeltaMovement().length() + 1.5D;
+        for (ServerPlayer p : level.players()) {
+            double dx = getX() - p.getX();
+            double dz = getZ() - p.getZ();
+            if (dx * dx + dz * dz > range * range || Math.abs(getY() - p.getY()) > range + 2.0D
+                    || !Keeper.is(p) || !p.isAlive() || p.isSpectator() || Keeper.heldBall(p) != null) {
                 continue;
             }
-            if (p.getUUID().equals(droppedBy)) {
-                if (distanceToSqr(p) <= 3.6D) {
-                    continue;
-                }
-                droppedBy = null;
+            UUID id = p.getUUID();
+            boolean blocked = noCatchTicks > 0 && (noCatchFor == null || noCatchFor.equals(id));
+            if (!blocked && !id.equals(droppedBy) && !isStreetLocked(p)) {
+                keepers.add(p);
             }
-            if (controller == null && noControlTicks == 0 && !fiery && !p.isSpectator() && bounceOnHead(p)) {
-                return;
+        }
+    }
+
+    /** O goleiro mais perto pega a bola, se alcançar. */
+    private boolean keeperCatch(double speed) {
+        ServerPlayer best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int i = 0; i < keepers.size(); i++) {
+            double d = Keeper.grab(keepers.get(i), getBoundingBox(), speed);
+            if (d >= 0.0D && d < bestDist) {
+                bestDist = d;
+                best = keepers.get(i);
             }
-            double speed = getDeltaMovement().length();
-            boolean diving = FootballManager.isDiving(p.getUUID());
-            double reach = diving ? FutebolConfig.DIVE_CATCH_RADIUS.get() : FutebolConfig.CATCH_RADIUS.get();
-            double maxSpeed = diving ? MAX_DIVE_CATCH_SPEED : MAX_CATCH_SPEED;
-            // luvas: o goleiro pega a bola que bate nele
-            if (noCatchTicks == 0 && !fiery && speed < maxSpeed && !isStreetLocked(p)
-                    && FootballManager.hasGloves(p) && distanceToSqr(p) <= reach * reach) {
-                catchBy(p);
-                return;
+        }
+        if (best == null) {
+            return false;
+        }
+        catchBy(best);
+        return true;
+    }
+
+    /** Quem largou a bola só pega de novo depois de se afastar dela. */
+    private void forgetDropper(ServerLevel level) {
+        Player p = droppedBy == null ? null : level.getPlayerByUUID(droppedBy);
+        if (p == null || distanceToSqr(p) > (Keeper.is(p) ? 7.5D : 3.6D)) { // o goleiro pega de mais longe
+            droppedBy = null;
+        }
+    }
+
+    /** Bola livre encostando em quem está de chuteiras: quica na cabeça ou é dominada. */
+    private void touchPlayers(ServerLevel level) {
+        if (noControlTicks > 0) {
+            return;
+        }
+        double speed = getDeltaMovement().length();
+        for (ServerPlayer p : level.players()) {
+            double dx = getX() - p.getX();
+            double dz = getZ() - p.getZ();
+            if (dx * dx + dz * dz > 0.81D || Math.abs(getY() - p.getY()) > 2.5D || p.isSpectator() || !p.isAlive()
+                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p)) {
+                continue;
             }
-            // chuteiras: passar por cima da bola livre domina ela
-            if (controller == null && noControlTicks == 0 && FootballManager.hasBoots(p) && tryControl(p, speed)) {
+            if ((!fiery && bounceOnHead(p)) || tryControl(p, speed)) {
                 return;
             }
         }
@@ -287,6 +346,7 @@ public class BallEntity extends Entity {
         }
         endShark();
         emperorTicks = 0;
+        netSafe = netSafe && p.getUUID().equals(lastToucher); // era o goleiro e tirou a luva: ainda não é gol
         controller = p.getUUID();
         lastToucher = controller;
         fiery = false;
@@ -331,7 +391,15 @@ public class BallEntity extends Entity {
         setPos(target.x, target.y, target.z);
         setDeltaMovement(dirX * speed, 0.0D, dirZ * speed); // se soltar, segue com o embalo
         this.fallDistance = 0.0F;
-        checkGoal(level); // correr com a bola para dentro do gol também vale
+        if (checkOut(level, BlockPos.containing(getX(), getY() - 0.1D, getZ()))) {
+            return; // saiu conduzindo pela lateral (pular por cima do bloco com a bola não conta)
+        }
+        if (Keeper.is(c)) {
+            netSafe = true; // goleiro anda pela rede com a bola sem ser gol
+        }
+        if (!keeperCatch(0.0D)) {
+            checkGoal(level); // correr com a bola para dentro do gol também vale
+        }
     }
 
     private void loseControl() {
@@ -339,34 +407,69 @@ public class BallEntity extends Entity {
         noControlTicks = 10;
     }
 
+    private void setHolder(@Nullable ServerPlayer p) {
+        if (holder != null) {
+            Keeper.setHeld(holder, null);
+        }
+        holder = p == null ? null : p.getUUID();
+        if (p != null) {
+            Keeper.setHeld(holder, this);
+        }
+        this.entityData.set(HOLDER, p == null ? 0 : p.getId());
+    }
+
     private void catchBy(ServerPlayer p) {
         endShark();
         emperorBoom((ServerLevel) level());
-        holder = p.getUUID();
+        setHolder(p);
         controller = null;
+        droppedBy = null;
         lastToucher = p.getUUID();
         fiery = false;
-        setDeltaMovement(Vec3.ZERO);
-        FootballManager.animate(p, ClientAnimData.CATCH);
+        netSafe = true;
+        ground = null;
+        curveTicks = 0;
+        if (!FootballManager.isDiving(p.getUUID())) { // no mergulho continua a animação dele
+            FootballManager.animate(p, ClientAnimData.CATCH);
+        }
         level().playSound(null, getX(), getY(), getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.8F, 0.7F);
+        moveToHands(p);
     }
 
     private void tickHeld(ServerLevel level) {
         ServerPlayer h = level.getServer().getPlayerList().getPlayer(holder);
-        if (h == null || !h.isAlive() || h.level() != level || !FootballManager.hasGloves(h)) {
+        if (h == null || !h.isAlive() || h.isSpectator() || h.level() != level || !Keeper.is(h)) {
             release();
             return;
         }
-        Vec3 target = h.getEyePosition().add(h.getLookAngle().scale(0.75D));
-        setPos(target.x, target.y - 0.3125D - 0.45D, target.z);
+        moveToHands(h);
+    }
+
+    private void moveToHands(ServerPlayer p) {
+        setPos(handsOf(p, p.getEyePosition(), p.getLookAngle()));
         setDeltaMovement(Vec3.ZERO);
         this.fallDistance = 0.0F;
     }
 
+    /** Onde fica a bola na mão do goleiro: na frente do peito e nunca enterrada no chão (deitado, o olho fica baixo). */
+    public static Vec3 handsOf(Entity keeper, Vec3 eye, Vec3 look) {
+        double feet = eye.y - keeper.getEyeHeight();
+        return new Vec3(eye.x + look.x * 0.75D, Math.max(feet + 0.02D, eye.y + look.y * 0.75D - 0.7625D), eye.z + look.z * 0.75D);
+    }
+
     public void release() {
-        holder = null;
+        leavePlayer(null);
         noCatchTicks = 15;
+        noCatchFor = null;
         noControlTicks = 15;
+    }
+
+    /** Sai da mão ou do pé de quem estava com ela. Só fica imune ao gol se veio de um goleiro dentro da rede. */
+    private void leavePlayer(@Nullable ServerPlayer toucher) {
+        netSafe = netSafe && (toucher == null || Keeper.is(toucher)) && isInNet((ServerLevel) level());
+        setHolder(null);
+        controller = null;
+        ground = null;
     }
 
     // ------------------------------------------------------- ações dos jogadores
@@ -377,9 +480,9 @@ public class BallEntity extends Entity {
         endShark();
         this.emperorTicks = 0;
         this.droppedBy = null;
-        this.holder = null;
-        this.controller = null;
-        this.noCatchTicks = 12;
+        leavePlayer(toucher);
+        this.noCatchTicks = 12; // só quem chutou: goleiro defende chute à queima-roupa
+        this.noCatchFor = toucher == null ? null : toucher.getUUID();
         this.noControlTicks = 12;
         if (toucher != null) {
             this.lastToucher = toucher.getUUID();
@@ -391,12 +494,17 @@ public class BallEntity extends Entity {
         this.hasImpulse = true;
     }
 
+    /** Passe por cima: quem lançou não pega de volta enquanto ela ainda está no ar. */
+    public void keepAwayFrom(ServerPlayer thrower, int ticks) {
+        this.noCatchFor = thrower.getUUID();
+        this.noCatchTicks = ticks;
+    }
+
     /** Larga a bola parada onde está (se estava nas mãos, cai no chão). */
     public void drop(ServerPlayer p) {
         endShark();
         emperorTicks = 0;
-        this.holder = null;
-        this.controller = null;
+        leavePlayer(p);
         this.droppedBy = p.getUUID();
         this.lastToucher = p.getUUID();
         setDeltaMovement(Vec3.ZERO);
@@ -408,10 +516,11 @@ public class BallEntity extends Entity {
         endShark();
         emperorTicks = 0;
         this.droppedBy = null;
-        this.holder = null;
+        leavePlayer(thief);
         this.controller = thief.getUUID();
         this.lastToucher = thief.getUUID();
         this.noCatchTicks = 15;
+        this.noCatchFor = null;
         this.noControlTicks = 0;
         this.fiery = false;
         Vec3 look = thief.getLookAngle();
@@ -451,9 +560,22 @@ public class BallEntity extends Entity {
         return ownerPlayer == null || !Teams.sameTeam(ownerPlayer, thief);
     }
 
-    // ------------------------------------------------------------------ gol
+    // ------------------------------------------------------------ gol e fora
 
     private boolean checkGoal(ServerLevel level) {
+        if (!isInNet(level)) {
+            netSafe = false;
+            return false;
+        }
+        if (netSafe) {
+            return false;
+        }
+        score(level);
+        return true;
+    }
+
+    /** Encostando em algum bloco de rede. */
+    private boolean isInNet(ServerLevel level) {
         AABB b = getBoundingBox();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = Mth.floor(b.minX); x <= Mth.floor(b.maxX); x++) {
@@ -461,13 +583,40 @@ public class BallEntity extends Entity {
                 for (int z = Mth.floor(b.minZ); z <= Mth.floor(b.maxZ); z++) {
                     p.set(x, y, z);
                     if (level.getBlockState(p).getBlock() instanceof GoalBlock) {
-                        score(level);
                         return true;
                     }
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * Fora: a bola caiu (ou rolou) em cima de um bloco de Fora e vai para a mão do goleiro daquela cor.
+     * Sem goleiro da cor em campo não acontece nada. Cada bloco é conferido uma vez só enquanto ela está em cima dele.
+     */
+    private boolean checkOut(ServerLevel level, BlockPos below) {
+        if (below.equals(ground)) {
+            return false;
+        }
+        ground = below;
+        if (!(level.getBlockState(below).getBlock() instanceof OutBlock out)) {
+            return false;
+        }
+        ServerPlayer keeper = Keeper.nearest(level, position(), out.color());
+        if (keeper == null) {
+            return false;
+        }
+        double range = FutebolConfig.OUT_RANGE.get();
+        Component text = Component.translatable("message.futebol.out", keeper.getDisplayName());
+        for (ServerPlayer p : level.players()) {
+            if (distanceToSqr(p) <= range * range) {
+                p.displayClientMessage(text, true);
+            }
+        }
+        level.playSound(null, getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 2.0F, 1.9F); // apito
+        catchBy(keeper);
+        return true;
     }
 
     private void score(ServerLevel level) {
@@ -487,8 +636,10 @@ public class BallEntity extends Entity {
         setDead(true);
         curveTicks = 0;
         deadTicks = ticksUntilRespawn;
-        holder = null;
+        setHolder(null);
         controller = null;
+        netSafe = false;
+        ground = null;
         fiery = false;
         setDeltaMovement(Vec3.ZERO);
     }
@@ -608,7 +759,9 @@ public class BallEntity extends Entity {
         if (tickCount % 2 == 0) {
             SkillFx.wake(level, position());
         }
-        checkGoal(level);
+        if ((!onGround() || !checkOut(level, getOnPos())) && !keeperCatch(step)) {
+            checkGoal(level);
+        }
     }
 
     // ------------------------------------------------------------------ torre
@@ -624,8 +777,8 @@ public class BallEntity extends Entity {
         endShark();
         curveTicks = 0;
         droppedBy = null;
-        holder = null;
-        controller = null;
+        leavePlayer(null);
+        netSafe = false;
         if (gotham != null) {
             lastToucher = gotham.getUUID(); // gol empurrado pela torre é dele
         }
@@ -636,6 +789,7 @@ public class BallEntity extends Entity {
     /** A torre bateu: a bola fica livre de novo. */
     public void leaveRook(Vec3 velocity) {
         noCatchTicks = 8;
+        noCatchFor = null;
         noControlTicks = 8;
         setDeltaMovement(velocity);
         this.hasImpulse = true;
@@ -663,6 +817,8 @@ public class BallEntity extends Entity {
             return;
         }
         fiery = false;
+        noCatchTicks = 12; // o chute do Leão não pode ser defendido, nem logo depois de explodir no goleiro
+        noCatchFor = null;
         ServerPlayer shooter = lastToucher != null ? level.getServer().getPlayerList().getPlayer(lastToucher) : null;
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.3D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3D, getZ(), 40, 0.6D, 0.4D, 0.6D, 0.12D);
@@ -695,10 +851,10 @@ public class BallEntity extends Entity {
         return ball;
     }
 
-    /** Agachado e sem chuteiras: guarda a bola de volta no inventário. */
+    /** Agachado, sem chuteiras e sem ser goleiro: guarda a bola de volta no inventário. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (player.isShiftKeyDown() && !FootballManager.hasBoots(player)) {
+        if (player.isShiftKeyDown() && !FootballManager.hasBoots(player) && !Keeper.is(player)) {
             if (!level().isClientSide) {
                 if (!player.getInventory().add(new ItemStack(ModItems.BALL.get()))) {
                     player.drop(new ItemStack(ModItems.BALL.get()), false);
@@ -722,11 +878,13 @@ public class BallEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         setDead(tag.getBoolean("Dead"));
         deadTicks = tag.getInt("DeadTicks");
+        netSafe = tag.getBoolean("NetSafe"); // fechou o mundo com o goleiro segurando a bola dentro da rede
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Dead", isDead());
         tag.putInt("DeadTicks", deadTicks);
+        tag.putBoolean("NetSafe", netSafe);
     }
 }

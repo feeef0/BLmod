@@ -1,0 +1,9 @@
+{
+  "parent": "futebol:item/luva/base",
+  "loader": "forge:composite",
+  "textures": { "particle": "futebol:item/luvas_azul" },
+  "children": {
+    "mao": { "parent": "futebol:item/luva/mao_esquerda", "textures": { "0": "futebol:item/luvas_azul", "particle": "futebol:item/luvas_azul" } },
+    "polegar": { "parent": "futebol:item/luva/polegar_esquerdo", "textures": { "0": "futebol:item/luvas_azul", "particle": "futebol:item/luvas_azul" } }
+  }
+}

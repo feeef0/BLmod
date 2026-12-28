@@ -18,7 +18,7 @@ Valores ajustáveis: config/futebol-common.toml
 --- ATUALIZAÇÃO (v2) ---
 Suba de novo do mesmo jeito: selecione tudo DENTRO da pasta extraída e arraste para
 Add file > Upload files > Commit changes. Os arquivos iguais são substituídos.
-Teclas: bater (M1) = chute | usar (M2) = passe | F = carrinho/investida (goleiro de luvas: salto longo)
+Teclas: bater (M1) = chute | usar (M2) = passe | F = carrinho (goleiro: veja a v25)
         R = ULT | H = menu de skill | G = chute por cima (segure para carregar) | V = largar a bola
         | andar 2x = dash
 
@@ -42,7 +42,7 @@ Som novo: assets/futebol/sounds/peido.ogg
 (trocado na v24: a carga agora é por tempo)
 
 --- v22 - balanceamento ---
-Investida removida: F é sempre carrinho (recarga 3s). Goleiro com luvas continua com o salto longo.
+Investida removida: F é sempre carrinho (recarga 3s). 
 Cobra 4 blocos / cegueira 3s. Leão: explosões visuais no trajeto. Destruidor 30s.
 Leopardo 20s + Lentidão IV 5s. Estilo de Rua 30s. Tubarão: buff 3s. Ninja 14s.
 Belo: cabeceia a bola roubada para o aliado mais próximo. Monge: dash menor.
@@ -66,6 +66,28 @@ Por enquanto todas levam 10 segundos.
 /futebol skill <nome> <segundos>  (operador, 1 a 3600: muda na hora e fica salvo)
 /futebol tempos                   (lista os tempos)
 Config: cooldownCobra, cooldownLion... (os antigos "charge..." não valem mais)
+
+--- v25 - goleiro de verdade ---
+Itens novos: Luvas de Goleiro Azuis e Vermelhas (as luvas antigas do mundo viram as azuis).
+Blocos novos: Fora Azul e Fora Vermelho.
+MODO GOLEIRO: uma luva em cada mão (principal e secundária), com ou sem chuteiras.
+  Para pôr a luva na mão secundária: arraste no inventário para o espaço do escudo.
+  Shift             postura defensiva: vira para a bola mais próxima e pega de mais longe
+  Shift + G + A/D   reposicionamento: passo rápido para o lado
+  G                 passe forte por cima, para o aliado que você olha (ou o mais perto)
+  F                 carrinho de goleiro, para onde estiver andando
+  F + pulo          mergulho para a frente
+  F + pulo + A/D    mergulho para o lado
+Alcance: 1 bloco em pé, 1,5 na postura e 2 no carrinho/mergulho. Recarga de 1 segundo.
+O chute do Leão não dá para defender; o do Imperador só na postura ou mergulhando.
+Rede: o goleiro anda com a bola pela rede sem ser gol.
+FORA: a bola que cai em cima do bloco vai para a mão do goleiro com luva da mesma cor.
+Sem goleiro daquela cor em campo, nada acontece e o jogo segue. Vale também para quem sai conduzindo.
+Receitas (bancada):
+  Luva: couro em cima e dos lados, bola de slime no meio, corante azul ou vermelho embaixo (faça 2).
+  Fora: 8 terras em volta de 1 corante azul ou vermelho (rende 8).
+Config: seção [goleiro] (alcances, impulsos, recarga, distância do "fora").
+O servidor e TODOS os jogadores precisam do jar da v25.
 
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

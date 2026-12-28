@@ -32,7 +32,7 @@ import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 
-/** Regras de jogo no servidor: dash, carrinho/investida, chute, passe e ULT. Tudo só vale com as chuteiras. */
+/** Regras de jogo no servidor: dash, carrinho, chute, passe e ULT. Tudo só vale com as chuteiras (o goleiro está em Keeper). */
 public final class FootballManager {
     private static final String ROOT = "FutebolData";
 
@@ -40,7 +40,6 @@ public final class FootballManager {
     private static final Map<UUID, Long> KICK_CD = new HashMap<>();
     private static final Map<UUID, Long> TACKLE_CD = new HashMap<>();
     private static final Map<UUID, Long> PASS_CD = new HashMap<>();
-    private static final Map<UUID, Long> DIVE_CD = new HashMap<>();
     private static final Map<UUID, Motion> MOTION = new HashMap<>();
     private static final Map<UUID, Long> DESTROYER_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
@@ -60,7 +59,7 @@ public final class FootballManager {
     private static final Map<UUID, RookEntity> ROOKS = new HashMap<>(); // última torre de cada Gotham
     private static final Map<UUID, Long> RITUAL = new HashMap<>(); // animação de "O Rei" em andamento
 
-    /** Carrinho ou investida em andamento. */
+    /** Carrinho, ou defesa do goleiro, em andamento. */
     private static final class Motion {
         final long end;
         final boolean slide;
@@ -80,10 +79,6 @@ public final class FootballManager {
 
     public static boolean hasBoots(LivingEntity e) {
         return e.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem;
-    }
-
-    public static boolean hasGloves(Player p) {
-        return p.getMainHandItem().getItem() instanceof GlovesItem || p.getOffhandItem().getItem() instanceof GlovesItem;
     }
 
     public static boolean isDestroyerActive(UUID id, long now) {
@@ -239,7 +234,7 @@ public final class FootballManager {
         KICK_CD.remove(id);
         TACKLE_CD.remove(id);
         PASS_CD.remove(id);
-        DIVE_CD.remove(id);
+        Keeper.forget(id);
         MOTION.remove(id);
         DESTROYER_UNTIL.remove(id);
         LION_UNTIL.remove(id);
@@ -258,11 +253,11 @@ public final class FootballManager {
         ROOKS.remove(id);
     }
 
-    private static void msg(ServerPlayer p, String key, Object... args) {
+    static void msg(ServerPlayer p, String key, Object... args) {
         p.displayClientMessage(Component.translatable(key, args), true);
     }
 
-    private static boolean ready(Map<UUID, Long> cooldowns, ServerPlayer p, int ticks) {
+    static boolean ready(Map<UUID, Long> cooldowns, ServerPlayer p, int ticks) {
         long now = p.level().getGameTime();
         Long last = cooldowns.get(p.getUUID());
         if (last != null && now - last < ticks) {
@@ -274,20 +269,29 @@ public final class FootballManager {
 
     // ----------------------------------------------------------------- dash
 
-    /** forward: 1 frente, -1 trás; strafe: 1 esquerda, -1 direita. */
-    public static void dash(ServerPlayer p, int forward, int strafe) {
-        if (!hasBoots(p) || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID()) || !p.onGround()) {
-            return;
-        }
-        forward = Mth.clamp(forward, -1, 1);
-        strafe = Mth.clamp(strafe, -1, 1);
-        if ((forward == 0 && strafe == 0) || !ready(DASH_CD, p, FutebolConfig.DASH_COOLDOWN.get())) {
-            return;
-        }
+    /** Direção no chão a partir de para onde ele olha. forward: 1 frente, -1 trás; strafe: 1 esquerda, -1 direita. */
+    static Vec3 direction(ServerPlayer p, int forward, int strafe) {
         double yaw = Math.toRadians(p.getYRot());
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
         Vec3 left = new Vec3(Math.cos(yaw), 0.0D, Math.sin(yaw));
-        Vec3 dir = fwd.scale(forward).add(left.scale(strafe)).normalize().scale(FutebolConfig.DASH_SPEED.get());
+        return fwd.scale(forward).add(left.scale(strafe)).normalize();
+    }
+
+    /** forward: 1 frente, -1 trás; strafe: 1 esquerda, -1 direita. */
+    public static void dash(ServerPlayer p, int forward, int strafe) {
+        forward = Mth.clamp(forward, -1, 1);
+        strafe = Mth.clamp(strafe, -1, 1);
+        if (forward == 0 && strafe != 0 && Keeper.inStance(p)) { // goleiro na postura defensiva: reposicionamento
+            Keeper.sidestep(p, strafe);
+            return;
+        }
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID()) || !p.onGround()) {
+            return;
+        }
+        if ((forward == 0 && strafe == 0) || !ready(DASH_CD, p, FutebolConfig.DASH_COOLDOWN.get())) {
+            return;
+        }
+        Vec3 dir = direction(p, forward, strafe).scale(FutebolConfig.DASH_SPEED.get());
         p.setDeltaMovement(dir.x, Math.max(p.getDeltaMovement().y, 0.1D), dir.z);
         p.hurtMarked = true;
         ServerLevel level = p.serverLevel();
@@ -295,7 +299,7 @@ public final class FootballManager {
         level.playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.7F, 1.4F);
     }
 
-    // ---------------------------------------------------- carrinho / investida
+    // -------------------------------------------------------------- carrinho
 
     /** Carrinho (F). O parâmetro ctrl vem do pacote e não muda mais nada. */
     public static void tackle(ServerPlayer p, boolean ctrl) {
@@ -320,8 +324,8 @@ public final class FootballManager {
         AABB legs = new AABB(body.minX, body.minY, body.minZ, body.maxX, body.minY + 0.7D, body.maxZ);
         Vec3 back = (m.last == null ? p.position() : m.last).subtract(p.position());
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, legs.minmax(legs.move(back)))) {
-            if (ball.isDead() || p.getUUID().equals(ball.getController())) {
-                continue;
+            if (ball.isDead() || p.getUUID().equals(ball.getController()) || ball.getHolder() != null) {
+                continue; // na mão do goleiro não dá para tirar no carrinho
             }
             if (ball.isProtectedFrom(p)) {
                 msg(p, "message.futebol.protected");
@@ -350,37 +354,23 @@ public final class FootballManager {
 
     // -------------------------------------------------------- goleiro e animações
 
+    /** Goleiro no meio de um carrinho ou mergulho. */
     public static boolean isDiving(UUID id) {
         Motion m = MOTION.get(id);
         return m != null && m.dive;
     }
 
-    /** Toca uma animação (ClientAnimData.KICK/DIVE/CATCH) no jogador, para quem estiver vendo ele. */
-    public static void animate(ServerPlayer p, int type) {
-        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new AnimationPacket(p.getId(), type));
+    static boolean isMoving(UUID id) {
+        return MOTION.containsKey(id);
     }
 
-    /** Salto longo do goleiro (precisa de luvas e chuteiras): arremessa o corpo para defender. */
-    public static void dive(ServerPlayer p, int forward, int strafe) {
-        if (!hasBoots(p) || !hasGloves(p) || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID()) || !p.onGround()
-                || !ready(DIVE_CD, p, FutebolConfig.DIVE_COOLDOWN.get())) {
-            return;
-        }
-        forward = Mth.clamp(forward, -1, 1);
-        strafe = Mth.clamp(strafe, -1, 1);
-        if (forward == 0 && strafe == 0) {
-            forward = 1;
-        }
-        double yaw = Math.toRadians(p.getYRot());
-        Vec3 fwd = new Vec3(-Math.sin(yaw), 0.0D, Math.cos(yaw));
-        Vec3 left = new Vec3(Math.cos(yaw), 0.0D, Math.sin(yaw));
-        Vec3 dir = fwd.scale(forward).add(left.scale(strafe)).normalize().scale(FutebolConfig.DIVE_SPEED.get());
-        p.setDeltaMovement(dir.x, FutebolConfig.DIVE_LIFT.get(), dir.z);
-        p.hurtMarked = true;
-        long now = p.level().getGameTime();
-        MOTION.put(p.getUUID(), new Motion(now + FutebolConfig.DIVE_TICKS.get(), false, true));
-        animate(p, ClientAnimData.DIVE);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PHANTOM_SWOOP, SoundSource.PLAYERS, 0.8F, 1.2F);
+    static void startDive(ServerPlayer p, int ticks) {
+        MOTION.put(p.getUUID(), new Motion(p.level().getGameTime() + ticks, false, true));
+    }
+
+    /** Toca uma animação (constantes de ClientAnimData) no jogador, para quem estiver vendo ele. */
+    public static void animate(ServerPlayer p, int type) {
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new AnimationPacket(p.getId(), type));
     }
 
     // ------------------------------------------------------------ chute e passe
@@ -401,13 +391,33 @@ public final class FootballManager {
         return best;
     }
 
+    /** Bola para chutar ou passar: a que está com ele ou, se não tiver nenhuma, a livre mais perto do pé. */
+    static BallEntity playableBall(ServerPlayer p) {
+        BallEntity best = null;
+        double reach = FutebolConfig.KICK_REACH.get();
+        double bestDist = reach * reach;
+        for (BallEntity b : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(3.0D))) {
+            if (b.isDead()) {
+                continue;
+            }
+            if (p.getUUID().equals(b.getHolder()) || p.getUUID().equals(b.getController())) {
+                return b;
+            }
+            double d = b.distanceToSqr(p);
+            if (d <= bestDist && b.getHolder() == null && b.getController() == null) {
+                bestDist = d;
+                best = b;
+            }
+        }
+        return best;
+    }
+
     public static void kick(ServerPlayer p, int chargeTicks, boolean lob, float spin) {
         if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(KICK_CD, p, 6)) {
             return;
         }
-        BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
-        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))
-                || (ball.getController() != null && !ball.getController().equals(p.getUUID()))) {
+        BallEntity ball = playableBall(p);
+        if (ball == null) {
             return;
         }
         long now = p.level().getGameTime();
@@ -557,9 +567,8 @@ public final class FootballManager {
         if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(PASS_CD, p, 8)) {
             return;
         }
-        BallEntity ball = nearestBall(p, FutebolConfig.KICK_REACH.get());
-        if (ball == null || (ball.getHolder() != null && !ball.getHolder().equals(p.getUUID()))
-                || (ball.getController() != null && !ball.getController().equals(p.getUUID()))) {
+        BallEntity ball = playableBall(p);
+        if (ball == null) {
             return;
         }
         ServerPlayer ally = nearestAlly(p, 60.0D);
@@ -591,11 +600,15 @@ public final class FootballManager {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.8F, 1.3F);
     }
 
-    private static ServerPlayer nearestAlly(ServerPlayer p, double range) {
+    static boolean isAlly(ServerPlayer p, ServerPlayer other) {
+        return other != p && other.isAlive() && !other.isSpectator() && Teams.sameTeam(p, other);
+    }
+
+    static ServerPlayer nearestAlly(ServerPlayer p, double range) {
         ServerPlayer best = null;
         double bestDist = range * range;
         for (ServerPlayer other : p.serverLevel().players()) {
-            if (other == p || !other.isAlive() || other.isSpectator() || !Teams.sameTeam(p, other)) {
+            if (!isAlly(p, other)) {
                 continue;
             }
             double d = other.distanceToSqr(p);
@@ -1100,11 +1113,11 @@ public final class FootballManager {
 
         Motion m = MOTION.get(id);
         if (m != null) {
-            if (now > m.end || !hasBoots(p)) {
+            if (now > m.end || !(m.dive ? Keeper.is(p) : hasBoots(p))) {
                 MOTION.remove(id);
             } else {
                 if (m.slide || m.dive) {
-                    p.setPose(Pose.SWIMMING); // deitado no carrinho / no salto longo
+                    p.setPose(Pose.SWIMMING); // deitado no carrinho / no mergulho
                 }
                 if (!m.dive && !m.done && tackleTouch(p, m)) {
                     m.done = true;

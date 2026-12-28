@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "TTT",
+    "TCT",
+    "TTT"
+  ],
+  "key": {
+    "T": {
+      "item": "minecraft:dirt"
+    },
+    "C": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "result": {
+    "item": "futebol:fora_vermelho",
+    "count": 8
+  }
+}

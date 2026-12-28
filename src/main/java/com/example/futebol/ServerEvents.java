@@ -8,6 +8,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityMountEvent;
@@ -15,10 +16,22 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.MissingMappingsEvent;
 
 /** Eventos do servidor: sincronização, tick dos jogadores e comandos. */
 @Mod.EventBusSubscriber(modid = FutebolMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class ServerEvents {
+
+    /** Mundos das versões antigas: as luvas de lá viram as azuis, em vez de sumirem. */
+    @SubscribeEvent
+    public static void onMissing(MissingMappingsEvent event) {
+        for (MissingMappingsEvent.Mapping<Item> old : event.getMappings(ForgeRegistries.Keys.ITEMS, FutebolMod.MOD_ID)) {
+            if (old.getKey().getPath().equals("luvas")) {
+                old.remap(ModItems.GLOVES_BLUE.get());
+            }
+        }
+    }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {

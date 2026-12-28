@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Servidor -> clientes próximos: toca a animação (chute, defesa, salto longo) num jogador. */
+/** Servidor -> clientes próximos: toca a animação (chute, defesa, mergulho) num jogador. */
 public class AnimationPacket {
     private final int entityId;
     private final int type;

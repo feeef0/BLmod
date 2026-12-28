@@ -31,7 +31,7 @@ public class ClientModEvents {
         event.register(RookRenderer.MODEL);
     }
 
-    /** Cria os renderizadores de jogador animados (usados só durante chute/defesa/salto longo). */
+    /** Cria os renderizadores de jogador animados (usados só durante chute/defesa/mergulho). */
     @SubscribeEvent
     public static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         FootballPlayerRenderer.DEFAULT = new FootballPlayerRenderer(event.getContext(), false);

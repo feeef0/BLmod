@@ -5,7 +5,7 @@ import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballBootsItem;
 import com.example.futebol.ClientAnimData;
 import com.example.futebol.FutebolConfig;
-import com.example.futebol.GlovesItem;
+import com.example.futebol.Keeper;
 import com.example.futebol.KingItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
@@ -31,7 +31,8 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Entrada do jogador (só cliente). Com as chuteiras, as teclas de bater/usar viram chute/passe,
- * e o resto vira uma ação de futebol; o servidor valida tudo.
+ * e o resto vira uma ação de futebol. O goleiro (luvas nas duas mãos) tem as ações dele, com ou sem chuteiras.
+ * O servidor valida tudo.
  */
 @Mod.EventBusSubscriber(modid = FutebolMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class FootballClient {
@@ -43,6 +44,8 @@ public final class FootballClient {
     private static boolean prevAttack;
     private static boolean prevTackle;
     private static boolean prevDash;
+    private static boolean prevHigh;
+    private static int prevStep;
     private static boolean headed;
     private static final boolean[] PREV_MOVE = new boolean[4];
     private static final long[] LAST_PRESS = {-100, -100, -100, -100};
@@ -73,30 +76,36 @@ public final class FootballClient {
             ModNetwork.CHANNEL.sendToServer(new DropPacket());
         }
         boolean boots = player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem;
+        boolean keeper = Keeper.is(player);
         while (ModKeys.ULT.consumeClick()) {
             if (boots) {
                 ModNetwork.CHANNEL.sendToServer(new UltPacket());
             }
         }
-        if (!boots) {
+        if (!boots && !keeper) {
             reset();
             return;
         }
 
-        boolean attack = physicallyDown(ModKeys.KICK);
-        boolean use = physicallyDown(ModKeys.PASS);
+        boolean attack = boots && physicallyDown(ModKeys.KICK);
+        boolean use = boots && physicallyDown(ModKeys.PASS);
         boolean king = player.getMainHandItem().getItem() instanceof KingItem
                 || player.getOffhandItem().getItem() instanceof KingItem;
         boolean tackle = physicallyDown(ModKeys.TACKLE);
-        boolean dash = physicallyDown(ModKeys.DASH);
+        boolean dash = boots && physicallyDown(ModKeys.DASH);
+        boolean high = physicallyDown(ModKeys.LOB);
         boolean tacklePressed = tackle && !prevTackle;
         boolean dashPressed = dash && !prevDash;
+        boolean highPressed = high && !prevHigh;
         prevTackle = tackle;
         prevDash = dash;
+        prevHigh = high;
         // só desliga a ação normal do jogo se ela estiver na mesma tecla de uma ação de futebol
-        mute(mc.options.keyAttack);
-        if (!king) { // com "O Rei" na mão, o botão de usar usa o item em vez de passar a bola
-            mute(mc.options.keyUse);
+        if (boots) {
+            mute(mc.options.keyAttack);
+            if (!king) { // com "O Rei" na mão, o botão de usar usa o item em vez de passar a bola
+                mute(mc.options.keyUse);
+            }
         }
         mute(mc.options.keySwapOffhand);
 
@@ -110,8 +119,8 @@ public final class FootballClient {
         attack &= !headed; // o mesmo clique não vira chute depois
 
         // chute: carrega enquanto segura, chuta ao soltar (a mira vale no instante do chute)
-        // o botão de bater dá o chute normal; a tecla G dá o chute por cima
-        boolean lob = physicallyDown(ModKeys.LOB);
+        // o botão de bater dá o chute normal; a tecla G dá o chute por cima (a do goleiro é o passe por cima)
+        boolean lob = high && !keeper;
         int full = FutebolConfig.CHARGE_FULL_TICKS.get();
         if (attack || lob) {
             charge = Math.min(charge + 1, full);
@@ -132,27 +141,32 @@ public final class FootballClient {
 
         // passe
         if (use && !prevUse && !king) {
-            ModNetwork.CHANNEL.sendToServer(new PassPacket());
+            ModNetwork.CHANNEL.sendToServer(new PassPacket(false));
         }
         prevUse = use;
 
-        // carrinho (com a tecla de correr) ou investida
-        // goleiro (luvas na mão): a mesma tecla vira o salto longo, na direção em que está andando
-        boolean keeper = player.getMainHandItem().getItem() instanceof GlovesItem
-                || player.getOffhandItem().getItem() instanceof GlovesItem;
-        if (tacklePressed) {
-            if (keeper) {
-                int forward = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
-                int strafe = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
-                ModNetwork.CHANNEL.sendToServer(new DivePacket(forward, strafe));
-            } else {
-                ModNetwork.CHANNEL.sendToServer(new TacklePacket(physicallyDown(mc.options.keySprint)));
+        int forward = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
+        int strafe = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
+        if (keeper) {
+            if (tacklePressed) { // defesa: carrinho no chão ou mergulho com o pulo, na direção em que está andando
+                ModNetwork.CHANNEL.sendToServer(new DivePacket(forward, strafe, mc.options.keyJump.isDown()));
             }
+            // Shift + G + A/D, apertados em qualquer ordem: reposicionamento. G sozinho: passe forte por cima
+            int step = high && player.isShiftKeyDown() ? strafe : 0;
+            if (step != 0 && step != prevStep) {
+                ModNetwork.CHANNEL.sendToServer(new DashPacket(0, step));
+            } else if (highPressed && (strafe == 0 || !mc.options.keyShift.isDown())) {
+                ModNetwork.CHANNEL.sendToServer(new PassPacket(true));
+            }
+            prevStep = step;
+        } else if (tacklePressed) {
+            ModNetwork.CHANNEL.sendToServer(new TacklePacket(physicallyDown(mc.options.keySprint)));
+        }
+        if (!boots) {
+            return; // daqui para baixo é só com as chuteiras
         }
 
         if (dashPressed) { // tecla própria de dash (opcional, sem tecla por padrão)
-            int forward = (mc.options.keyUp.isDown() ? 1 : 0) - (mc.options.keyDown.isDown() ? 1 : 0);
-            int strafe = (mc.options.keyLeft.isDown() ? 1 : 0) - (mc.options.keyRight.isDown() ? 1 : 0);
             ModNetwork.CHANNEL.sendToServer(new DashPacket(forward == 0 && strafe == 0 ? 1 : forward, strafe));
         }
 
@@ -184,6 +198,7 @@ public final class FootballClient {
         charge = 0;
         prevLob = false;
         prevUse = false;
+        prevStep = 0;
         for (int i = 0; i < 4; i++) {
             PREV_MOVE[i] = false;
         }
