@@ -22,11 +22,9 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
             this.swimAmount = 0.0F;
         }
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        if (anim == null) {
-            return;
-        }
-        float t = anim.progress();
-        switch (anim.type()) {
+        GlovesClient.pose(this, player);
+        float t = anim == null ? 0.0F : anim.progress();
+        switch (anim == null ? 0 : anim.type()) {
             case ClientAnimData.KICK -> {
                 // perna direita: puxa para trás, chuta para a frente e volta; braços balançam ao contrário
                 float leg;

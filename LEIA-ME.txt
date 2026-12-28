@@ -89,5 +89,9 @@ Receitas (bancada):
 Config: seção [goleiro] (alcances, impulsos, recarga, distância do "fora").
 O servidor e TODOS os jogadores precisam do jar da v25.
 
+--- v26 - conserto do crash ---
+O jogo fechava quando um goleiro apertava Shift ou segurava a bola, inclusive para quem estava só olhando.
+Todos os jogadores precisam do jar da v26.
+
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

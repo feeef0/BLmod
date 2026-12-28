@@ -12,7 +12,7 @@ import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Troca o renderizador do jogador pelo animado só enquanto há uma animação de futebol em andamento nele. */
+/** Troca o renderizador do jogador pelo animado só durante uma animação de futebol ou uma pose de goleiro. */
 @Mod.EventBusSubscriber(modid = FutebolMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class PlayerAnimEvents {
     private static boolean rendering = false;
@@ -24,10 +24,10 @@ public final class PlayerAnimEvents {
             event.setCanceled(true);
             return;
         }
-        if (rendering || ClientAnimData.isEmpty() || !(event.getEntity() instanceof AbstractClientPlayer player)) {
+        if (rendering || !(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }
-        if (ClientAnimData.get(player.getId()) == null) {
+        if (ClientAnimData.get(player.getId()) == null && !GlovesClient.hasPose(player)) {
             return;
         }
         FootballPlayerRenderer renderer = FootballPlayerRenderer.forPlayer(player);
