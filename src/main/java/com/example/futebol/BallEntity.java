@@ -141,8 +141,12 @@ public class BallEntity extends Entity {
         if (fiery && getDeltaMovement().horizontalDistanceSqr() < 0.64D) {
             explode(level);
         }
-        if (fiery) {
-            level.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.3D, getZ(), 3, 0.15D, 0.15D, 0.15D, 0.02D);
+        if (fiery) { // explosões visuais ao longo de todo o caminho do chute do Leão
+            for (int i = 0; i < 3; i++) {
+                double k = i / 3.0D;
+                level.sendParticles(ParticleTypes.EXPLOSION, Mth.lerp(k, getX(), xo), Mth.lerp(k, getY(), yo) + 0.3D,
+                        Mth.lerp(k, getZ(), zo), 1, 0.1D, 0.1D, 0.1D, 0.0D);
+            }
         }
     }
 

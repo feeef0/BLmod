@@ -27,6 +27,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 
@@ -46,6 +48,7 @@ public final class FootballManager {
     private static final Map<UUID, Long> BELO_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> MONK_UNTIL = new HashMap<>();
     private static final int BELO_TICKS = 100;
+    private static final Set<UUID> BELO_PASSED = new HashSet<>(); // já cabeceou neste pulo
     private static final Map<UUID, Long> EMPEROR_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> SHARK_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> LEOPARD_STEAL_CD = new HashMap<>();
@@ -177,6 +180,7 @@ public final class FootballManager {
         EMPEROR_UNTIL.remove(id);
         SHARK_UNTIL.remove(id);
         BELO_UNTIL.remove(id);
+        BELO_PASSED.remove(id);
         MONK_UNTIL.remove(id);
     }
 
@@ -219,7 +223,7 @@ public final class FootballManager {
 
     // ---------------------------------------------------- carrinho / investida
 
-    /** ctrl = segurando Ctrl: carrinho. Sem Ctrl: investida para roubar a bola. */
+    /** Carrinho (F). O parâmetro ctrl vem do pacote e não muda mais nada. */
     public static void tackle(ServerPlayer p, boolean ctrl) {
         if (!hasBoots(p) || p.isSpectator() || !ready(TACKLE_CD, p, FutebolConfig.TACKLE_COOLDOWN.get())) {
             return;
@@ -227,9 +231,8 @@ public final class FootballManager {
         long now = p.level().getGameTime();
         Vec3 look = p.getLookAngle();
         Vec3 fwd = new Vec3(look.x, 0.0D, look.z).normalize();
-        double speed = ctrl ? FutebolConfig.SLIDE_SPEED.get() : FutebolConfig.LUNGE_SPEED.get();
-        int duration = ctrl ? FutebolConfig.SLIDE_TICKS.get() : 6;
-        Motion motion = new Motion(now + duration, ctrl, false);
+        double speed = FutebolConfig.SLIDE_SPEED.get();
+        Motion motion = new Motion(now + FutebolConfig.SLIDE_TICKS.get(), true, false);
         motion.last = p.position();
         MOTION.put(p.getUUID(), motion);
         p.setDeltaMovement(fwd.x * speed, p.getDeltaMovement().y, fwd.z * speed);
@@ -800,13 +803,14 @@ public final class FootballManager {
     /** Ninja: fumaça verde, invisibilidade e Velocidade I. */
     private static boolean castNinja(ServerPlayer p) {
         SkillFx.smoke(p);
-        p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 20, 0, false, false, true));
-        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 20, 0, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 14 * 20, 0, false, false, true));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 14 * 20, 0, false, false, true));
         return true;
     }
 
     /** Belo: pulo alto sem dano de queda, roubando as bolas que chegam perto até pousar. */
     private static boolean castBelo(ServerPlayer p) {
+        BELO_PASSED.remove(p.getUUID());
         BELO_UNTIL.put(p.getUUID(), p.level().getGameTime() + BELO_TICKS);
         Vec3 v = p.getDeltaMovement();
         p.setDeltaMovement(v.x, 0.95D, v.z);
@@ -832,6 +836,9 @@ public final class FootballManager {
             return;
         }
         SkillFx.beloTrail(p);
+        if (BELO_PASSED.contains(p.getUUID())) {
+            return; // um passe por pulo
+        }
         Vec3 center = p.position().add(0.0D, 0.9D, 0.0D);
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(3.0D))) {
             if (ball.isDead() || ball.isFiery() || ball.getHolder() != null || ball.isProtectedFrom(p)
@@ -840,8 +847,32 @@ public final class FootballManager {
             }
             ball.stolenBy(p);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 1.0F, 0.6F);
+            beloHeader(p, ball);
             break;
         }
+    }
+
+    /** Cabeceia a bola recém-roubada para o aliado mais próximo. Sem aliado, o Belo fica com ela. */
+    private static void beloHeader(ServerPlayer p, BallEntity ball) {
+        ServerPlayer ally = nearestAlly(p, 60.0D);
+        if (ally == null) {
+            return;
+        }
+        double yaw = Math.toRadians(p.getYRot());
+        ball.setPos(p.getX() - Math.sin(yaw) * 0.5D, p.getEyeY(), p.getZ() + Math.cos(yaw) * 0.5D);
+        Vec3 to = ally.position().subtract(ball.position());
+        double dist = Math.sqrt(to.x * to.x + to.z * to.z);
+        if (dist < 0.01D) {
+            return;
+        }
+        double speed = Mth.clamp(0.5D + dist * 0.045D, 0.8D, 2.0D);
+        Vec3 vel = new Vec3(to.x / dist * speed, 0.1D + dist * 0.012D, to.z / dist * speed)
+                .scale(0.8D / FutebolConfig.BALL_SPEED_SCALE.get());
+        ball.launch(vel, p, false);
+        BELO_PASSED.add(p.getUUID());
+        animate(p, ClientAnimData.KICK);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0F, 1.1F);
+        p.serverLevel().sendParticles(ParticleTypes.CRIT, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 10, 0.2D, 0.2D, 0.2D, 0.2D);
     }
 
     private static boolean isMineOrTeammate(ServerPlayer p, BallEntity ball) {
@@ -859,7 +890,7 @@ public final class FootballManager {
     /** Monge: dash curtinho na direção do olhar. */
     private static boolean castMonk(ServerPlayer p) {
         double yaw = Math.toRadians(p.getYRot());
-        p.setDeltaMovement(-Math.sin(yaw) * 0.95D, 0.15D, Math.cos(yaw) * 0.95D);
+        p.setDeltaMovement(-Math.sin(yaw) * 0.55D, 0.12D, Math.cos(yaw) * 0.55D);
         p.hurtMarked = true;
         MONK_UNTIL.put(p.getUUID(), p.level().getGameTime() + 8L);
         SkillFx.monk(p);
@@ -888,7 +919,7 @@ public final class FootballManager {
             data(p).remove("LeopardUntil");
             int slow = FutebolConfig.LEOPARD_SLOW_SECONDS.get() * 20;
             if (slow > 0) {
-                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 0, false, true));
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, slow, 3, false, true)); // Lentidão IV
             }
             sync(p);
             return;

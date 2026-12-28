@@ -41,3 +41,9 @@ Som novo: assets/futebol/sounds/peido.ogg
 --- v21 - carga das skills ---
 /futebol skill <nome> <chutes>  (operador, 1 a 100)
 /futebol chutes                 (lista os valores)
+
+--- v22 - balanceamento ---
+Investida removida: F é sempre carrinho (recarga 3s). Goleiro com luvas continua com o salto longo.
+Cobra 4 blocos / cegueira 3s. Leão: explosões visuais no trajeto. Destruidor 30s.
+Leopardo 20s + Lentidão IV 5s. Estilo de Rua 30s. Tubarão: buff 3s. Ninja 14s.
+Belo: cabeceia a bola roubada para o aliado mais próximo. Monge: dash menor.

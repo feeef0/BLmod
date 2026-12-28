@@ -19,7 +19,6 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue TACKLE_COOLDOWN;
     public static final ForgeConfigSpec.IntValue SLIDE_TICKS;
     public static final ForgeConfigSpec.DoubleValue SLIDE_SPEED;
-    public static final ForgeConfigSpec.DoubleValue LUNGE_SPEED;
 
     public static final ForgeConfigSpec.DoubleValue BALL_SPEED_SCALE;
     public static final ForgeConfigSpec.DoubleValue BALL_GROUND_FRICTION;
@@ -79,10 +78,9 @@ public final class FutebolConfig {
         LOB_MIN_SPEED = b.comment("Força do chute por cima sem carregar").defineInRange("lobMinSpeed", 0.9D, 0.1D, 6.0D);
         LOB_MAX_SPEED = b.comment("Força do chute por cima totalmente carregado").defineInRange("lobMaxSpeed", 1.4D, 0.1D, 6.0D);
         LOB_ANGLE = b.comment("Ângulo do chute por cima (graus)").defineInRange("lobAngle", 50.0D, 20.0D, 75.0D);
-        TACKLE_COOLDOWN = b.comment("Recarga do carrinho/investida (ticks)").defineInRange("tackleRecharge", 100, 0, 1200);
+        TACKLE_COOLDOWN = b.comment("Recarga do carrinho (ticks)").defineInRange("slideCooldown", 60, 0, 1200);
         SLIDE_TICKS = b.comment("Duração do carrinho (ticks)").defineInRange("slideTicks", 12, 4, 60);
         SLIDE_SPEED = b.comment("Impulso do carrinho").defineInRange("slideSpeed", 1.35D, 0.1D, 4.0D);
-        LUNGE_SPEED = b.comment("Impulso da investida").defineInRange("lungeSpeed", 0.8D, 0.1D, 4.0D);
         b.pop();
 
         b.comment("Domínio de bola, goleiro").push("jogo");
@@ -109,14 +107,14 @@ public final class FutebolConfig {
         KICKS_CHAMELEON = b.comment("Chutes para carregar a ULT do Camaleão").defineInRange("chargeChameleon", 15, 1, 100);
         KICKS_DESTROYER = b.comment("Chutes para carregar a ULT do Destruidor (demora mais)").defineInRange("chargeDestroyer", 15, 1, 100);
         KICKS_LION = b.comment("Chutes para carregar a ULT do Leão").defineInRange("chargeLion", 6, 1, 100);
-        COBRA_RADIUS = b.comment("Raio (blocos) em que a Cobra rouba a bola").defineInRange("cobraRadius", 3.0D, 1.0D, 15.0D);
-        COBRA_BLIND_SECONDS = b.comment("Segundos de cegueira do adversário").defineInRange("cobraBlindSeconds", 6, 1, 60);
+        COBRA_RADIUS = b.comment("Raio (blocos) em que a Cobra rouba a bola").defineInRange("cobraReach", 4.0D, 1.0D, 15.0D);
+        COBRA_BLIND_SECONDS = b.comment("Segundos de cegueira do adversário").defineInRange("cobraBlindTime", 3, 1, 60);
         KICKS_LEOPARD = b.comment("Chutes para carregar a ULT do Leopardo").defineInRange("chargeLeopard", 6, 1, 100);
         KICKS_STREET = b.comment("Chutes para carregar a ULT do Estilo de Rua").defineInRange("ultKicksStreet", 8, 1, 100);
-        LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardDuration", 50, 1, 600);
-        LEOPARD_SLOW_SECONDS = b.comment("Lentidão depois do Leopardo (segundos)").defineInRange("leopardSlowSeconds", 30, 0, 600);
-        STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetDuration", 40, 1, 600);
-        DESTROYER_SECONDS = b.comment("Duração do Destruidor (segundos)").defineInRange("destroyerDuration", 60, 1, 120);
+        LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardTime", 20, 1, 600);
+        LEOPARD_SLOW_SECONDS = b.comment("Lentidão depois do Leopardo (segundos)").defineInRange("leopardTiredTime", 5, 0, 600);
+        STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetTime", 30, 1, 600);
+        DESTROYER_SECONDS = b.comment("Duração do Destruidor (segundos)").defineInRange("destroyerTime", 30, 1, 120);
         DESTROYER_SPEED_LEVEL = b.comment("Nível de Velocidade do Destruidor (1 = Velocidade I)").defineInRange("destroyerSpeed", 1, 1, 5);
         LION_SPEED = b.comment("Velocidade do chute do Leão").defineInRange("lionSpeed", 4.0D, 1.0D, 8.0D);
         LION_DAMAGE = b.comment("Dano do chute do Leão (2 = 1 coração)").defineInRange("lionDamage", 10.0D, 0.0D, 100.0D);
@@ -127,7 +125,7 @@ public final class FutebolConfig {
         KICKS_CROW = b.comment("Chutes para carregar a ULT do Corvo").defineInRange("chargeCrow", 5, 1, 100);
         KICKS_DRAGON = b.comment("Chutes para carregar a ULT do Dragão").defineInRange("chargeDragon", 7, 1, 100);
         EMPEROR_SPEED = b.comment("Velocidade do chute do Imperador").defineInRange("emperorSpeed", 6.0D, 1.0D, 8.0D);
-        SHARK_BUFF_SECONDS = b.comment("Segundos de Velocidade II para o aliado que recebe o passe do Tubarão").defineInRange("sharkBuffSeconds", 5, 1, 60);
+        SHARK_BUFF_SECONDS = b.comment("Segundos de Velocidade II para o aliado que recebe o passe do Tubarão").defineInRange("sharkBuffTime", 3, 1, 60);
         CROW_RANGE = b.comment("Alcance do teleporte do Corvo (blocos)").defineInRange("crowReach", 6.0D, 1.0D, 15.0D);
         DRAGON_RANGE = b.comment("Alcance do teleporte do Dragão (blocos)").defineInRange("dragonRange", 5.0D, 1.0D, 15.0D);
         DRAGON_SPEED = b.comment("Velocidade do chute do Dragão").defineInRange("dragonSpeed", 4.0D, 1.0D, 8.0D);
