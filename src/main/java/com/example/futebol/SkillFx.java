@@ -251,6 +251,24 @@ public final class SkillFx {
         level.playSound(null, p, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.2F);
     }
 
+    /** Usou a Máscara de Pedra: os espinhos dela saem em volta da cabeça, com sangue e pedaços de pedra. */
+    public static void maskEnter(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        double y = p.getEyeY();
+        for (int i = 0; i < 8; i++) {
+            double turn = i * Math.PI / 4.0D;
+            for (int k = 0; k < 6; k++) {
+                double r = 0.4D + k * 0.16D;
+                level.sendParticles(k > 3 ? RED : PURPLE_DARK, p.getX() + Math.cos(turn) * r, y + Math.sin(k * 0.6D) * 0.3D, p.getZ() + Math.sin(turn) * r,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        }
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), p.getX(), y, p.getZ(), 40, 0.25D, 0.25D, 0.25D, 0.1D);
+        level.sendParticles(RED, p.getX(), y - 0.4D, p.getZ(), 40, 0.35D, 0.5D, 0.35D, 0.0D);
+        level.playSound(null, p, SoundEvents.WITHER_SPAWN, SoundSource.PLAYERS, 0.6F, 1.5F);
+        level.playSound(null, p, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.5F);
+    }
+
     /** Pedaços do chão e poeira saindo da base da torre. */
     public static void rookDust(ServerLevel level, RookEntity rook) {
         Vec3 p = rook.position().add(rook.direction().scale(0.9D));

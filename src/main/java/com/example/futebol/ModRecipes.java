@@ -16,5 +16,8 @@ public final class ModRecipes {
     public static final RegistryObject<RecipeSerializer<HaloRecipe>> HALO = SERIALIZERS.register("aureola_divina",
             () -> new SimpleCraftingRecipeSerializer<>(HaloRecipe::new));
 
+    public static final RegistryObject<RecipeSerializer<MaskRecipe>> MASK = SERIALIZERS.register("mascara_de_pedra",
+            () -> new SimpleCraftingRecipeSerializer<>(MaskRecipe::new));
+
     private ModRecipes() {}
 }

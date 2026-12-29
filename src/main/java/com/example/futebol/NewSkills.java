@@ -35,6 +35,7 @@ public final class NewSkills {
     private static final double JOKER_SPEED = 1.1D;
     private static final float JOKER_DAMAGE = 4.0F;      // 2 corações
     private static final double JOKER_KNOCKBACK = 1.1D;
+    private static final double JOKER_GOAL_RANGE = 20.0D;
     private static final int MAGE_PASS_TICKS = 10 * 20;
     private static final int MAGE_SHOT_TICKS = 5 * 20;
     private static final double MAGE_RANGE = 60.0D;
@@ -165,6 +166,12 @@ public final class NewSkills {
         p.serverLevel().sendParticles(SkillFx.RED, p.getX(), p.getY() + 1.0D, p.getZ(), 40, 0.5D, 0.7D, 0.5D, 0.0D);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WITCH_CELEBRATE, SoundSource.PLAYERS, 1.0F, 1.2F);
         return true;
+    }
+
+    /** A até 20 blocos de um Gol Azul ou Vermelho (o bloco do goleiro) ou de uma Rede dessas cores: o chute dele sai mais forte. */
+    static boolean nearGoal(ServerPlayer p) {
+        return DribblerSkill.nearestBlock(p.serverLevel(), p.position(), JOKER_GOAL_RANGE, state -> state.getBlock() instanceof AreaBlock
+                || (state.getBlock() instanceof GoalBlock net && net.color() != null)) != null;
     }
 
     /** R durante o modo: investida curta para onde ele olha. Depois da segunda o modo acaba e a barra volta a carregar. */

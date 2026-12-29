@@ -6,7 +6,9 @@ import com.example.futebol.FootballBootsItem;
 import com.example.futebol.ClientAnimData;
 import com.example.futebol.FutebolConfig;
 import com.example.futebol.Keeper;
+import com.example.futebol.HaloItem;
 import com.example.futebol.KingItem;
+import com.example.futebol.MaskItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
 import com.example.futebol.network.DivePacket;
@@ -23,6 +25,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
@@ -63,7 +66,7 @@ public final class FootballClient {
         tick++;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.screen != null) {
+        if (player == null || mc.screen != null || TimeStopClient.frozen()) { // parado no tempo: nenhuma tecla vale
             reset();
             return;
         }
@@ -91,8 +94,7 @@ public final class FootballClient {
 
         boolean attack = boots && physicallyDown(ModKeys.KICK);
         boolean use = boots && physicallyDown(ModKeys.PASS);
-        boolean king = player.getMainHandItem().getItem() instanceof KingItem
-                || player.getOffhandItem().getItem() instanceof KingItem;
+        boolean king = isSecretItem(player.getMainHandItem()) || isSecretItem(player.getOffhandItem());
         king |= MatchScreen.aimsAtBlock(mc, player); // Bloco de Times e de Partida: o clique vai para o bloco
         boolean tackle = physicallyDown(ModKeys.TACKLE);
         boolean dash = boots && physicallyDown(ModKeys.DASH);
@@ -112,7 +114,7 @@ public final class FootballClient {
         if (boots) {
             mute(mc.options.keyAttack);
             mute(mc.options.keyDrop); // Q é o drible: não joga o item no chão
-            if (!king) { // com "O Rei" na mão, o botão de usar usa o item em vez de passar a bola
+            if (!king) { // com um item secreto na mão, o botão de usar usa o item em vez de passar a bola
                 mute(mc.options.keyUse);
             }
         }
@@ -220,6 +222,11 @@ public final class FootballClient {
             vanilla.setDown(false);
             while (vanilla.consumeClick()) { }
         }
+    }
+
+    /** O Rei, Auréola Divina e Máscara de Pedra: precisam do botão de usar mesmo com as chuteiras. */
+    private static boolean isSecretItem(ItemStack stack) {
+        return stack.getItem() instanceof KingItem || stack.getItem() instanceof HaloItem || stack.getItem() instanceof MaskItem;
     }
 
     private static boolean ballAtHead(LocalPlayer player) {

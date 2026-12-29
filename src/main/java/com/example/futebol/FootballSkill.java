@@ -6,7 +6,8 @@ public enum FootballSkill {
     COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge"), GOTHAM("gotham"),
     JOKER("coringa"), GUARDIAN("guardiao"), MAGE("mago"), GENERAL("general"),
     ZOMBIE("zumbi"), GENIUS("genio"), GHOUL("ghoul"),
-    DEMON("demonio"), DRIBBLER("monstro");
+    DEMON("demonio"), DRIBBLER("monstro"),
+    EGOIST("egoista"), VAMPIRE("vampiro");
 
     private final String id;
 
@@ -22,9 +23,9 @@ public enum FootballSkill {
         return "skill.futebol." + id;
     }
 
-    /** Só aparece no menu de quem desbloqueou com o item "O Rei". */
+    /** Só aparece no menu de quem desbloqueou com o item secreto dela. */
     public boolean isSecret() {
-        return this == GOTHAM || this == GENERAL;
+        return this == GOTHAM || this == GENERAL || this == VAMPIRE;
     }
 
     /** Segundos para a barra da ULT ir de 0 a 100%. */
@@ -57,6 +58,8 @@ public enum FootballSkill {
             case GHOUL: return FutebolConfig.RECHARGE_GHOUL;
             case DEMON: return FutebolConfig.RECHARGE_DEMON;
             case DRIBBLER: return FutebolConfig.RECHARGE_DRIBBLER;
+            case EGOIST: return FutebolConfig.RECHARGE_EGOIST;
+            case VAMPIRE: return FutebolConfig.RECHARGE_VAMPIRE;
             default: return FutebolConfig.RECHARGE_STREET;
         }
     }

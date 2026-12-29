@@ -58,6 +58,10 @@ public final class ModItems {
     public static final RegistryObject<Item> HALO = ITEMS.register("aureola_divina",
             () -> new HaloItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
+    /** Item secreto do Deus Vampiro: fora da aba criativa e do livro de receitas (veja MaskRecipe). */
+    public static final RegistryObject<Item> MASK = ITEMS.register("mascara_de_pedra",
+            () -> new MaskItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> JERSEY_TAXERS = jersey("taxers", 0);
     public static final RegistryObject<Item> JERSEY_BASTARD = jersey("bastard", 1);
     public static final RegistryObject<Item> JERSEY_UBERS = jersey("ubers", 2);

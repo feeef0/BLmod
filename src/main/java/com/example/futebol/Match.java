@@ -313,8 +313,8 @@ public final class Match {
 
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) {
-            return;
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || VampireSkill.stopped(level)) {
+            return; // tempo parado: o relógio da partida também espera
         }
         MatchData data = MatchData.get(level);
         for (MatchData.Entry m : data.entries.values()) {

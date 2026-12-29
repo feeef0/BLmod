@@ -1,6 +1,7 @@
 package com.example.futebol;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -25,6 +26,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -130,6 +132,9 @@ public class BallEntity extends Entity {
     public void tick() {
         super.tick();
         if (this.level().isClientSide) {
+            return;
+        }
+        if (VampireSkill.frozen(this)) {
             return;
         }
         ServerLevel level = (ServerLevel) this.level();
@@ -311,7 +316,7 @@ public class BallEntity extends Entity {
             double dx = getX() - p.getX();
             double dz = getZ() - p.getZ();
             if (dx * dx + dz * dz > range * range || Math.abs(getY() - p.getY()) > range + 2.0D
-                    || !Keeper.is(p) || !p.isAlive() || p.isSpectator() || Keeper.heldBall(p) != null) {
+                    || !Keeper.is(p) || !p.isAlive() || p.isSpectator() || Keeper.heldBall(p) != null || VampireSkill.frozen(p)) {
                 continue;
             }
             UUID id = p.getUUID();
@@ -321,7 +326,7 @@ public class BallEntity extends Entity {
             }
         }
         for (KeeperNpc npc : KeeperNpc.LOADED) {
-            if (npc.level() == level && distanceToSqr(npc) <= (range + 2.0D) * (range + 2.0D) && npc.canCatch(this)
+            if (npc.level() == level && distanceToSqr(npc) <= (range + 2.0D) * (range + 2.0D) && !VampireSkill.frozen(npc) && npc.canCatch(this)
                     && (noCatchTicks == 0 || (noCatchFor != null && !noCatchFor.equals(npc.getUUID())))
                     && !npc.getUUID().equals(droppedBy) && !isStreetLocked(npc)) {
                 keepers.add(npc);
@@ -362,7 +367,7 @@ public class BallEntity extends Entity {
         }
         if (noControlTicks > 0) {
             ServerPlayer ally = passTarget == null ? null : level.getServer().getPlayerList().getPlayer(passTarget);
-            if (ally != null && ally.level() == level && ally.isAlive() && !ally.isSpectator() && FootballManager.hasBoots(ally)) {
+            if (ally != null && ally.level() == level && ally.isAlive() && !ally.isSpectator() && FootballManager.hasBoots(ally) && !VampireSkill.frozen(ally)) {
                 tryControl(ally, getDeltaMovement().length());
             }
             return;
@@ -372,7 +377,7 @@ public class BallEntity extends Entity {
             double dx = getX() - p.getX();
             double dz = getZ() - p.getZ();
             if (dx * dx + dz * dz > 0.81D || Math.abs(getY() - p.getY()) > 2.5D || p.isSpectator() || !p.isAlive()
-                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p)) {
+                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p) || VampireSkill.frozen(p)) {
                 continue;
             }
             if ((!fiery && !p.getUUID().equals(demonTarget) && bounceOnHead(p)) || tryControl(p, speed)) { // o passe do Demônio não quica na cabeça de quem recebe
@@ -390,7 +395,7 @@ public class BallEntity extends Entity {
         for (ServerPlayer p : level.players()) {
             UUID id = p.getUUID();
             if ((noControlTicks > 0 && (lastToucher == null || lastToucher.equals(id))) || id.equals(droppedBy) // acabou de sair do pé dele
-                    || !ModeSkills.geniusReaches(p, this) || isProtectedFrom(p)) {
+                    || !ModeSkills.geniusReaches(p, this) || isProtectedFrom(p) || VampireSkill.frozen(p)) {
                 continue;
             }
             Vec3 from = position();
@@ -493,6 +498,9 @@ public class BallEntity extends Entity {
             if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger() || !body.intersects(p.getBoundingBox())
                     || !FootballManager.hasBoots(p) || Teams.sameTeam(owner, p) || isProtectedFrom(p)) {
                 continue;
+            }
+            if (VampireSkill.frozen(p)) {
+                continue; // parado no tempo não tromba em ninguém
             }
             if (DribblerSkill.dodgesBump(owner, p)) {
                 continue;
@@ -766,6 +774,7 @@ public class BallEntity extends Entity {
         level.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 0.3D, getZ(), 40, 0.5D, 0.5D, 0.5D, 0.15D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 2.0F, 1.0F);
         Match.goal(level, blockPosition(), net.color());
+        VampireSkill.goal(level);
         killBall(60);
         afterGoal = true;
     }
@@ -900,6 +909,7 @@ public class BallEntity extends Entity {
 
     /** Alguém dominou, agarrou ou chutou (ou ela saiu do jogo): reaparece, e o passe do Demônio só vale se foi o aliado certo. */
     private void touchedBy(@Nullable LivingEntity p) {
+        VampireSkill.release(this);
         reveal();
         UUID target = demonTarget;
         demonTarget = null;
@@ -1074,6 +1084,43 @@ public class BallEntity extends Entity {
             at = next;
         }
         return path;
+    }
+
+    /** Onde ela vai cair, contando a curva e as batidas em parede e teto. Null se não cair em nada nos próximos 10 segundos. */
+    @Nullable
+    Vec3 landing() {
+        Vec3 at = position();
+        Vec3 v = getDeltaMovement();
+        double normalAir = FutebolConfig.BALL_AIR_DRAG.get();
+        Vec3 bend = curve;
+        int bendTicks = curveTicks;
+        int strong = emperorTicks;
+        for (int i = 0; i < 200; i++) {
+            if (bendTicks-- > 0) {
+                v = v.add(bend);
+            }
+            boolean emperor = strong-- > 0;
+            double air = emperor ? 0.995D : normalAir;
+            v = v.add(0.0D, -(emperor ? 0.012D : GRAVITY), 0.0D).multiply(air, 0.99D, air);
+            BlockHitResult hit = level().clip(new ClipContext(at, at.add(v), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (hit.getType() == HitResult.Type.MISS) {
+                at = at.add(v);
+                continue;
+            }
+            Direction face = hit.getDirection();
+            if (face == Direction.UP) {
+                return hit.getLocation();
+            }
+            at = hit.getLocation().add(face.getStepX() * 0.01D, face.getStepY() * 0.01D, face.getStepZ() * 0.01D);
+            v = switch (face.getAxis()) { // as mesmas perdas de physics
+                case X -> new Vec3(-v.x * WALL_BOUNCE, v.y, v.z);
+                case Z -> new Vec3(v.x, v.y, -v.z * WALL_BOUNCE);
+                case Y -> new Vec3(v.x, -v.y * 0.3D, v.z);
+            };
+            bendTicks = face.getAxis().isHorizontal() ? 0 : bendTicks;
+            strong = face.getAxis().isHorizontal() ? 0 : strong;
+        }
+        return null;
     }
 
     // --------------------------------------------------------------- tubarão

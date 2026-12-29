@@ -10,5 +10,11 @@
     "sounds": [
       "futebol:the_rook"
     ]
+  },
+  "za_warudo": {
+    "subtitle": "subtitles.futebol.za_warudo",
+    "sounds": [
+      "futebol:za_warudo"
+    ]
   }
 }

@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
@@ -27,6 +28,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * ULT da v30: Monstro dos Dribles. 30 segundos de fluxo: dribla sozinho com aura laranja, passa forte (DribblerPass),
@@ -297,7 +299,7 @@ public final class DribblerSkill {
     static void monsterKick(ServerLevel level, BallEntity ball, UUID passerId, Vec3 at) {
         ServerPlayer passer = level.getServer().getPlayerList().getPlayer(passerId);
         boolean here = passer != null && passer.isAlive() && !passer.isSpectator() && passer.level() == level;
-        BlockPos net = nearestNet(level, at);
+        BlockPos net = nearestBlock(level, at, NET_RANGE, state -> state.getBlock() instanceof GoalBlock);
         if (net == null && !here) {
             ball.endDribblerPass(Vec3.ZERO);
             return;
@@ -326,15 +328,15 @@ public final class DribblerSkill {
         }
     }
 
-    /** Bloco de rede mais próximo, só nos chunks já carregados e nas seções que têm alguma rede. */
+    /** Bloco mais próximo que serve, só nos chunks já carregados e nas seções que têm algum. */
     @Nullable
-    private static BlockPos nearestNet(ServerLevel level, Vec3 at) {
+    static BlockPos nearestBlock(ServerLevel level, Vec3 at, double range, Predicate<BlockState> wanted) {
         BlockPos best = null;
-        double bestDist = NET_RANGE * NET_RANGE;
-        int x0 = SectionPos.blockToSectionCoord(at.x - NET_RANGE);
-        int x1 = SectionPos.blockToSectionCoord(at.x + NET_RANGE);
-        int z0 = SectionPos.blockToSectionCoord(at.z - NET_RANGE);
-        int z1 = SectionPos.blockToSectionCoord(at.z + NET_RANGE);
+        double bestDist = range * range;
+        int x0 = SectionPos.blockToSectionCoord(at.x - range);
+        int x1 = SectionPos.blockToSectionCoord(at.x + range);
+        int z0 = SectionPos.blockToSectionCoord(at.z - range);
+        int z1 = SectionPos.blockToSectionCoord(at.z + range);
         for (int cx = x0; cx <= x1; cx++) {
             for (int cz = z0; cz <= z1; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
@@ -343,7 +345,7 @@ public final class DribblerSkill {
                 }
                 LevelChunkSection[] sections = chunk.getSections();
                 for (int i = 0; i < sections.length; i++) {
-                    if (sections[i].hasOnlyAir() || !sections[i].maybeHas(state -> state.getBlock() instanceof GoalBlock)) {
+                    if (sections[i].hasOnlyAir() || !sections[i].maybeHas(wanted)) {
                         continue;
                     }
                     int baseY = SectionPos.sectionToBlockCoord(level.getSectionYFromSectionIndex(i));
@@ -351,7 +353,7 @@ public final class DribblerSkill {
                         int x = k & 15;
                         int y = k >> 8;
                         int z = k >> 4 & 15;
-                        if (!(sections[i].getBlockState(x, y, z).getBlock() instanceof GoalBlock)) {
+                        if (!wanted.test(sections[i].getBlockState(x, y, z))) {
                             continue;
                         }
                         BlockPos pos = new BlockPos((cx << 4) + x, baseY + y, (cz << 4) + z);

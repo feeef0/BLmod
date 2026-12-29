@@ -1,6 +1,7 @@
 package com.example.futebol;
 
 import com.example.futebol.network.AnimationPacket;
+import com.example.futebol.network.CobraPacket;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.PlayerFxPacket;
 import com.example.futebol.network.SyncFootballPacket;
@@ -117,6 +118,8 @@ public final class FootballManager {
             case GHOUL -> ModeSkills.ghoulActive(id, now);
             case DEMON -> DemonSkill.active(id, now);
             case DRIBBLER -> DribblerSkill.active(id, now);
+            case EGOIST -> EgoistSkill.active(id, now);
+            case VAMPIRE -> VampireSkill.active(id);
             case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
         };
     }
@@ -165,6 +168,19 @@ public final class FootballManager {
     /** Porcentagem que aparece na barra: só chega a 100 quando a ULT pode mesmo ser usada. */
     private static int percent(float ult) {
         return ult >= 99.9F ? 100 : (int) ult;
+    }
+
+    /** Para o Egoista ver: -1 = sem skill, -2 = ULT em uso, 0 = pronta, ou quantos segundos faltam para ela carregar. */
+    static int ultLeft(ServerPlayer p) {
+        FootballSkill skill = skill(p);
+        if (skill == null) {
+            return -1;
+        }
+        if (data(p).contains("UltRunning")) {
+            return -2;
+        }
+        float ult = ult(p);
+        return ult >= 99.9F ? 0 : Math.max(1, Mth.ceil((100.0F - ult) / 100.0F * skill.rechargeSeconds()));
     }
 
     /** Usou a ULT: a barra fica cheia até o efeito acabar. */
@@ -255,6 +271,8 @@ public final class FootballManager {
         ModeSkills.forget(from.getUUID());
         DemonSkill.forget(from.getUUID());
         DribblerSkill.forget(from.getUUID());
+        EgoistSkill.forget(from.getUUID());
+        VampireSkill.forget(from.getUUID());
     }
 
     /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
@@ -293,6 +311,8 @@ public final class FootballManager {
         ModeSkills.cancel(p);
         DemonSkill.cancel(p);
         DribblerSkill.cancel(p);
+        EgoistSkill.cancel(p);
+        VampireSkill.cancel(p);
         RookEntity rook = ROOKS.remove(id);
         if (rook != null && !rook.isRemoved()) {
             rook.crash();
@@ -332,6 +352,8 @@ public final class FootballManager {
         ModeSkills.forget(id);
         DemonSkill.forget(id);
         DribblerSkill.forget(id);
+        EgoistSkill.forget(id);
+        VampireSkill.forget(id);
     }
 
     static void msg(ServerPlayer p, String key, Object... args) {
@@ -362,6 +384,9 @@ public final class FootballManager {
     public static void dash(ServerPlayer p, int forward, int strafe) {
         forward = Mth.clamp(forward, -1, 1);
         strafe = Mth.clamp(strafe, -1, 1);
+        if (VampireSkill.frozen(p)) {
+            return;
+        }
         if (forward == 0 && strafe != 0 && Keeper.inStance(p)) { // goleiro na postura defensiva: reposicionamento
             Keeper.sidestep(p, strafe);
             return;
@@ -384,7 +409,7 @@ public final class FootballManager {
 
     /** Carrinho (F). O parâmetro ctrl vem do pacote e não muda mais nada. */
     public static void tackle(ServerPlayer p, boolean ctrl) {
-        if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(TACKLE_CD, p, FutebolConfig.TACKLE_COOLDOWN.get())) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || VampireSkill.frozen(p) || !ready(TACKLE_CD, p, FutebolConfig.TACKLE_COOLDOWN.get())) {
             return;
         }
         long now = p.level().getGameTime();
@@ -444,7 +469,7 @@ public final class FootballManager {
 
     /** Drible (Q): por um instante, nem carrinho nem trombada tiram a bola dele. */
     public static void dribble(ServerPlayer p) {
-        if (!hasBoots(p) || !p.isAlive() || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID())
+        if (!hasBoots(p) || !p.isAlive() || p.isSpectator() || onRook(p) || VampireSkill.frozen(p) || MOTION.containsKey(p.getUUID())
                 || !ready(DRIBBLE_CD, p, FutebolConfig.DRIBBLE_COOLDOWN.get())) {
             return;
         }
@@ -576,7 +601,7 @@ public final class FootballManager {
     }
 
     public static void kick(ServerPlayer p, int chargeTicks, boolean lob, float spin) {
-        if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(KICK_CD, p, 6)) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || VampireSkill.frozen(p) || !ready(KICK_CD, p, 6)) {
             return;
         }
         long now = p.level().getGameTime();
@@ -622,6 +647,12 @@ public final class FootballManager {
         }
         if (!lion && !emperor && !mage && isLeopardActive(p, now)) { // chute potente do Leopardo
             speed *= FutebolConfig.LEOPARD_KICK_BOOST.get();
+        }
+        if (!lion && !emperor && !mage && EgoistSkill.active(p.getUUID(), now)) {
+            speed *= FutebolConfig.EGOIST_KICK_BOOST.get();
+        }
+        if (!lion && !emperor && !mage && NewSkills.jokerActive(p.getUUID(), now) && NewSkills.nearGoal(p)) { // Coringa perto do gol
+            speed *= FutebolConfig.JOKER_GOAL_BOOST.get();
         }
         ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(dir.scale(speed), p, lion);
@@ -709,7 +740,7 @@ public final class FootballManager {
 
     /** Só larga a bola que o jogador está conduzindo ou segurando, sem chutar. */
     public static void drop(ServerPlayer p) {
-        if (p.isSpectator()) {
+        if (p.isSpectator() || VampireSkill.frozen(p)) {
             return;
         }
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(4.0D))) {
@@ -722,7 +753,7 @@ public final class FootballManager {
 
     /** Cabeçada: no ar, com a bola solta na altura da cabeça, manda para onde está olhando. */
     public static void header(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator() || onRook(p) || p.onGround()) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || VampireSkill.frozen(p) || p.onGround()) {
             return;
         }
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(2.0D))) {
@@ -741,7 +772,7 @@ public final class FootballManager {
     }
 
     public static void pass(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(PASS_CD, p, 8)) {
+        if (!hasBoots(p) || p.isSpectator() || onRook(p) || VampireSkill.frozen(p) || !ready(PASS_CD, p, 8)) {
             return;
         }
         BallEntity ball = playableBall(p);
@@ -774,6 +805,11 @@ public final class FootballManager {
         if (DemonSkill.pass(p, ball)) {
             return;
         }
+        arcPass(p, ball, ally);
+    }
+
+    /** Passe em arco que cai no pé do aliado. */
+    private static void arcPass(ServerPlayer p, BallEntity ball, ServerPlayer ally) {
         Vec3 to = ally.position().subtract(ball.position());
         double dist = Math.sqrt(to.x * to.x + to.z * to.z);
         if (dist < 0.01D) {
@@ -822,7 +858,7 @@ public final class FootballManager {
     }
 
     public static void useUlt(ServerPlayer p) {
-        if (!canUlt(p) || p.isSpectator() || onRook(p)) {
+        if (!canUlt(p) || p.isSpectator() || onRook(p) || VampireSkill.frozen(p)) {
             return;
         }
         if (data(p).contains("UltRunning") && data(p).getInt("UltRunning") == FootballSkill.JOKER.ordinal()
@@ -871,52 +907,45 @@ public final class FootballManager {
             case GHOUL -> ModeSkills.castGhoul(p);
             case DEMON -> DemonSkill.cast(p);
             case DRIBBLER -> DribblerSkill.cast(p);
+            case EGOIST -> EgoistSkill.cast(p);
+            case VAMPIRE -> VampireSkill.cast(p);
         };
         if (ok) {
             ultUsed(p, skill);
         }
     }
 
-    /** Cobra: rouba a bola mais próxima e deixa o adversário cego. */
+    /** Cobra: teleporta até a bola solta e domina ela (como o Corvo), deixa o adversário mais próximo lento e passa para o aliado mais próximo. */
     private static boolean castCobra(ServerPlayer p) {
-        BallEntity ball = nearestBall(p, FutebolConfig.COBRA_RADIUS.get());
+        BallEntity ball = looseBall(p, FutebolConfig.COBRA_RANGE.get(), false);
         if (ball == null) {
-            msg(p, "message.futebol.no_ball");
+            msg(p, "message.futebol.no_loose_ball");
             return false;
         }
-        if (ball.isProtectedFrom(p)) {
-            msg(p, "message.futebol.protected");
-            return false;
-        }
-        ServerLevel level = p.serverLevel();
-        SkillFx.snake(level, p.position(), ball.position()); // antes de a bola vir para o jogador
-        ServerPlayer victim = null;
-        UUID last = ball.getLastToucher();
-        if (last != null) {
-            ServerPlayer lastPlayer = level.getServer().getPlayerList().getPlayer(last);
-            if (lastPlayer != null && lastPlayer != p && !Teams.sameTeam(p, lastPlayer)) {
-                victim = lastPlayer;
-            }
-        }
-        if (victim == null) { // senão, o adversário mais perto da bola
-            double best = 8.0D * 8.0D;
-            for (ServerPlayer other : level.players()) {
-                if (other == p || !other.isAlive() || other.isSpectator() || Teams.sameTeam(p, other)) {
-                    continue;
-                }
-                double d = other.distanceToSqr(ball);
-                if (d <= best) {
-                    best = d;
-                    victim = other;
-                }
-            }
-        }
-        if (victim != null) {
-            victim.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, FutebolConfig.COBRA_BLIND_SECONDS.get() * 20, 0));
-        }
+        teleportToBall(p, ball, 0.7D, 0.0D);
         ball.stolenBy(p);
-        level.sendParticles(ParticleTypes.SOUL, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 20, 0.3D, 0.3D, 0.3D, 0.05D);
-        level.playSound(null, p.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 1.0F, 0.5F);
+        ServerPlayer rival = null;
+        double best = 8.0D * 8.0D;
+        for (ServerPlayer other : p.serverLevel().players()) {
+            double d = other.distanceToSqr(p);
+            if (d <= best && other != p && other.isAlive() && !other.isSpectator() && !Teams.sameTeam(p, other)) {
+                best = d;
+                rival = other;
+            }
+        }
+        if (rival != null) {
+            rival.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FutebolConfig.COBRA_SLOW_SECONDS.get() * 20, 4, false, true)); // 4 = Lentidão V
+        }
+        ServerPlayer ally = nearestAlly(p, 60.0D);
+        Vec3 aim = ally == null ? direction(p, 1, 0) : ally.position().subtract(p.position());
+        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new CobraPacket(p.position(), aim));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CAT_HISS, SoundSource.PLAYERS, 1.5F, 0.6F);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6F, 0.7F);
+        if (ally == null) {
+            msg(p, "message.futebol.cobra_alone"); // sem ninguém para receber, fica com ela
+        } else {
+            arcPass(p, ball, ally);
+        }
         return true;
     }
 
@@ -946,8 +975,10 @@ public final class FootballManager {
                 case ZOMBIE -> ModeSkills.castZombie(p);
                 case GENIUS -> ModeSkills.castGenius(p);
                 case GHOUL -> ModeSkills.castGhoul(p);
-            case DEMON -> DemonSkill.cast(p);
-            case DRIBBLER -> DribblerSkill.cast(p);
+                case DEMON -> DemonSkill.cast(p);
+                case DRIBBLER -> DribblerSkill.cast(p);
+                case EGOIST -> EgoistSkill.cast(p);
+                case VAMPIRE -> VampireSkill.cast(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1240,6 +1271,9 @@ public final class FootballManager {
         if (skill == FootballSkill.GENERAL) {
             return data(p).getBoolean("General");
         }
+        if (skill == FootballSkill.VAMPIRE) {
+            return data(p).getBoolean("Vampiro");
+        }
         return data(p).getBoolean("Gotham") && !RITUAL.containsKey(p.getUUID());
     }
 
@@ -1252,6 +1286,20 @@ public final class FootballManager {
         data(p).putBoolean("General", true);
         SkillFx.haloEnter(p);
         p.displayClientMessage(Component.translatable("message.futebol.general_unlocked"), false);
+        sync(p);
+        p.server.getCommands().sendCommands(p);
+        return true;
+    }
+
+    /** Usou a Máscara de Pedra: libera o Deus Vampiro. Devolve false se o item não deve ser gasto. */
+    public static boolean useMask(ServerPlayer p) {
+        if (data(p).getBoolean("Vampiro")) {
+            msg(p, "message.futebol.mask_used");
+            return false;
+        }
+        data(p).putBoolean("Vampiro", true);
+        SkillFx.maskEnter(p);
+        p.displayClientMessage(Component.translatable("message.futebol.vampire_unlocked"), false);
         sync(p);
         p.server.getCommands().sendCommands(p);
         return true;
@@ -1356,6 +1404,9 @@ public final class FootballManager {
 
     /** Chamado todo tick de cada jogador no servidor. Só mexe em mapas pequenos: custo mínimo. */
     public static void tick(ServerPlayer p) {
+        if (VampireSkill.frozen(p)) {
+            return; // o tempo parou para ele: nada carrega nem acontece
+        }
         UUID id = p.getUUID();
         long now = p.level().getGameTime();
 
@@ -1367,6 +1418,7 @@ public final class FootballManager {
         ModeSkills.tick(p, now);
         DemonSkill.tick(p, now);
         DribblerSkill.tick(p, now);
+        EgoistSkill.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);
@@ -1434,11 +1486,11 @@ public final class FootballManager {
         }
     }
 
-    /** Aparência do jogador: 1 = azul do Camaleão, 2 = óculos, 4 = auréola do General, 8 = auréola girando. */
+    /** Aparência do jogador: 1 = azul do Camaleão, 2 = óculos, 4 = auréola do General, 8 = auréola girando, 16 = peças do Egoista. */
     private static void sendFx(ServerPlayer p, long now) {
         UUID id = p.getUUID();
         int flags = (data(p).contains("Copied") ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0)
-                | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0);
+                | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0) | (EgoistSkill.active(id, now) ? 16 : 0);
         Integer sent = FX_SENT.put(id, flags);
         if (flags != 0 || (sent != null && sent != 0)) {
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),

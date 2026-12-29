@@ -68,6 +68,8 @@ public class ClientModEvents {
         event.registerAboveAll("futebol", FootballHud::render);
         event.registerBelowAll("futebol_fluxo", FootballHud::renderFlow);
         event.registerBelowAll("futebol_demonio", DemonClient::renderScreen);
+        event.registerBelowAll("futebol_egoista", EgoistVision::renderScreen);
+        event.registerBelowAll("futebol_tempo", TimeStopClient::renderScreen);
     }
 
     /** O ícone do colete leva a cor da tinta. */

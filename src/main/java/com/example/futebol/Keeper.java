@@ -145,7 +145,7 @@ public final class Keeper {
     // ------------------------------------------------------------- movimentos
 
     private static boolean canPlay(ServerPlayer p) {
-        return is(p) && p.isAlive() && !p.isSpectator() && !p.isPassenger();
+        return is(p) && p.isAlive() && !p.isSpectator() && !p.isPassenger() && !VampireSkill.frozen(p);
     }
 
     private static boolean canMove(ServerPlayer p) {

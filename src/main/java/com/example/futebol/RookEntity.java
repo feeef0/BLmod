@@ -143,6 +143,10 @@ public class RookEntity extends Entity {
             glide();
             return;
         }
+        if (VampireSkill.frozen(this)) {
+            this.tickCount--; // tempo parado não gasta o tempo da torre
+            return;
+        }
         Vec3 step = direction().scale(FutebolConfig.ROOK_SPEED.get() * Math.min(1.0D, (this.tickCount + 2) / 10.0D));
         double left = FutebolConfig.ROOK_MAX_DISTANCE.get() - this.travelled;
         boolean last = step.length() >= left; // o último passo para certinho no limite

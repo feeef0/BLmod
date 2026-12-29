@@ -16,7 +16,7 @@ public final class SkillMenu {
     public static final int PER_PAGE = ROWS * 2;
 
     /** Sempre no fim da última página, nesta ordem. Isto é só a ordem do menu: quem fica trancado é FootballSkill.isSecret. */
-    private static final List<FootballSkill> LAST = List.of(FootballSkill.GHOUL, FootballSkill.GOTHAM, FootballSkill.GENERAL);
+    private static final List<FootballSkill> LAST = List.of(FootballSkill.GHOUL, FootballSkill.GOTHAM, FootballSkill.GENERAL, FootballSkill.VAMPIRE);
 
     // medidas do painel (a tela mínima do jogo é 320x240)
     public static final int PANEL_W = 316;
@@ -103,6 +103,8 @@ public final class SkillMenu {
             case GHOUL -> Items.REDSTONE;
             case DEMON -> Items.PINK_DYE;
             case DRIBBLER -> Items.CARVED_PUMPKIN;
+            case EGOIST -> Items.DIAMOND;
+            case VAMPIRE -> ModItems.MASK.get();
             default -> Items.NETHER_STAR; // skill nova sem ícone: não derruba o menu
         });
     }

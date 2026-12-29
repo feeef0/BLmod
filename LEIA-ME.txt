@@ -159,5 +159,23 @@ Mago: o super chute do aliado ficou 40% mais fraco (config: mageShotSpeed) e o p
 Comandos: /futebol skill demonio | monstro
 O servidor e TODOS os jogadores precisam do jar da v30.
 
+--- v31 - O Egoista, Deus Vampiro, nova Cobra, Coringa e Zumbi ---
+O Egoista (recarga 45s): 40s de fluxo. Só ele vê onde a bola vai cair (alvo azul no chão), a hitbox dos jogadores e, em cima da
+  cabeça de cada um, quanto falta para a ULT. O mundo fica azul neon e o chute dele, 10% mais forte (config: egoistKickBoost).
+  Os outros só veem peças de quebra-cabeça girando em volta da cabeça dele. Jogador invisível (Ninja) continua escondido.
+Deus Vampiro (recarga 60s, personagem SECRETO): para o tempo por 9s ou até sair um gol. Jogadores, bola, goleiros, bichos e
+  objetos a até 160 blocos ficam parados, e quem parou vê as cores invertidas. Quem ele tocar (bater, clicar, chutar) volta
+  a se mexer. Para pegar a bola parada, é só encostar nela. O relógio da partida também espera.
+  Para desbloquear, use a Máscara de Pedra. Ela não aparece no criativo nem no livro de receitas. Na bancada:
+      pedra     redstone  pedra
+      pedra     pedra     pedra
+      (vazio)   pedra     (vazio)
+  (pedra lisa, a que sai da fornalha; pedregulho não serve)
+A Cobra (30s) mudou: teleporta até a bola solta a até 6 blocos (no ar ou no chão), domina, deixa o adversário mais próximo com
+  Lentidão V por 1s e passa para o aliado mais próximo. Sem aliado, fica com a bola. Não rouba mais do pé nem da mão de ninguém.
+Carta Coringa: com o modo ativo e a até 20 blocos de um Gol (ou Rede) Azul ou Vermelho, o chute é 25% mais forte (jokerGoalBoost).
+Zumbi: zona 4x4, só com as partículas de areia das almas.
+Comandos: /futebol skill egoista | vampiro
+O servidor e TODOS os jogadores precisam do jar da v31.
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

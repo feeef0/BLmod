@@ -52,8 +52,8 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue LEOPARD_SECONDS;
     public static final ForgeConfigSpec.IntValue LEOPARD_SLOW_SECONDS;
     public static final ForgeConfigSpec.IntValue STREET_SECONDS;
-    public static final ForgeConfigSpec.DoubleValue COBRA_RADIUS;
-    public static final ForgeConfigSpec.IntValue COBRA_BLIND_SECONDS;
+    public static final ForgeConfigSpec.DoubleValue COBRA_RANGE;
+    public static final ForgeConfigSpec.IntValue COBRA_SLOW_SECONDS;
     public static final ForgeConfigSpec.IntValue DESTROYER_SECONDS;
     public static final ForgeConfigSpec.IntValue DESTROYER_SPEED_LEVEL;
     public static final ForgeConfigSpec.DoubleValue DESTROYER_CURVE;
@@ -87,6 +87,10 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue RECHARGE_GHOUL;
     public static final ForgeConfigSpec.IntValue RECHARGE_DEMON;
     public static final ForgeConfigSpec.IntValue RECHARGE_DRIBBLER;
+    public static final ForgeConfigSpec.IntValue RECHARGE_EGOIST;
+    public static final ForgeConfigSpec.IntValue RECHARGE_VAMPIRE;
+    public static final ForgeConfigSpec.DoubleValue EGOIST_KICK_BOOST;
+    public static final ForgeConfigSpec.DoubleValue JOKER_GOAL_BOOST;
     public static final ForgeConfigSpec.DoubleValue ROOK_SPEED;
     public static final ForgeConfigSpec.DoubleValue ROOK_MAX_DISTANCE;
     public static final ForgeConfigSpec.IntValue ROOK_MAX_SECONDS;
@@ -154,8 +158,8 @@ public final class FutebolConfig {
         RECHARGE_CHAMELEON = recharge(b, "rechargeChameleon", "do Camaleão", 100);
         RECHARGE_DESTROYER = recharge(b, "rechargeDestroyer", "do Destruidor", 10);
         RECHARGE_LION = recharge(b, "rechargeLion", "do Leão", 60);
-        COBRA_RADIUS = b.comment("Raio (blocos) em que a Cobra rouba a bola").defineInRange("cobraReach", 4.0D, 1.0D, 15.0D);
-        COBRA_BLIND_SECONDS = b.comment("Segundos de cegueira do adversário").defineInRange("cobraBlindTime", 3, 1, 60);
+        COBRA_RANGE = b.comment("Alcance do teleporte da Cobra (blocos)").defineInRange("cobraTeleportReach", 6.0D, 1.0D, 15.0D);
+        COBRA_SLOW_SECONDS = b.comment("Segundos de Lentidão V do adversário mais próximo da Cobra").defineInRange("cobraSlowTime", 1, 1, 60);
         RECHARGE_LEOPARD = recharge(b, "rechargeLeopard", "do Leopardo", 100);
         RECHARGE_STREET = recharge(b, "rechargeStreet", "do Estilo de Rua", 60);
         LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardTime", 20, 1, 600);
@@ -191,6 +195,10 @@ public final class FutebolConfig {
         RECHARGE_GHOUL = recharge(b, "rechargeGhoul", "do Ghoul", 50);
         RECHARGE_DEMON = recharge(b, "rechargeDemon", "do Demônio Traiçoeiro", 30);
         RECHARGE_DRIBBLER = recharge(b, "rechargeDribbler", "do Monstro dos Dribles", 35);
+        RECHARGE_EGOIST = recharge(b, "rechargeEgoist", "do Egoista", 45);
+        RECHARGE_VAMPIRE = recharge(b, "rechargeVampire", "do Deus Vampiro", 60);
+        EGOIST_KICK_BOOST = b.comment("Multiplicador da força do chute durante o fluxo do Egoista").defineInRange("egoistKickBoost", 1.1D, 1.0D, 3.0D);
+        JOKER_GOAL_BOOST = b.comment("Multiplicador da força do chute da Carta Coringa a até 20 blocos de um gol azul ou vermelho").defineInRange("jokerGoalBoost", 1.25D, 1.0D, 3.0D);
         ROOK_MAX_DISTANCE = b.comment("Distância máxima da torre do Gotham (blocos)").defineInRange("rookMaxDistance", 20.0D, 1.0D, 500.0D);
         ROOK_SPEED = b.comment("Velocidade da torre do Gotham (blocos por tick; 0.7 = 14 blocos por segundo)").defineInRange("rookSpeed", 0.7D, 0.2D, 1.5D);
         ROOK_MAX_SECONDS = b.comment("Tempo máximo da torre do Gotham se ela não achar parede (segundos)").defineInRange("rookMaxTime", 10, 1, 60);

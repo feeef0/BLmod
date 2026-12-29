@@ -21,7 +21,7 @@ import java.util.UUID;
 /** ULTs da v28, todas um "modo" de 30 segundos: Zumbi, Gênio Preguiçoso e Ghoul. */
 public final class ModeSkills {
     private static final int MODE_TICKS = 30 * 20;
-    private static final double ZONE = 1.5D;             // metade do lado da zona 3x3 do Zumbi
+    private static final double ZONE = 2.0D;             // metade do lado da zona 4x4 do Zumbi
     private static final double GHOUL_REACH = 3.0D;
     private static final int GHOUL_COOLDOWN = 20;        // entre um roubo e outro, para dar tempo de reagir
 
@@ -101,28 +101,27 @@ public final class ModeSkills {
     static boolean castZombie(ServerPlayer p) {
         ZOMBIE_UNTIL.put(p.getUUID(), p.level().getGameTime() + MODE_TICKS);
         FootballManager.msg(p, "message.futebol.zombie_on");
-        p.serverLevel().sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 0.4D, p.getZ(), 50, 0.8D, 0.3D, 0.8D, 0.02D);
+        p.serverLevel().sendParticles(soulSand(), p.getX(), p.getY() + 0.1D, p.getZ(), 120, 1.0D, 0.05D, 1.0D, 0.0D);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ZOMBIE_AMBIENT, SoundSource.PLAYERS, 1.0F, 0.6F);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 1.5F, 0.7F);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SOUL_SAND_BREAK, SoundSource.PLAYERS, 1.5F, 0.7F);
         return true;
     }
 
-    /** A zona 3x3 anda com ele: fumaça preta e almas em cada bloco dela, e Lentidão II para o adversário que pisar. */
+    private static BlockParticleOption soulSand() {
+        return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SOUL_SAND.defaultBlockState());
+    }
+
+    /** A zona 4x4 anda com ele: areia das almas em cada bloco dela, e Lentidão II para o adversário que pisar. */
     private static void tickZombie(ServerPlayer p, long now) {
         ServerLevel level = p.serverLevel();
         if (now % 4L == 0L) {
             RandomSource random = p.getRandom();
-            BlockParticleOption sand = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SOUL_SAND.defaultBlockState());
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    double px = p.getX() + x + random.nextDouble() - 0.5D;
-                    double pz = p.getZ() + z + random.nextDouble() - 0.5D;
-                    level.sendParticles(ParticleTypes.LARGE_SMOKE, px, p.getY() + 0.1D, pz, 1, 0.1D, 0.05D, 0.1D, 0.005D);
-                    if (random.nextInt(4) == 0) {
-                        level.sendParticles(ParticleTypes.SOUL, px, p.getY() + 0.1D, pz, 1, 0.1D, 0.05D, 0.1D, 0.02D);
-                    } else if (random.nextInt(3) == 0) {
-                        level.sendParticles(sand, px, p.getY() + 0.05D, pz, 2, 0.2D, 0.0D, 0.2D, 0.0D);
-                    }
+            BlockParticleOption sand = soulSand();
+            for (int x = -2; x <= 1; x++) {
+                for (int z = -2; z <= 1; z++) {
+                    double px = p.getX() + x + random.nextDouble();
+                    double pz = p.getZ() + z + random.nextDouble();
+                    level.sendParticles(sand, px, p.getY() + 0.05D, pz, 3, 0.2D, 0.0D, 0.2D, 0.0D);
                 }
             }
         }
