@@ -12,7 +12,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -36,8 +39,10 @@ public final class NewSkills {
     private static final int MAGE_SHOT_TICKS = 5 * 20;
     private static final double MAGE_RANGE = 60.0D;
     private static final double GENERAL_RANGE = 30.0D;
-    private static final double GUARD_REACH = 2.5D;      // para os lados
-    private static final double GUARD_HEIGHT = 5.0D;     // acima dos pés, já contando o pulo
+    private static final double GUARD_REACH = 4.0D;      // em X e em Z, cada eixo por si
+    private static final double GUARD_HEIGHT = 30.0D;    // acima dos pés
+    private static final double GUARD_MAX_SPEED = 4.6D;  // a mesma do goleiro na postura defensiva (Keeper)
+    private static final int GUARD_FALL_TICKS = 10 * 20; // limite da descida sem dano
 
     private static final DustParticleOptions PURPLE = new DustParticleOptions(new Vector3f(0.6F, 0.1F, 0.95F), 1.5F);
     private static final DustParticleOptions PURPLE_LIGHT = new DustParticleOptions(new Vector3f(0.8F, 0.45F, 1.0F), 1.2F);
@@ -50,7 +55,7 @@ public final class NewSkills {
     private static final Map<UUID, Dash> JOKER_DASH = new HashMap<>();
     private static final Map<UUID, Long> GUARDIAN_UNTIL = new HashMap<>();
     private static final Set<UUID> GUARDIAN_JUMP = new HashSet<>();      // o Super Salto dele veio da ULT
-    private static final Map<UUID, Leap> GUARDIAN_LEAP = new HashMap<>();
+    private static final Map<UUID, Long> GUARDIAN_FALL = new HashMap<>(); // descendo depois de pegar a bola no alto
     private static final Map<UUID, Mark> MAGE_MARK = new HashMap<>();    // mago -> aliado marcado
     private static final Map<UUID, Long> SUPER_SHOT = new HashMap<>();   // aliado que recebeu o passe do mago
 
@@ -68,8 +73,6 @@ public final class NewSkills {
         }
     }
 
-    /** Pulo automático do Guardião: a altura dos pés dele antes de sair do chão. */
-    private record Leap(double base, long end) {}
 
     private record Mark(UUID ally, long until) {}
 
@@ -88,10 +91,10 @@ public final class NewSkills {
         return on(GUARDIAN_UNTIL, id, now);
     }
 
-    /** No pulo automático ele cabeceia a bola alta: as mãos não pegam ela no caminho. */
-    static boolean heading(ServerPlayer p, double ballBottom) {
-        Leap leap = GUARDIAN_LEAP.get(p.getUUID());
-        return leap != null && p.level().getGameTime() <= leap.end() && ballBottom > leap.base() + 1.7D;
+
+    /** Descendo depois de pegar a bola no alto: sem dano de queda até pousar, mesmo que o modo acabe no caminho. */
+    static boolean guardianFalling(UUID id) {
+        return GUARDIAN_FALL.containsKey(id);
     }
 
     static boolean mageActive(UUID id, long now) {
@@ -111,7 +114,7 @@ public final class NewSkills {
         JOKER_DASH.remove(id);
         GUARDIAN_UNTIL.remove(id);
         GUARDIAN_JUMP.remove(id);
-        GUARDIAN_LEAP.remove(id);
+        GUARDIAN_FALL.remove(id);
         MAGE_MARK.remove(id);
         SUPER_SHOT.remove(id);
     }
@@ -119,7 +122,11 @@ public final class NewSkills {
     /** Acaba na hora com tudo o que estas ULTs estão fazendo no jogador. */
     static void cancel(ServerPlayer p) {
         endGuardianJump(p);
+        Long fall = GUARDIAN_FALL.get(p.getUUID());
         forget(p.getUUID());
+        if (fall != null) {
+            GUARDIAN_FALL.put(p.getUUID(), fall); // o General corta a ULT, mas não derruba ninguém lá de cima
+        }
     }
 
     /** Chamado todo tick de cada jogador, por FootballManager.tick. */
@@ -130,6 +137,9 @@ public final class NewSkills {
         }
         if (!GUARDIAN_UNTIL.isEmpty()) {
             tickGuardian(p, id, now);
+        }
+        if (!GUARDIAN_FALL.isEmpty()) {
+            tickGuardianFall(p, id, now);
         }
         if (!MAGE_MARK.isEmpty()) {
             tickMage(p, id, now);
@@ -242,7 +252,6 @@ public final class NewSkills {
         if (now >= until) {
             endGuardianJump(p);
             GUARDIAN_UNTIL.remove(id);
-            GUARDIAN_LEAP.remove(id);
             return;
         }
         if (!p.isAlive() || p.isSpectator()) {
@@ -253,66 +262,126 @@ public final class NewSkills {
         }
         if (Keeper.is(p)) {
             endGuardianJump(p);
-            guard(p, id, now);
+            guard(p, now);
         } else if (!p.hasEffect(MobEffects.JUMP)) {
             p.addEffect(new MobEffectInstance(MobEffects.JUMP, (int) (until - now), 1, false, false, true)); // 1 = Super Salto II
             GUARDIAN_JUMP.add(id);
         }
     }
 
-    /** De luvas: cabeceia para longe a bola chutada por cima dele na direção de um gol. */
-    private static void guard(ServerPlayer p, UUID id, long now) {
-        if (p.isPassenger() || Keeper.heldBall(p) != null) {
+    private static void tickGuardianFall(ServerPlayer p, UUID id, long now) {
+        Long until = GUARDIAN_FALL.get(id);
+        if (until == null) {
             return;
         }
-        Leap leap = GUARDIAN_LEAP.get(id);
-        if (leap != null && (now > leap.end() || Math.abs(p.getY() - leap.base()) > 6.0D)) { // o segundo caso é teleporte
-            GUARDIAN_LEAP.remove(id);
-            leap = null;
-        }
-        double feet = leap != null ? leap.base() : p.getY(); // no meio do pulo vale a altura de antes de pular
-        ServerLevel level = p.serverLevel();
-        for (BallEntity ball : level.getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(24.0D, 12.0D, 24.0D))) {
-            Vec3 v = ball.getDeltaMovement();
-            if (ball.isDead() || ball.isFiery() || !ball.isFree() || ball.onGround() || v.horizontalDistanceSqr() < 0.09D
-                    || isFromMyTeam(p, ball)) { // o chute do Leão continua sem defesa
-                continue;
-            }
-            List<Vec3> path = ball.path(40);
-            int when = -1;
-            Vec3 where = null;
-            double best = GUARD_REACH;
-            for (int i = 1; i < path.size() && i <= 12; i++) {
-                Vec3 a = path.get(i - 1);
-                Vec3 b = path.get(i);
-                int steps = (int) Math.ceil(a.distanceTo(b) / 0.3D) + 1;
-                for (int k = 0; k <= steps; k++) {
-                    Vec3 q = a.lerp(b, k / (double) steps);
-                    double height = q.y - feet;
-                    double side = Math.hypot(q.x - p.getX(), q.z - p.getZ());
-                    if (side < best - 1.0E-4D && height >= p.getBbHeight() - 0.1D && height <= GUARD_HEIGHT) {
-                        best = side;
-                        when = i;
-                        where = q;
-                    }
-                }
-            }
-            if (where == null || when > 6 || !entersNet(level, path, when)) {
-                continue;
-            }
-            if (p.onGround() && leap == null) {
-                GUARDIAN_LEAP.put(id, new Leap(feet, now + 20L));
-                double need = Mth.clamp(where.y - feet - 1.5D, 0.6D, 3.0D);
-                p.setDeltaMovement(p.getDeltaMovement().x, 0.4D * Math.sqrt(need / 1.1D), p.getDeltaMovement().z);
-                p.hurtMarked = true;
-            }
-            if (when == 1) {
-                headAway(p, ball, where, v);
-            }
-            return;
+        if (now >= until || p.onGround() || p.isInWater() || !p.isAlive()) { // guard() marcou que ele saiu do chão
+            GUARDIAN_FALL.remove(id);
+        } else if (now % 2L == 0L && !p.isInvisible()) {
+            SkillFx.feet(p, GOLD);
         }
     }
 
+    /** De luvas: a bola que vem por cima dele (até 4 blocos em X e em Z, até 30 de altura) é agarrada lá no alto. */
+    private static void guard(ServerPlayer p, long now) {
+        if (p.isPassenger() || Keeper.heldBall(p) != null) {
+            return;
+        }
+        ServerLevel level = p.serverLevel();
+        double side = GUARD_REACH + GUARD_MAX_SPEED + 1.0D; // a bola rápida ainda está fora da zona e a atravessa no próximo tick
+        AABB area = new AABB(p.getX() - side, p.getY() - 5.0D, p.getZ() - side,
+                p.getX() + side, p.getY() + GUARD_HEIGHT + 6.0D, p.getZ() + side);
+        for (BallEntity ball : level.getEntitiesOfClass(BallEntity.class, area)) {
+            if (ball.onGround() || ball.getDeltaMovement().length() > GUARD_MAX_SPEED || !ball.canBeCaughtBy(p)
+                    || isFromMyTeam(p, ball) || !comesAt(level, p, ball)) {
+                continue;
+            }
+            List<Vec3> next = ball.path(1); // onde ela está e onde vai estar no próximo tick
+            Vec3 a = next.get(0);
+            Vec3 b = next.get(next.size() - 1);
+            int steps = (int) Math.ceil(a.distanceTo(b) / 0.4D) + 1;
+            for (int k = 0; k <= steps; k++) {
+                Vec3 q = a.lerp(b, k / (double) steps);
+                if (touchesNet(level, q, 0.3D, 0.0D, 0.6D)) {
+                    break; // daqui para a frente já é gol
+                }
+                Vec3 spot = overhead(p, q) ? catchSpot(level, p, q) : null;
+                if (spot != null) {
+                    catchAbove(p, ball, spot, now);
+                    return;
+                }
+            }
+        }
+    }
+
+    /** Acima da cabeça dele (em pé) e dentro da zona. */
+    private static boolean overhead(ServerPlayer p, Vec3 q) {
+        double height = q.y - p.getY();
+        return height >= p.getDimensions(Pose.STANDING).height && height <= GUARD_HEIGHT
+                && Math.abs(q.x - p.getX()) <= GUARD_REACH && Math.abs(q.z - p.getZ()) <= GUARD_REACH;
+    }
+
+    /** Vem na direção dele: chegando mais perto, caindo quase reta (dentro da zona cai em cima dele) ou a caminho de uma rede. */
+    private static boolean comesAt(ServerLevel level, ServerPlayer p, BallEntity ball) {
+        Vec3 v = ball.getDeltaMovement();
+        double run = v.horizontalDistance();
+        if (v.y < 0.0D && run <= Math.max(0.15D, -v.y * 0.35D)) {
+            return true;
+        }
+        if (run < 0.05D) {
+            return false; // subindo reta: espera ela cair
+        }
+        return v.x * (p.getX() - ball.getX()) + v.z * (p.getZ() - ball.getZ()) > 0.0D || entersNet(level, ball.path(40), 1);
+    }
+
+    /** Onde ficam os pés dele para a bola em "q" cair nas mãos, ou null se não couber ou se houver teto ou parede no caminho. */
+    private static Vec3 catchSpot(ServerLevel level, ServerPlayer p, Vec3 q) {
+        Vec3 feet = q.subtract(BallEntity.handsOf(p, p.getEyePosition(), p.getLookAngle()).subtract(p.position()));
+        Vec3 under = new Vec3(q.x, feet.y, q.z);
+        for (Vec3 spot : new Vec3[]{feet, under, feet.add(0.0D, -0.9D, 0.0D), under.add(0.0D, -0.9D, 0.0D)}) { // embaixo de um teto: mais baixo
+            if (level.noCollision(p, p.getDimensions(Pose.STANDING).makeBoundingBox(spot)) && openWay(level, p, spot)) {
+                return spot;
+            }
+        }
+        return null;
+    }
+
+    /** Caminho livre da cabeça dele até lá: reto, subindo e indo para o lado, ou o contrário (contorna o travessão). */
+    private static boolean openWay(ServerLevel level, ServerPlayer p, Vec3 spot) {
+        Vec3 from = p.getEyePosition();
+        Vec3 to = spot.add(0.0D, p.getEyeHeight(), 0.0D);
+        Vec3 up = new Vec3(from.x, to.y, from.z);
+        Vec3 across = new Vec3(to.x, from.y, to.z);
+        return clear(level, p, from, to) || (clear(level, p, from, up) && clear(level, p, up, to))
+                || (clear(level, p, from, across) && clear(level, p, across, to));
+    }
+
+    private static boolean clear(ServerLevel level, ServerPlayer p, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
+    }
+
+    private static void catchAbove(ServerPlayer p, BallEntity ball, Vec3 spot, long now) {
+        ServerLevel level = p.serverLevel();
+        Vec3 from = p.position().add(0.0D, 1.0D, 0.0D);
+        Vec3 to = spot.add(0.0D, 1.0D, 0.0D);
+        p.teleportTo(spot.x, spot.y, spot.z);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0.0F;
+        p.setOnGround(false); // o cliente só avisa daqui a pouco; até lá a proteção da queda acharia que ele já pousou
+        p.hurtMarked = true;
+        GUARDIAN_FALL.put(p.getUUID(), now + GUARD_FALL_TICKS);
+        ball.caughtInAir(p); // depois do teleporte: a bola vai para as mãos no lugar novo
+        FootballManager.msg(p, "message.futebol.guardian_save");
+        int dots = Mth.clamp((int) (from.distanceTo(to) * 1.5D), 1, 24); // rastro dourado do chão até lá
+        for (int i = 0; i <= dots; i++) {
+            Vec3 q = from.lerp(to, i / (double) dots);
+            level.sendParticles(GOLD, q.x, q.y, q.z, 2, 0.12D, 0.2D, 0.12D, 0.0D);
+        }
+        level.sendParticles(ParticleTypes.POOF, from.x, from.y, from.z, 12, 0.3D, 0.5D, 0.3D, 0.02D);
+        level.sendParticles(ParticleTypes.CRIT, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 15, 0.25D, 0.25D, 0.25D, 0.25D);
+        level.sendParticles(GOLD, to.x, to.y, to.z, 30, 0.5D, 0.6D, 0.5D, 0.0D);
+        level.playSound(null, from.x, from.y, from.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.8F, 1.4F);
+        level.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 1.0F, 1.1F);
+    }
     private static boolean isFromMyTeam(ServerPlayer p, BallEntity ball) {
         UUID last = ball.getLastToucher();
         if (last == null) {
@@ -321,47 +390,38 @@ public final class NewSkills {
         if (last.equals(p.getUUID())) {
             return true;
         }
-        ServerPlayer kicker = p.server.getPlayerList().getPlayer(last);
-        return kicker != null && Teams.sameTeam(p, kicker);
+        return p.serverLevel().getEntity(last) instanceof LivingEntity kicker && Teams.sameTeam(p, kicker); // jogador ou goleiro NPC
     }
 
     /** O caminho dela, daqui para a frente, passa por uma rede (ou raspando nela)? */
     private static boolean entersNet(ServerLevel level, List<Vec3> path, int from) {
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = from; i < path.size(); i++) {
             Vec3 a = path.get(i - 1);
             Vec3 b = path.get(i);
             int steps = (int) Math.ceil(a.distanceTo(b) / 0.6D);
             for (int k = 0; k <= steps; k++) {
-                Vec3 q = a.lerp(b, steps == 0 ? 0.0D : k / (double) steps);
-                for (int x = Mth.floor(q.x - 0.7D); x <= Mth.floor(q.x + 0.7D); x++) {
-                    for (int y = Mth.floor(q.y - 0.5D); y <= Mth.floor(q.y + 0.9D); y++) {
-                        for (int z = Mth.floor(q.z - 0.7D); z <= Mth.floor(q.z + 0.7D); z++) {
-                            pos.set(x, y, z);
-                            if (level.hasChunkAt(pos) && level.getBlockState(pos).getBlock() instanceof GoalBlock) {
-                                return true;
-                            }
-                        }
-                    }
+                if (touchesNet(level, a.lerp(b, steps == 0 ? 0.0D : k / (double) steps), 0.7D, 0.5D, 0.9D)) {
+                    return true;
                 }
             }
         }
         return false;
     }
 
-    private static void headAway(ServerPlayer p, BallEntity ball, Vec3 where, Vec3 incoming) {
-        ServerLevel level = p.serverLevel();
-        ball.setPos(where);
-        Vec3 back = new Vec3(-incoming.x, 0.0D, -incoming.z).normalize(); // de volta para onde veio: longe do gol
-        ball.launch(new Vec3(back.x * 1.7D, 0.5D, back.z * 1.7D), p, false);
-        FootballManager.animate(p, ClientAnimData.KICK);
-        FootballManager.msg(p, "message.futebol.guardian_save");
-        level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.2F, 0.9F);
-        level.playSound(null, p.blockPosition(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 0.8F, 1.1F);
-        level.sendParticles(ParticleTypes.CRIT, where.x, where.y + 0.3D, where.z, 15, 0.25D, 0.25D, 0.25D, 0.25D);
-        level.sendParticles(GOLD, where.x, where.y + 0.3D, where.z, 20, 0.4D, 0.4D, 0.4D, 0.0D);
+    private static boolean touchesNet(ServerLevel level, Vec3 q, double side, double below, double above) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = Mth.floor(q.x - side); x <= Mth.floor(q.x + side); x++) {
+            for (int y = Mth.floor(q.y - below); y <= Mth.floor(q.y + above); y++) {
+                for (int z = Mth.floor(q.z - side); z <= Mth.floor(q.z + side); z++) {
+                    pos.set(x, y, z);
+                    if (level.hasChunkAt(pos) && level.getBlockState(pos).getBlock() instanceof GoalBlock) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
-
     // ------------------------------------------------------------------ mago
 
     static boolean castMage(ServerPlayer p) {
@@ -464,7 +524,7 @@ public final class NewSkills {
         }
     }
 
-    /** Explosão do super chute do Mago: igual à do Imperador, só visual, em roxo. */
+    /** Explosão do super chute do Mago: como a do Imperador, só visual, em roxo. */
     static void mageBlast(ServerLevel level, Vec3 p) {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, p.x, p.y, p.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         level.sendParticles(ParticleTypes.WITCH, p.x, p.y, p.z, 40, 0.5D, 0.4D, 0.5D, 0.2D);

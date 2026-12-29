@@ -1,15 +1,20 @@
 package com.example.futebol;
 
+import com.example.futebol.network.AnimationPacket;
+import com.example.futebol.network.ModNetwork;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -33,6 +38,24 @@ public final class Keeper {
         return p.getMainHandItem().getItem() instanceof GlovesItem && p.getOffhandItem().getItem() instanceof GlovesItem;
     }
 
+    /** Goleiro de qualquer tipo: jogador de luvas ou o NPC. */
+    static boolean isAny(Entity e) {
+        return e instanceof KeeperNpc || (e instanceof Player p && is(p));
+    }
+
+    static boolean isDiving(LivingEntity e) {
+        return e instanceof KeeperNpc npc ? npc.isDiving() : FootballManager.isDiving(e.getUUID());
+    }
+
+    /** Toca a animação no goleiro, jogador ou NPC. */
+    static void animate(LivingEntity e, int type) {
+        if (e instanceof ServerPlayer p) {
+            FootballManager.animate(p, type);
+        } else {
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> e), new AnimationPacket(e.getId(), type));
+        }
+    }
+
     @Nullable
     public static DyeColor color(Player p) {
         return is(p) ? ((GlovesItem) p.getMainHandItem().getItem()).color() : null;
@@ -45,7 +68,7 @@ public final class Keeper {
 
     /** A bola que está na mão dele, ou null. */
     @Nullable
-    static BallEntity heldBall(Player p) {
+    static BallEntity heldBall(LivingEntity p) {
         BallEntity ball = HOLDING.get(p.getUUID());
         if (ball != null && (ball.isRemoved() || ball.level() != p.level() || !p.getUUID().equals(ball.getHolder()))) {
             HOLDING.remove(p.getUUID());
@@ -81,13 +104,17 @@ public final class Keeper {
      * Distância do corpo do goleiro até a bola se ele conseguir pegá-la agora, ou -1 se não conseguir.
      * Na vertical a distância pesa mais: ele alcança mais para os lados do que para cima.
      */
-    static double grab(ServerPlayer p, AABB ball, double speed) {
-        boolean diving = FootballManager.isDiving(p.getUUID());
-        boolean ready = diving || inStance(p);
-        if (speed > (ready ? MAX_SPEED_READY : MAX_SPEED) || NewSkills.heading(p, ball.minY)) {
+    static double grab(LivingEntity p, AABB ball, double speed) {
+        KeeperNpc npc = p instanceof KeeperNpc k ? k : null;
+        boolean diving = isDiving(p);
+        boolean ready = diving || (npc != null ? npc.isReady() : inStance((ServerPlayer) p));
+        if (speed > (ready ? MAX_SPEED_READY : MAX_SPEED)) {
             return -1.0D;
         }
         double reach = (diving ? FutebolConfig.KEEPER_DIVE_REACH : ready ? FutebolConfig.KEEPER_STANCE_REACH : FutebolConfig.KEEPER_REACH).get();
+        if (npc != null) {
+            reach *= FutebolConfig.KEEPER_NPC_REACH.get();
+        }
         AABB body = p.getBoundingBox();
         double dx = Math.max(0.0D, Math.max(body.minX - ball.maxX, ball.minX - body.maxX));
         double dy = Math.max(0.0D, Math.max(body.minY - ball.maxY, ball.minY - body.maxY)) * 1.6D;
@@ -181,6 +208,9 @@ public final class Keeper {
         }
         if (NewSkills.magePass(p, ball)) {
             FootballManager.sync(p);
+            return;
+        }
+        if (DemonSkill.pass(p, ball)) {
             return;
         }
         ServerPlayer ally = receiver(p);

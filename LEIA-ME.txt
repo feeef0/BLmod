@@ -141,5 +141,23 @@ Trombada: encostar no adversário que está com a bola rouba ela. Não vale se e
 Config: kickSpeedMin, kickSpeedMax, destroyerSpeedLevel, destroyerCurve, dribbleTicks, dribbleCooldown.
 O servidor e TODOS os jogadores precisam do jar da v29.
 
+--- v30 - goleiros NPC, menu com páginas, Demônio e Monstro ---
+GOLEIROS (NPC): use o Ovo de Goleiro Azul ou Vermelho (aba Futebol) e ponha o bloco Gol Azul ou Gol Vermelho na frente da rede.
+  Ele ronda em volta do bloco da cor dele, fica em posição quando a bola chega perto, pula nos chutes, agarra e devolve
+  para alguém do time dele. Nunca passa por cima de quartzo: faça a linha da área com blocos de quartzo.
+  "Gol Azul/Vermelho" é o bloco verde com um ponto. A rede continua sendo "Rede Azul/Vermelha".
+  Dificuldade: seção [goleiroNpc] do config (npcRadius, npcSight, npcReaction, npcReach).
+Menu H: páginas com 10 personagens (setas, roda do mouse ou setas do teclado). Ghoul, Gotham e General ficam no fim.
+Demônio Traiçoeiro (recarga 30s): R e você tem 15s para usar UMA das duas.
+  Chute: a bola fica totalmente invisível por 4s, ou até alguém dominar.
+  Passe: bola alta e curva por um caminho rosa e amarelo até o aliado, que fica 3s com a tela rosada e imune a carrinho.
+Monstro dos Dribles (recarga 35s): por 30s, carrinho e trombada viram drible sozinhos, com aura laranja. O passe fica muito
+  mais rápido e tira 2 corações de cada adversário no caminho. Só você vê os aliados brilhando e um vulto preto pelo campo:
+  mire nele e passe, que ele chuta para a rede mais próxima dele (cuidado para não ser a sua!).
+Guardião com as duas luvas: teleporta até a bola que vem por cima dele (4 blocos para os lados, 30 de altura), agarra e desce sem dano.
+Mago: o super chute do aliado ficou 40% mais fraco (config: mageShotSpeed) e o passe do Mago, um pouco mais lento.
+Comandos: /futebol skill demonio | monstro
+O servidor e TODOS os jogadores precisam do jar da v30.
+
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

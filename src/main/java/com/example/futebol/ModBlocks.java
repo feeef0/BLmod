@@ -24,6 +24,10 @@ public final class ModBlocks {
     public static final RegistryObject<Block> OUT_BLUE = out("fora_azul", DyeColor.BLUE);
     public static final RegistryObject<Block> OUT_RED = out("fora_vermelho", DyeColor.RED);
 
+    /** "Gol Azul" e "Gol Vermelho": o lugar que o goleiro NPC guarda (gol_azul e gol_vermelho já eram as redes). */
+    public static final RegistryObject<Block> AREA_BLUE = area("area_azul", DyeColor.BLUE);
+    public static final RegistryObject<Block> AREA_RED = area("area_vermelha", DyeColor.RED);
+
     public static final RegistryObject<Block> TEAM = BLOCKS.register("bloco_time", () -> new TeamBlock(
             BlockBehaviour.Properties.of().mapColor(DyeColor.GREEN).strength(1.0F).sound(SoundType.GRASS)));
     public static final RegistryObject<Block> MATCH = BLOCKS.register("bloco_partida", () -> new MatchBlock(
@@ -32,6 +36,11 @@ public final class ModBlocks {
     private static RegistryObject<Block> out(String id, DyeColor color) {
         return BLOCKS.register(id, () -> new OutBlock(color,
                 BlockBehaviour.Properties.of().mapColor(color).strength(1.0F).sound(SoundType.GRASS)));
+    }
+
+    private static RegistryObject<Block> area(String id, DyeColor color) {
+        return BLOCKS.register(id, () -> new AreaBlock(color,
+                BlockBehaviour.Properties.of().mapColor(DyeColor.LIME).strength(1.0F).sound(SoundType.GRASS)));
     }
 
     private static RegistryObject<Block> net(String id, DyeColor color) {

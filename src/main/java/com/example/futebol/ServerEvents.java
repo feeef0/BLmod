@@ -84,10 +84,11 @@ public class ServerEvents {
         }
     }
 
-    /** O pulo do Belo não causa dano de queda. */
+    /** O pulo do Belo e a descida do Guardião não causam dano de queda. */
     @SubscribeEvent
     public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && FootballManager.isBeloJumping(player.getUUID())) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && (FootballManager.isBeloJumping(player.getUUID()) || NewSkills.guardianFalling(player.getUUID()))) {
             event.setCanceled(true);
         }
     }

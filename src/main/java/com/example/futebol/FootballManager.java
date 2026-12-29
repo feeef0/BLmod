@@ -115,6 +115,8 @@ public final class FootballManager {
             case ZOMBIE -> ModeSkills.zombieActive(id, now);
             case GENIUS -> ModeSkills.geniusActive(id, now);
             case GHOUL -> ModeSkills.ghoulActive(id, now);
+            case DEMON -> DemonSkill.active(id, now);
+            case DRIBBLER -> DribblerSkill.active(id, now);
             case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
         };
     }
@@ -251,6 +253,8 @@ public final class FootballManager {
         }
         NewSkills.forget(from.getUUID());
         ModeSkills.forget(from.getUUID());
+        DemonSkill.forget(from.getUUID());
+        DribblerSkill.forget(from.getUUID());
     }
 
     /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
@@ -287,6 +291,8 @@ public final class FootballManager {
         d.remove("LeopardUntil"); // sem o cansaço do fim
         NewSkills.cancel(p);
         ModeSkills.cancel(p);
+        DemonSkill.cancel(p);
+        DribblerSkill.cancel(p);
         RookEntity rook = ROOKS.remove(id);
         if (rook != null && !rook.isRemoved()) {
             rook.crash();
@@ -324,6 +330,8 @@ public final class FootballManager {
         ROOKS.remove(id);
         NewSkills.forget(id);
         ModeSkills.forget(id);
+        DemonSkill.forget(id);
+        DribblerSkill.forget(id);
     }
 
     static void msg(ServerPlayer p, String key, Object... args) {
@@ -400,9 +408,9 @@ public final class FootballManager {
             back = Vec3.ZERO; // foi teleportado (gol, partida): o caminho não conta
         }
         AABB swept = legs.minmax(legs.move(back));
-        if (!DRIBBLE_UNTIL.isEmpty()) {
+        if (!DRIBBLE_UNTIL.isEmpty() || DribblerSkill.any()) {
             for (ServerPlayer other : p.serverLevel().players()) {
-                if (other != p && isDribbling(other) && !Teams.sameTeam(p, other) && swept.intersects(other.getBoundingBox()) && conducts(other)) {
+                if (other != p && (isDribbling(other) || DribblerSkill.flowing(other)) && !Teams.sameTeam(p, other) && swept.intersects(other.getBoundingBox()) && conducts(other)) {
                     dodged(other, p); // o carrinho acertou o corpo de quem estava driblando
                     return true;
                 }
@@ -413,8 +421,12 @@ public final class FootballManager {
                 continue; // na mão do goleiro não dá para tirar no carrinho
             }
             ServerPlayer owner = ball.getController() == null ? null : p.server.getPlayerList().getPlayer(ball.getController());
-            if (owner != null && isDribbling(owner)) {
+            if (owner != null && (isDribbling(owner) || (DribblerSkill.flowing(owner) && !Teams.sameTeam(p, owner)))) {
                 dodged(owner, p);
+                return true;
+            }
+            if (owner != null && DemonSkill.safe(owner.getUUID(), p.level().getGameTime())) {
+                msg(p, "message.futebol.demon_safe", owner.getDisplayName());
                 return true;
             }
             if (ball.isProtectedFrom(p)) {
@@ -438,6 +450,7 @@ public final class FootballManager {
         }
         DRIBBLE_UNTIL.put(p.getUUID(), p.level().getGameTime() + FutebolConfig.DRIBBLE_TICKS.get());
         DRIBBLE_FROM.put(p.getUUID(), p.position());
+        DribblerSkill.dribbled(p);
         p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1D, p.getZ(), 5, 0.25D, 0.03D, 0.25D, 0.02D);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 1.0F, 1.5F);
     }
@@ -454,7 +467,11 @@ public final class FootballManager {
     }
 
     /** Escapou de um carrinho driblando: um empurrãozinho para onde ele já ia. */
-    private static void dodged(ServerPlayer p, ServerPlayer tackler) {
+    static void dodged(ServerPlayer p, ServerPlayer tackler) {
+        Vec3 from = DribblerSkill.dodging(p, tackler); // no fluxo do Monstro ele não apertou nada: vale por onde vinha
+        if (from != null) {
+            DRIBBLE_FROM.put(p.getUUID(), from);
+        }
         // continua seguro até sair de perto de quem deu o carrinho
         DRIBBLE_UNTIL.put(p.getUUID(), p.level().getGameTime() + FutebolConfig.DRIBBLE_TICKS.get());
         Vec3 dir = p.position().subtract(DRIBBLE_FROM.getOrDefault(p.getUUID(), p.position())).multiply(1.0D, 0.0D, 1.0D);
@@ -581,7 +598,7 @@ public final class FootballManager {
             sync(p);
         }
         if (mage) {
-            speed = FutebolConfig.EMPEROR_SPEED.get();
+            speed = FutebolConfig.MAGE_SHOT_SPEED.get();
         }
         boolean emperor = !lob && !lion && !mage && isArmed(EMPEROR_UNTIL, p.getUUID(), now);
         if (emperor) {
@@ -608,6 +625,7 @@ public final class FootballManager {
         }
         ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(dir.scale(speed), p, lion);
+        DemonSkill.kicked(p, ball); // antes dos efeitos do chute: a bola invisível não pode soltar nenhum
         if (emperor) { // sai reto, sem curva
             ball.startEmperor();
         } else if (mage) {
@@ -628,7 +646,9 @@ public final class FootballManager {
         ServerLevel level = p.serverLevel();
         level.playSound(null, p.blockPosition(), lion ? SoundEvents.BLAZE_SHOOT : SoundEvents.PLAYER_ATTACK_STRONG,
                 SoundSource.PLAYERS, 1.0F, lion ? 0.6F : (float) (1.4D - t * 0.5D));
-        level.sendParticles(ParticleTypes.CLOUD, ball.getX(), ball.getY() + 0.2D, ball.getZ(), 6, 0.15D, 0.1D, 0.15D, 0.03D);
+        if (!ball.isHidden()) {
+            level.sendParticles(ParticleTypes.CLOUD, ball.getX(), ball.getY() + 0.2D, ball.getZ(), 6, 0.15D, 0.1D, 0.15D, 0.03D);
+        }
     }
 
     /**
@@ -732,6 +752,9 @@ public final class FootballManager {
             sync(p);
             return;
         }
+        if (!isArmed(SHARK_UNTIL, p.getUUID(), p.level().getGameTime()) && DribblerSkill.pass(p, ball)) {
+            return;
+        }
         ServerPlayer ally = nearestAlly(p, 60.0D);
         if (ally == null) {
             msg(p, "message.futebol.no_ally");
@@ -746,6 +769,9 @@ public final class FootballManager {
             animate(p, ClientAnimData.KICK);
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.9F, 1.1F);
             sync(p);
+            return;
+        }
+        if (DemonSkill.pass(p, ball)) {
             return;
         }
         Vec3 to = ally.position().subtract(ball.position());
@@ -843,6 +869,8 @@ public final class FootballManager {
             case ZOMBIE -> ModeSkills.castZombie(p);
             case GENIUS -> ModeSkills.castGenius(p);
             case GHOUL -> ModeSkills.castGhoul(p);
+            case DEMON -> DemonSkill.cast(p);
+            case DRIBBLER -> DribblerSkill.cast(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -918,6 +946,8 @@ public final class FootballManager {
                 case ZOMBIE -> ModeSkills.castZombie(p);
                 case GENIUS -> ModeSkills.castGenius(p);
                 case GHOUL -> ModeSkills.castGhoul(p);
+            case DEMON -> DemonSkill.cast(p);
+            case DRIBBLER -> DribblerSkill.cast(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1335,6 +1365,8 @@ public final class FootballManager {
         tickRitual(p, now);
         NewSkills.tick(p, now);
         ModeSkills.tick(p, now);
+        DemonSkill.tick(p, now);
+        DribblerSkill.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);

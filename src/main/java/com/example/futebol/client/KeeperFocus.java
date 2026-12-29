@@ -39,7 +39,7 @@ public final class KeeperFocus {
         double best = RANGE * RANGE;
         for (BallEntity ball : player.level().getEntitiesOfClass(BallEntity.class, player.getBoundingBox().inflate(RANGE))) {
             double d = ball.distanceToSqr(player);
-            if (!ball.isDead() && d <= best) {
+            if (!ball.isDead() && !ball.isHidden() && d <= best) { // a mira não entrega onde está a bola invisível
                 best = d;
                 target = ball;
             }
@@ -57,7 +57,7 @@ public final class KeeperFocus {
         lastFrame = now;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (target == null || player == null || mc.isPaused() || target.isRemoved() || target.isDead()) {
+        if (target == null || player == null || mc.isPaused() || target.isRemoved() || target.isDead() || target.isHidden()) {
             return;
         }
         Vec3 to = target.getPosition(event.renderTickTime).add(0.0D, 0.3125D, 0.0D).subtract(player.getEyePosition(event.renderTickTime));

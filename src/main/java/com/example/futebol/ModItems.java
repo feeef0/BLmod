@@ -4,6 +4,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -32,6 +33,14 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.GOAL_RED.get(), new Item.Properties()));
     public static final RegistryObject<Item> GOAL_BLUE = ITEMS.register("gol_azul",
             () -> new BlockItem(ModBlocks.GOAL_BLUE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> AREA_BLUE = ITEMS.register("area_azul",
+            () -> new BlockItem(ModBlocks.AREA_BLUE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> AREA_RED = ITEMS.register("area_vermelha",
+            () -> new BlockItem(ModBlocks.AREA_RED.get(), new Item.Properties()));
+    public static final RegistryObject<Item> KEEPER_BLUE_EGG = ITEMS.register("ovo_goleiro_azul",
+            () -> new ForgeSpawnEggItem(ModEntities.KEEPER_BLUE, 0x2A6FDB, 0xF2F2F2, new Item.Properties()));
+    public static final RegistryObject<Item> KEEPER_RED_EGG = ITEMS.register("ovo_goleiro_vermelho",
+            () -> new ForgeSpawnEggItem(ModEntities.KEEPER_RED, 0xD62F2F, 0xF2F2F2, new Item.Properties()));
     public static final RegistryObject<Item> TEAM = ITEMS.register("bloco_time",
             () -> new BlockItem(ModBlocks.TEAM.get(), new Item.Properties()));
     public static final RegistryObject<Item> MATCH = ITEMS.register("bloco_partida",

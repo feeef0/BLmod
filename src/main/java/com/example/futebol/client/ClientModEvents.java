@@ -23,6 +23,8 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.BALL.get(), BallRenderer::new);
         event.registerEntityRenderer(ModEntities.ROOK.get(), RookRenderer::new);
         event.registerEntityRenderer(ModEntities.KING_SPIRIT.get(), KingSpiritRenderer::new);
+        event.registerEntityRenderer(ModEntities.KEEPER_BLUE.get(), KeeperNpcRenderer::new);
+        event.registerEntityRenderer(ModEntities.KEEPER_RED.get(), KeeperNpcRenderer::new);
     }
 
     /** O modelo da torre não é de nenhum bloco nem item: precisa pedir para o jogo carregar. */
@@ -65,6 +67,7 @@ public class ClientModEvents {
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("futebol", FootballHud::render);
         event.registerBelowAll("futebol_fluxo", FootballHud::renderFlow);
+        event.registerBelowAll("futebol_demonio", DemonClient::renderScreen);
     }
 
     /** O ícone do colete leva a cor da tinta. */

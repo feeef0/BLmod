@@ -40,6 +40,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GOAL.get());
                         output.accept(ModItems.GOAL_RED.get());
                         output.accept(ModItems.GOAL_BLUE.get());
+                        output.accept(ModItems.AREA_BLUE.get());
+                        output.accept(ModItems.AREA_RED.get());
+                        output.accept(ModItems.KEEPER_BLUE_EGG.get());
+                        output.accept(ModItems.KEEPER_RED_EGG.get());
                         output.accept(ModItems.MIDFIELD.get());
                         output.accept(ModItems.TEAM.get());
                         output.accept(ModItems.MATCH.get());

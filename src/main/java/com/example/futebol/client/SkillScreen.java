@@ -2,27 +2,25 @@ package com.example.futebol.client;
 
 import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballSkill;
-import com.example.futebol.ModItems;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.SelectSkillPacket;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
+/** Menu de escolha da skill (tecla H), em páginas de 10. Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
-    private static final int PANEL_W = 316;
-    private static final int PANEL_H = 220;
-
-    private static final int BUTTON_W = 78;
-
-    private final List<FootballSkill> skills = new ArrayList<>();
+    private List<FootballSkill> skills = List.of();   // todas, na ordem do menu
+    private List<FootballSkill> shown = List.of();    // as desta página
+    private final List<ItemStack> icons = new ArrayList<>();
+    private int page = -1; // -1 = ainda não abriu
     private int left;
     private int top;
 
@@ -32,39 +30,58 @@ public class SkillScreen extends Screen {
 
     @Override
     protected void init() {
-        left = (this.width - PANEL_W) / 2;
-        top = (this.height - PANEL_H) / 2;
-        skills.clear();
-        for (FootballSkill skill : FootballSkill.values()) { // os secretos só entram na lista de quem desbloqueou
-            if (ClientFootballData.unlocked(skill)) {
-                skills.add(skill);
-            }
-        }
-        for (int i = 0; i < skills.size(); i++) {
-            final FootballSkill skill = skills.get(i);
+        left = (this.width - SkillMenu.PANEL_W) / 2;
+        top = (this.height - SkillMenu.PANEL_H) / 2;
+        skills = SkillMenu.order(ClientFootballData::unlocked); // os secretos só entram na lista de quem desbloqueou
+        page = page < 0 ? SkillMenu.pageOf(skills, FootballSkill.byId(ClientFootballData.skill)) : SkillMenu.clampPage(page, skills.size());
+        shown = SkillMenu.page(skills, page);
+        icons.clear();
+        for (int i = 0; i < shown.size(); i++) {
+            final FootballSkill skill = shown.get(i);
+            icons.add(SkillMenu.icon(skill));
             this.addRenderableWidget(Button.builder(Component.translatable(skill.key()), b -> choose(skill))
-                    .bounds(buttonX(i), buttonY(i), BUTTON_W, 18).build());
+                    .bounds(left + SkillMenu.buttonX(i), top + SkillMenu.buttonY(i), SkillMenu.BUTTON_W, SkillMenu.BUTTON_H).build());
         }
+        arrow("<", left + 14, -1);
+        arrow(">", left + SkillMenu.PANEL_W - 14 - SkillMenu.ARROW_W, 1);
     }
 
-    /** Desbloqueou com o menu aberto: a opção nova aparece na hora. */
+    private void arrow(String text, int x, int step) {
+        Button button = this.addRenderableWidget(Button.builder(Component.literal(text), b -> turn(step))
+                .bounds(x, top + SkillMenu.ARROW_Y, SkillMenu.ARROW_W, SkillMenu.ARROW_H).build());
+        button.active = SkillMenu.clampPage(page + step, skills.size()) != page;
+    }
+
+    private boolean turn(int step) {
+        int next = SkillMenu.clampPage(page + step, skills.size());
+        if (next == page) {
+            return false;
+        }
+        page = next;
+        this.rebuildWidgets();
+        return true;
+    }
+
+    /** Desbloqueou com o menu aberto: a opção nova aparece na hora, sem sair da página. */
     @Override
     public void tick() {
-        for (FootballSkill skill : FootballSkill.values()) {
-            if (ClientFootballData.unlocked(skill) && !skills.contains(skill)) {
-                this.rebuildWidgets();
-                return;
-            }
+        if (!SkillMenu.order(ClientFootballData::unlocked).equals(skills)) {
+            this.rebuildWidgets();
         }
     }
 
-    // três colunas: as 21 skills cabem na tela mesmo com a escala de interface grande
-    private int buttonX(int i) {
-        return left + 26 + (i % 3) * 100;
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        return (delta != 0.0D && turn(delta > 0.0D ? -1 : 1)) || super.mouseScrolled(mouseX, mouseY, delta);
     }
 
-    private int buttonY(int i) {
-        return top + 28 + (i / 3) * 20;
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+            turn(key == GLFW.GLFW_KEY_LEFT ? -1 : 1);
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
     }
 
     private void choose(FootballSkill skill) {
@@ -77,40 +94,47 @@ public class SkillScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(g);
-        g.fill(left, top, left + PANEL_W, top + PANEL_H, 0xE0181820);
-        g.renderOutline(left, top, PANEL_W, PANEL_H, 0xFFB0A080);
-        g.drawCenteredString(this.font, this.title, left + PANEL_W / 2, top + 10, 0xFFFFFF);
+        g.fill(left, top, left + SkillMenu.PANEL_W, top + SkillMenu.PANEL_H, 0xE0181820);
+        g.renderOutline(left, top, SkillMenu.PANEL_W, SkillMenu.PANEL_H, 0xFFB0A080);
+        g.drawCenteredString(this.font, this.title, left + SkillMenu.PANEL_W / 2, top + 7, 0xFFFFFF);
+        g.drawCenteredString(this.font, (page + 1) + "/" + SkillMenu.pages(skills.size()),
+                left + SkillMenu.PANEL_W / 2, top + SkillMenu.ARROW_Y + 6, 0xFFFFFF);
 
-        ItemStack[] icons = {new ItemStack(Items.SPIDER_EYE), new ItemStack(Items.SLIME_BALL),
-                new ItemStack(Items.TNT), new ItemStack(Items.BLAZE_POWDER),
-                new ItemStack(Items.RABBIT_FOOT), new ItemStack(Items.ENDER_EYE),
-                new ItemStack(Items.CORNFLOWER), new ItemStack(Items.PRISMARINE_SHARD),
-                new ItemStack(Items.FEATHER), new ItemStack(Items.DRAGON_BREATH),
-                new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.BLACK_DYE),
-                new ItemStack(Items.BROWN_MUSHROOM), new ItemStack(ModItems.KING.get()),
-                new ItemStack(Items.PAPER), new ItemStack(Items.SHIELD),
-                new ItemStack(Items.AMETHYST_SHARD), new ItemStack(ModItems.HALO.get()),
-                new ItemStack(Items.ROTTEN_FLESH), new ItemStack(Items.WHITE_BED), new ItemStack(Items.REDSTONE)}; // na ordem do FootballSkill
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
-        for (int i = 0; i < skills.size(); i++) {
-            g.renderItem(icons[skills.get(i).ordinal()], buttonX(i) - 20, buttonY(i) + 1);
-            if (skills.get(i) == current) {
-                g.renderOutline(buttonX(i) - 2, buttonY(i) - 1, BUTTON_W + 4, 20, 0xFFFFAA00);
+        FootballSkill described = current;
+        for (int i = 0; i < shown.size(); i++) {
+            int x = left + SkillMenu.buttonX(i);
+            int y = top + SkillMenu.buttonY(i);
+            g.renderItem(icons.get(i), x - SkillMenu.ICON, y + 3);
+            if (shown.get(i) == current) {
+                g.renderOutline(x - 2, y - 2, SkillMenu.BUTTON_W + 4, SkillMenu.BUTTON_H + 4, 0xFFFFAA00);
+            }
+            if (mouseX >= x && mouseX < x + SkillMenu.BUTTON_W && mouseY >= y && mouseY < y + SkillMenu.BUTTON_H) {
+                described = shown.get(i); // descrição da skill sob o mouse (ou da escolhida)
             }
         }
         super.render(g, mouseX, mouseY, partialTick);
+        if (described != null) {
+            describe(g, Component.translatable(described.key() + ".desc"));
+        }
+    }
 
-        FootballSkill shown = current;
-        for (int i = 0; i < skills.size(); i++) { // descrição da skill sob o mouse (ou da escolhida)
-            int bx = buttonX(i);
-            int by = buttonY(i);
-            if (mouseX >= bx && mouseX <= bx + BUTTON_W && mouseY >= by && mouseY <= by + 18) {
-                shown = skills.get(i);
-            }
+    /** Até 3 linhas; se o texto for maior, a letra diminui para continuar cabendo no painel. */
+    private void describe(GuiGraphics g, Component text) {
+        int width = SkillMenu.PANEL_W - 20;
+        float scale = 1.0F;
+        List<FormattedCharSequence> lines = this.font.split(text, width);
+        while (lines.size() * 9 * scale > SkillMenu.DESC_H && scale > 0.5F) {
+            scale -= 0.125F;
+            lines = this.font.split(text, (int) (width / scale));
         }
-        if (shown != null) {
-            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 174, PANEL_W - 28, 0xBBBBBB);
+        g.pose().pushPose();
+        g.pose().translate(left + 10, top + SkillMenu.DESC_Y, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        for (int i = 0; i < lines.size(); i++) {
+            g.drawString(this.font, lines.get(i), 0, i * 9, 0xBBBBBB, false);
         }
+        g.pose().popPose();
     }
 
     @Override

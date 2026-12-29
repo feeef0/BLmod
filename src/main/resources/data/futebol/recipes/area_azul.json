@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    { "item": "minecraft:lime_concrete" },
+    { "item": "minecraft:blue_dye" }
+  ],
+  "result": {
+    "item": "futebol:area_azul"
+  }
+}

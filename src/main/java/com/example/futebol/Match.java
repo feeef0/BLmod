@@ -99,6 +99,19 @@ public final class Match {
         return pos;
     }
 
+    /** O Bloco de Times dele fica do mesmo lado do meio de campo que este gol? (goleiro NPC, com time de uniforme) */
+    static boolean defends(ServerPlayer p, BlockPos goal) {
+        CompoundTag tag = p.getPersistentData().getCompound(SPAWN);
+        ServerLevel level = p.serverLevel();
+        BlockPos mid = tag.contains("Pos") && tag.getString("Dim").equals(level.dimension().location().toString()) ? midfieldOf(level, goal) : null;
+        if (mid == null) {
+            return false;
+        }
+        BlockPos spawn = BlockPos.of(tag.getLong("Pos"));
+        return sameField(mid, midfieldOf(level, spawn))
+                && Vec3.atLowerCornerOf(spawn.subtract(mid)).dot(Vec3.atLowerCornerOf(goal.subtract(mid))) > 0.0D;
+    }
+
     private static boolean canMove(ServerPlayer p) {
         return p.isAlive() && !p.isSpectator();
     }

@@ -1,5 +1,6 @@
 package com.example.futebol.client;
 
+import com.example.futebol.BallEntity;
 import com.example.futebol.ClientFootballData;
 import com.example.futebol.FutebolMod;
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,7 @@ public final class StreetVision {
             return;
         }
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (entity == mc.player) {
+            if (entity == mc.player || (entity instanceof BallEntity ball && ball.isHidden())) { // chute do Demônio: sem contorno
                 continue;
             }
             boolean wanted = active && entity.distanceToSqr(mc.player) <= RADIUS * RADIUS;
@@ -55,7 +56,7 @@ public final class StreetVision {
         }
     }
 
-    private static void setGlow(Entity entity, boolean glow) {
+    static void setGlow(Entity entity, boolean glow) {
         byte flags = 0;
         List<SynchedEntityData.DataValue<?>> values = entity.getEntityData().getNonDefaultValues();
         if (values != null) {

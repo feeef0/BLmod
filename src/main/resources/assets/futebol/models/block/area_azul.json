@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "futebol:block/area_azul",
+    "side": "futebol:block/area_lado"
+  }
+}

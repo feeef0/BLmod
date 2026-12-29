@@ -87,7 +87,7 @@ public final class AimLock {
         }
         double reach = FutebolConfig.KICK_REACH.get();
         return !player.level().getEntitiesOfClass(BallEntity.class, player.getBoundingBox().inflate(reach),
-                ball -> !ball.isDead() && ball.distanceToSqr(player) <= reach * reach).isEmpty();
+                ball -> !ball.isDead() && !ball.isHidden() && ball.distanceToSqr(player) <= reach * reach).isEmpty();
     }
 
     private static void apply(LocalPlayer player) {

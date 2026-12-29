@@ -38,6 +38,11 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue KEEPER_DASH_SPEED;
     public static final ForgeConfigSpec.IntValue OUT_RANGE;
 
+    public static final ForgeConfigSpec.DoubleValue KEEPER_NPC_RADIUS;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_NPC_SIGHT;
+    public static final ForgeConfigSpec.IntValue KEEPER_NPC_REACTION;
+    public static final ForgeConfigSpec.DoubleValue KEEPER_NPC_REACH;
+
     public static final ForgeConfigSpec.IntValue RECHARGE_COBRA;
     public static final ForgeConfigSpec.IntValue RECHARGE_CHAMELEON;
     public static final ForgeConfigSpec.IntValue RECHARGE_DESTROYER;
@@ -62,6 +67,7 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue RECHARGE_CROW;
     public static final ForgeConfigSpec.IntValue RECHARGE_DRAGON;
     public static final ForgeConfigSpec.DoubleValue EMPEROR_SPEED;
+    public static final ForgeConfigSpec.DoubleValue MAGE_SHOT_SPEED;
     public static final ForgeConfigSpec.IntValue SHARK_BUFF_SECONDS;
     public static final ForgeConfigSpec.DoubleValue CROW_RANGE;
     public static final ForgeConfigSpec.DoubleValue DRAGON_RANGE;
@@ -79,6 +85,8 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue RECHARGE_ZOMBIE;
     public static final ForgeConfigSpec.IntValue RECHARGE_GENIUS;
     public static final ForgeConfigSpec.IntValue RECHARGE_GHOUL;
+    public static final ForgeConfigSpec.IntValue RECHARGE_DEMON;
+    public static final ForgeConfigSpec.IntValue RECHARGE_DRIBBLER;
     public static final ForgeConfigSpec.DoubleValue ROOK_SPEED;
     public static final ForgeConfigSpec.DoubleValue ROOK_MAX_DISTANCE;
     public static final ForgeConfigSpec.IntValue ROOK_MAX_SECONDS;
@@ -132,6 +140,15 @@ public final class FutebolConfig {
                 .defineInRange("outRange", 160, 16, 1000);
         b.pop();
 
+        b.comment("Goleiro Vermelho e Goleiro Azul (NPC)").push("goleiroNpc");
+        KEEPER_NPC_RADIUS = b.comment("Até quantos blocos do bloco Gol Azul/Vermelho ele anda").defineInRange("npcRadius", 5.0D, 1.0D, 16.0D);
+        KEEPER_NPC_SIGHT = b.comment("Bola a menos blocos que isto do gol dele conta como ataque").defineInRange("npcSight", 16.0D, 4.0D, 40.0D);
+        KEEPER_NPC_REACTION = b.comment("Quanto ele demora para reagir a um chute (ticks; maior = mais fácil fazer gol)")
+                .defineInRange("npcReaction", 10, 0, 40);
+        KEEPER_NPC_REACH = b.comment("Alcance das mãos dele em relação ao de um goleiro jogador (1.0 = igual)")
+                .defineInRange("npcReach", 0.75D, 0.1D, 1.0D);
+        b.pop();
+
         b.comment("Skills de ULT").push("skills");
         RECHARGE_COBRA = recharge(b, "rechargeCobra", "da Cobra", 30);
         RECHARGE_CHAMELEON = recharge(b, "rechargeChameleon", "do Camaleão", 100);
@@ -156,6 +173,7 @@ public final class FutebolConfig {
         RECHARGE_CROW = recharge(b, "rechargeCrow", "do Corvo", 45);
         RECHARGE_DRAGON = recharge(b, "rechargeDragon", "do Dragão", 60);
         EMPEROR_SPEED = b.comment("Velocidade do chute do Imperador").defineInRange("emperorSpeed", 6.0D, 1.0D, 8.0D);
+        MAGE_SHOT_SPEED = b.comment("Velocidade do super chute que o aliado ganha com o passe do Mago").defineInRange("mageShotSpeed", 3.6D, 1.0D, 8.0D);
         SHARK_BUFF_SECONDS = b.comment("Segundos de Velocidade II para o aliado que recebe o passe do Tubarão").defineInRange("sharkBuffTime", 3, 1, 60);
         CROW_RANGE = b.comment("Alcance do teleporte do Corvo (blocos)").defineInRange("crowReach", 6.0D, 1.0D, 15.0D);
         DRAGON_RANGE = b.comment("Alcance do teleporte do Dragão (blocos)").defineInRange("dragonRange", 5.0D, 1.0D, 15.0D);
@@ -171,6 +189,8 @@ public final class FutebolConfig {
         RECHARGE_ZOMBIE = recharge(b, "rechargeZombie", "do Zumbi", 40);
         RECHARGE_GENIUS = recharge(b, "rechargeGenius", "do Gênio Preguiçoso", 35);
         RECHARGE_GHOUL = recharge(b, "rechargeGhoul", "do Ghoul", 50);
+        RECHARGE_DEMON = recharge(b, "rechargeDemon", "do Demônio Traiçoeiro", 30);
+        RECHARGE_DRIBBLER = recharge(b, "rechargeDribbler", "do Monstro dos Dribles", 35);
         ROOK_MAX_DISTANCE = b.comment("Distância máxima da torre do Gotham (blocos)").defineInRange("rookMaxDistance", 20.0D, 1.0D, 500.0D);
         ROOK_SPEED = b.comment("Velocidade da torre do Gotham (blocos por tick; 0.7 = 14 blocos por segundo)").defineInRange("rookSpeed", 0.7D, 0.2D, 1.5D);
         ROOK_MAX_SECONDS = b.comment("Tempo máximo da torre do Gotham se ela não achar parede (segundos)").defineInRange("rookMaxTime", 10, 1, 60);

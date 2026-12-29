@@ -3,10 +3,15 @@ package com.example.futebol;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.DyeColor;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+@Mod.EventBusSubscriber(modid = FutebolMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, FutebolMod.MOD_ID);
@@ -40,6 +45,23 @@ public final class ModEntities {
                     .noSave()
                     .noSummon()
                     .build(new ResourceLocation(FutebolMod.MOD_ID, "o_rei").toString()));
+
+    public static final RegistryObject<EntityType<KeeperNpc>> KEEPER_BLUE = keeper("goleiro_azul", DyeColor.BLUE);
+    public static final RegistryObject<EntityType<KeeperNpc>> KEEPER_RED = keeper("goleiro_vermelho", DyeColor.RED);
+
+    private static RegistryObject<EntityType<KeeperNpc>> keeper(String id, DyeColor color) {
+        return ENTITIES.register(id, () -> EntityType.Builder.<KeeperNpc>of((type, level) -> new KeeperNpc(type, level, color), MobCategory.MISC)
+                .sized(0.6F, 1.8F)
+                .clientTrackingRange(10)
+                .updateInterval(2)
+                .build(new ResourceLocation(FutebolMod.MOD_ID, id).toString()));
+    }
+
+    @SubscribeEvent
+    public static void onAttributes(EntityAttributeCreationEvent event) {
+        event.put(KEEPER_BLUE.get(), KeeperNpc.attributes().build());
+        event.put(KEEPER_RED.get(), KeeperNpc.attributes().build());
+    }
 
     private ModEntities() {}
 }

@@ -3,6 +3,8 @@
   "values": [
     "futebol:bloco_time",
     "futebol:meio_campo",
+    "futebol:area_azul",
+    "futebol:area_vermelha",
     "futebol:fora_azul",
     "futebol:fora_vermelho"
   ]

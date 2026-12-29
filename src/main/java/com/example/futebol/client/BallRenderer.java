@@ -72,7 +72,7 @@ public class BallRenderer extends EntityRenderer<BallEntity> {
     @Override
     public void render(BallEntity ball, float yaw, float partialTick, PoseStack pose,
                        MultiBufferSource buffer, int light) {
-        if (ball.isDead()) {
+        if (ball.isDead() || ball.isHidden()) {
             return;
         }
         float sink = ball.getSharkSink();
