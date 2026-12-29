@@ -78,7 +78,7 @@ public final class FootballClient {
         boolean boots = player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem;
         boolean keeper = Keeper.is(player);
         while (ModKeys.ULT.consumeClick()) {
-            if (boots) {
+            if (boots || keeper) { // sem chuteiras só a do Guardião funciona: o servidor confere
                 ModNetwork.CHANNEL.sendToServer(new UltPacket());
             }
         }
@@ -91,6 +91,7 @@ public final class FootballClient {
         boolean use = boots && physicallyDown(ModKeys.PASS);
         boolean king = player.getMainHandItem().getItem() instanceof KingItem
                 || player.getOffhandItem().getItem() instanceof KingItem;
+        king |= MatchScreen.aimsAtBlock(mc, player); // Bloco de Times e de Partida: o clique vai para o bloco
         boolean tackle = physicallyDown(ModKeys.TACKLE);
         boolean dash = boots && physicallyDown(ModKeys.DASH);
         boolean high = physicallyDown(ModKeys.LOB);

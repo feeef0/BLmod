@@ -1,0 +1,80 @@
+package com.example.futebol;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Blocos de Partida de uma dimensão: tempo escolhido, placar e relógio (salvos com o mundo). */
+public class MatchData extends SavedData {
+    private static final String NAME = "futebol_partidas";
+
+    public static final int MIN_SECONDS = 30;
+    public static final int MAX_SECONDS = 3600;
+    private static final int DEFAULT_SECONDS = 300;
+
+    static final class Entry {
+        final BlockPos pos;
+        int seconds = DEFAULT_SECONDS;
+        boolean running;
+        int left; // ticks que faltam
+        int red;
+        int blue;
+        BlockPos mid = BlockPos.ZERO; // meio de campo desta partida
+        @Nullable ServerBossEvent bar; // não é salva: volta sozinha
+
+        Entry(BlockPos pos) {
+            this.pos = pos.immutable();
+        }
+    }
+
+    final Map<BlockPos, Entry> entries = new HashMap<>();
+
+    public static MatchData get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(MatchData::load, MatchData::new, NAME);
+    }
+
+    Entry at(BlockPos pos) {
+        return entries.computeIfAbsent(pos.immutable(), Entry::new);
+    }
+
+    public static MatchData load(CompoundTag tag) {
+        MatchData data = new MatchData();
+        for (Tag t : tag.getList("Matches", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            Entry e = data.at(BlockPos.of(c.getLong("Pos")));
+            e.seconds = Math.max(MIN_SECONDS, Math.min(MAX_SECONDS, c.getInt("Seconds")));
+            e.running = c.getBoolean("Running");
+            e.left = c.getInt("Left");
+            e.red = c.getInt("Red");
+            e.blue = c.getInt("Blue");
+            e.mid = BlockPos.of(c.getLong("Mid"));
+        }
+        return data;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        ListTag list = new ListTag();
+        for (Entry e : entries.values()) {
+            CompoundTag c = new CompoundTag();
+            c.putLong("Pos", e.pos.asLong());
+            c.putInt("Seconds", e.seconds);
+            c.putBoolean("Running", e.running);
+            c.putInt("Left", e.left);
+            c.putInt("Red", e.red);
+            c.putInt("Blue", e.blue);
+            c.putLong("Mid", e.mid.asLong());
+            list.add(c);
+        }
+        tag.put("Matches", list);
+        return tag;
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "futebol:block/bloco_partida"
+    }
+  }
+}

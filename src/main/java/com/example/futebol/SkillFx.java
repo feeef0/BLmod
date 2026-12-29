@@ -38,6 +38,10 @@ public final class SkillFx {
     public static final DustParticleOptions BLUE = dust(0.05F, 0.3F, 1.0F, 1.8F);
     public static final DustParticleOptions BLACK = dust(0.02F, 0.02F, 0.04F, 1.6F);
     public static final DustParticleOptions PURPLE_DARK = dust(0.15F, 0.02F, 0.22F, 1.2F);
+    /** Corvo: asas roxas com a borda mais clara. */
+    public static final DustParticleOptions CROW = dust(0.45F, 0.05F, 0.85F, 1.6F);
+    public static final DustParticleOptions CROW_EDGE = dust(0.75F, 0.35F, 1.0F, 1.2F);
+    public static final DustParticleOptions GOLD = dust(1.0F, 0.9F, 0.0F, 1.2F);
     public static final DustParticleOptions PINK_DARK = dust(0.75F, 0.0F, 0.4F, 1.8F);
 
     public static final DustParticleOptions BROWN = dust(0.4F, 0.22F, 0.05F, 1.8F);
@@ -125,7 +129,7 @@ public final class SkillFx {
 
     // ----------------------------------------------------------------- corvo
 
-    /** Duas asas pretas abertas nas costas do jogador, mais penas no lugar de onde ele saiu. */
+    /** Duas asas roxas abertas nas costas do jogador, mais penas no lugar de onde ele saiu. */
     public static void crow(ServerPlayer p, Vec3 from) {
         ServerLevel level = p.serverLevel();
         double yaw = Math.toRadians(p.getYRot());
@@ -140,12 +144,12 @@ public final class SkillFx {
                 double length = 0.25D + 0.85D * Math.sin(t * Math.PI) + (i % 2) * 0.2D; // penas
                 for (double d = 0.0D; d <= length; d += 0.18D) {
                     Vec3 q = root.add(side.scale(wing * out)).add(back.scale(t * 0.35D)).add(0.0D, top - d, 0.0D);
-                    dot(level, d == 0.0D ? PURPLE_DARK : BLACK, q);
+                    dot(level, d == 0.0D ? CROW_EDGE : CROW, q);
                 }
             }
         }
-        level.sendParticles(BLACK, from.x, from.y + 1.0D, from.z, 40, 0.35D, 0.6D, 0.35D, 0.0D);
-        level.sendParticles(ParticleTypes.SQUID_INK, from.x, from.y + 1.0D, from.z, 15, 0.2D, 0.4D, 0.2D, 0.05D);
+        level.sendParticles(CROW, from.x, from.y + 1.0D, from.z, 40, 0.35D, 0.6D, 0.35D, 0.0D);
+        level.sendParticles(ParticleTypes.DRAGON_BREATH, from.x, from.y + 1.0D, from.z, 15, 0.2D, 0.4D, 0.2D, 0.05D);
         level.playSound(null, p.blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 1.2F, 0.7F);
         level.playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 0.8F);
     }
@@ -228,6 +232,23 @@ public final class SkillFx {
                 p.getX(), y, p.getZ(), 30, 0.2D, 0.25D, 0.2D, 0.1D);
         level.playSound(null, p, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2F, 1.2F);
         level.playSound(null, p, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.7F);
+    }
+
+    /** Usou a Auréola Divina: círculo de luz amarela descendo sobre a cabeça. */
+    public static void haloEnter(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        double y = p.getY() + p.getBbHeight();
+        for (int i = 0; i < 24; i++) {
+            double turn = i * Math.PI / 12.0D;
+            for (int ring = 0; ring < 3; ring++) {
+                double r = 0.45D + ring * 0.35D;
+                level.sendParticles(GOLD, p.getX() + Math.cos(turn) * r, y + 0.2D + ring * 0.45D, p.getZ() + Math.sin(turn) * r,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        }
+        level.sendParticles(ParticleTypes.END_ROD, p.getX(), y + 0.3D, p.getZ(), 40, 0.3D, 0.3D, 0.3D, 0.08D);
+        level.playSound(null, p, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 1.5F);
+        level.playSound(null, p, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.2F);
     }
 
     /** Pedaços do chão e poeira saindo da base da torre. */

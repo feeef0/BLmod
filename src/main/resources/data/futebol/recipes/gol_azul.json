@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SSS",
+    "SCS",
+    "SSS"
+  ],
+  "key": {
+    "S": {
+      "item": "futebol:gol"
+    },
+    "C": {
+      "item": "minecraft:blue_dye"
+    }
+  },
+  "result": {
+    "item": "futebol:gol_azul",
+    "count": 8
+  }
+}

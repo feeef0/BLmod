@@ -25,6 +25,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GLOVES_BLUE.get());
                         output.accept(ModItems.GLOVES_RED.get());
                         output.accept(ModItems.GLASSES.get());
+                        output.accept(ModItems.HALO.get());
                         output.accept(ModItems.JERSEY_TAXERS.get());
                         output.accept(ModItems.JERSEY_BASTARD.get());
                         output.accept(ModItems.JERSEY_UBERS.get());
@@ -37,7 +38,11 @@ public final class ModCreativeTabs {
                             output.accept(vest);
                         }
                         output.accept(ModItems.GOAL.get());
+                        output.accept(ModItems.GOAL_RED.get());
+                        output.accept(ModItems.GOAL_BLUE.get());
                         output.accept(ModItems.MIDFIELD.get());
+                        output.accept(ModItems.TEAM.get());
+                        output.accept(ModItems.MATCH.get());
                         output.accept(ModItems.OUT_BLUE.get());
                         output.accept(ModItems.OUT_RED.get());
                     })

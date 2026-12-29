@@ -28,6 +28,14 @@ public final class ModItems {
             () -> new BlockItem(ModBlocks.OUT_BLUE.get(), new Item.Properties()));
     public static final RegistryObject<Item> OUT_RED = ITEMS.register("fora_vermelho",
             () -> new BlockItem(ModBlocks.OUT_RED.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GOAL_RED = ITEMS.register("gol_vermelho",
+            () -> new BlockItem(ModBlocks.GOAL_RED.get(), new Item.Properties()));
+    public static final RegistryObject<Item> GOAL_BLUE = ITEMS.register("gol_azul",
+            () -> new BlockItem(ModBlocks.GOAL_BLUE.get(), new Item.Properties()));
+    public static final RegistryObject<Item> TEAM = ITEMS.register("bloco_time",
+            () -> new BlockItem(ModBlocks.TEAM.get(), new Item.Properties()));
+    public static final RegistryObject<Item> MATCH = ITEMS.register("bloco_partida",
+            () -> new BlockItem(ModBlocks.MATCH.get(), new Item.Properties()));
 
     /** Aparece no rosto durante o Estilo de Rua. */
     public static final RegistryObject<Item> GLASSES = ITEMS.register("oculos",
@@ -36,6 +44,10 @@ public final class ModItems {
     /** Item secreto: fora da aba criativa e do livro de receitas (veja KingRecipe). */
     public static final RegistryObject<Item> KING = ITEMS.register("o_rei",
             () -> new KingItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    /** Libera o personagem secreto General Divino. */
+    public static final RegistryObject<Item> HALO = ITEMS.register("aureola_divina",
+            () -> new HaloItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
     public static final RegistryObject<Item> JERSEY_TAXERS = jersey("taxers", 0);
     public static final RegistryObject<Item> JERSEY_BASTARD = jersey("bastard", 1);

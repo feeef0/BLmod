@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "futebol:bloco_time",
+    "futebol:meio_campo",
+    "futebol:fora_azul",
+    "futebol:fora_vermelho"
+  ]
+}

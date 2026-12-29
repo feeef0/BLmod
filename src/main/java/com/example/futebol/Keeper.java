@@ -84,7 +84,7 @@ public final class Keeper {
     static double grab(ServerPlayer p, AABB ball, double speed) {
         boolean diving = FootballManager.isDiving(p.getUUID());
         boolean ready = diving || inStance(p);
-        if (speed > (ready ? MAX_SPEED_READY : MAX_SPEED)) {
+        if (speed > (ready ? MAX_SPEED_READY : MAX_SPEED) || NewSkills.heading(p, ball.minY)) {
             return -1.0D;
         }
         double reach = (diving ? FutebolConfig.KEEPER_DIVE_REACH : ready ? FutebolConfig.KEEPER_STANCE_REACH : FutebolConfig.KEEPER_REACH).get();
@@ -177,6 +177,10 @@ public final class Keeper {
         }
         BallEntity ball = FootballManager.playableBall(p);
         if (ball == null || !FootballManager.ready(PASS_CD, p, 8)) {
+            return;
+        }
+        if (NewSkills.magePass(p, ball)) {
+            FootballManager.sync(p);
             return;
         }
         ServerPlayer ally = receiver(p);

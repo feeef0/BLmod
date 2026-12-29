@@ -13,5 +13,8 @@ public final class ModRecipes {
     public static final RegistryObject<RecipeSerializer<KingRecipe>> KING = SERIALIZERS.register("o_rei",
             () -> new SimpleCraftingRecipeSerializer<>(KingRecipe::new));
 
+    public static final RegistryObject<RecipeSerializer<HaloRecipe>> HALO = SERIALIZERS.register("aureola_divina",
+            () -> new SimpleCraftingRecipeSerializer<>(HaloRecipe::new));
+
     private ModRecipes() {}
 }

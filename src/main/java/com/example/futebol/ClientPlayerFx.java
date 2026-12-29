@@ -3,7 +3,7 @@ package com.example.futebol;
 import java.util.HashMap;
 import java.util.Map;
 
-/** No cliente: quais jogadores estão azuis (1) ou de óculos (2). Expira sozinho. Sem imports de cliente. */
+/** No cliente: quais jogadores estão azuis (1), de óculos (2), de auréola (4) e com ela girando (8). Expira sozinho. Sem imports de cliente. */
 public final class ClientPlayerFx {
     private static final Map<Integer, long[]> STATE = new HashMap<>();
 

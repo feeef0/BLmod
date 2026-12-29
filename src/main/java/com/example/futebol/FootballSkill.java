@@ -3,7 +3,8 @@ package com.example.futebol;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public enum FootballSkill {
-    COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge"), GOTHAM("gotham");
+    COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge"), GOTHAM("gotham"),
+    JOKER("coringa"), GUARDIAN("guardiao"), MAGE("mago"), GENERAL("general");
 
     private final String id;
 
@@ -21,7 +22,7 @@ public enum FootballSkill {
 
     /** Só aparece no menu de quem desbloqueou com o item "O Rei". */
     public boolean isSecret() {
-        return this == GOTHAM;
+        return this == GOTHAM || this == GENERAL;
     }
 
     /** Segundos para a barra da ULT ir de 0 a 100%. */
@@ -45,6 +46,10 @@ public enum FootballSkill {
             case BELO: return FutebolConfig.RECHARGE_BELO;
             case MONK: return FutebolConfig.RECHARGE_MONK;
             case GOTHAM: return FutebolConfig.RECHARGE_GOTHAM;
+            case JOKER: return FutebolConfig.RECHARGE_JOKER;
+            case GUARDIAN: return FutebolConfig.RECHARGE_GUARDIAN;
+            case MAGE: return FutebolConfig.RECHARGE_MAGE;
+            case GENERAL: return FutebolConfig.RECHARGE_GENERAL;
             default: return FutebolConfig.RECHARGE_STREET;
         }
     }

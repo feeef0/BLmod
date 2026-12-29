@@ -69,6 +69,10 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue RECHARGE_BELO;
     public static final ForgeConfigSpec.IntValue RECHARGE_MONK;
     public static final ForgeConfigSpec.IntValue RECHARGE_GOTHAM;
+    public static final ForgeConfigSpec.IntValue RECHARGE_JOKER;
+    public static final ForgeConfigSpec.IntValue RECHARGE_GUARDIAN;
+    public static final ForgeConfigSpec.IntValue RECHARGE_MAGE;
+    public static final ForgeConfigSpec.IntValue RECHARGE_GENERAL;
     public static final ForgeConfigSpec.DoubleValue ROOK_SPEED;
     public static final ForgeConfigSpec.IntValue ROOK_MAX_SECONDS;
 
@@ -120,14 +124,14 @@ public final class FutebolConfig {
         b.pop();
 
         b.comment("Skills de ULT").push("skills");
-        RECHARGE_COBRA = recharge(b, "cooldownCobra", "da Cobra");
-        RECHARGE_CHAMELEON = recharge(b, "cooldownChameleon", "do Camaleão");
-        RECHARGE_DESTROYER = recharge(b, "cooldownDestroyer", "do Destruidor");
-        RECHARGE_LION = recharge(b, "cooldownLion", "do Leão");
+        RECHARGE_COBRA = recharge(b, "rechargeCobra", "da Cobra", 30);
+        RECHARGE_CHAMELEON = recharge(b, "rechargeChameleon", "do Camaleão", 100);
+        RECHARGE_DESTROYER = recharge(b, "rechargeDestroyer", "do Destruidor", 10);
+        RECHARGE_LION = recharge(b, "rechargeLion", "do Leão", 60);
         COBRA_RADIUS = b.comment("Raio (blocos) em que a Cobra rouba a bola").defineInRange("cobraReach", 4.0D, 1.0D, 15.0D);
         COBRA_BLIND_SECONDS = b.comment("Segundos de cegueira do adversário").defineInRange("cobraBlindTime", 3, 1, 60);
-        RECHARGE_LEOPARD = recharge(b, "cooldownLeopard", "do Leopardo");
-        RECHARGE_STREET = recharge(b, "cooldownStreet", "do Estilo de Rua");
+        RECHARGE_LEOPARD = recharge(b, "rechargeLeopard", "do Leopardo", 100);
+        RECHARGE_STREET = recharge(b, "rechargeStreet", "do Estilo de Rua", 60);
         LEOPARD_SECONDS = b.comment("Duração do Leopardo (segundos)").defineInRange("leopardTime", 20, 1, 600);
         LEOPARD_SLOW_SECONDS = b.comment("Lentidão depois do Leopardo (segundos)").defineInRange("leopardTiredTime", 5, 0, 600);
         STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetTime", 30, 1, 600);
@@ -137,19 +141,23 @@ public final class FutebolConfig {
         LION_DAMAGE = b.comment("Dano do chute do Leão (2 = 1 coração)").defineInRange("lionDamage", 10.0D, 0.0D, 100.0D);
         LEOPARD_KICK_BOOST = b.comment("Multiplicador da força do chute durante o Leopardo").defineInRange("leopardKickBoost", 1.5D, 1.0D, 3.0D);
         LION_ARMED_SECONDS = b.comment("Tempo para dar o chute do Leão depois de ativar (segundos)").defineInRange("lionArmedSeconds", 15, 1, 120);
-        RECHARGE_EMPEROR = recharge(b, "cooldownEmperor", "do Imperador");
-        RECHARGE_SHARK = recharge(b, "cooldownShark", "do Tubarão");
-        RECHARGE_CROW = recharge(b, "cooldownCrow", "do Corvo");
-        RECHARGE_DRAGON = recharge(b, "cooldownDragon", "do Dragão");
+        RECHARGE_EMPEROR = recharge(b, "rechargeEmperor", "do Imperador", 60);
+        RECHARGE_SHARK = recharge(b, "rechargeShark", "do Tubarão", 40);
+        RECHARGE_CROW = recharge(b, "rechargeCrow", "do Corvo", 45);
+        RECHARGE_DRAGON = recharge(b, "rechargeDragon", "do Dragão", 60);
         EMPEROR_SPEED = b.comment("Velocidade do chute do Imperador").defineInRange("emperorSpeed", 6.0D, 1.0D, 8.0D);
         SHARK_BUFF_SECONDS = b.comment("Segundos de Velocidade II para o aliado que recebe o passe do Tubarão").defineInRange("sharkBuffTime", 3, 1, 60);
         CROW_RANGE = b.comment("Alcance do teleporte do Corvo (blocos)").defineInRange("crowReach", 6.0D, 1.0D, 15.0D);
         DRAGON_RANGE = b.comment("Alcance do teleporte do Dragão (blocos)").defineInRange("dragonRange", 5.0D, 1.0D, 15.0D);
         DRAGON_SPEED = b.comment("Velocidade do chute do Dragão").defineInRange("dragonSpeed", 4.0D, 1.0D, 8.0D);
-        RECHARGE_NINJA = recharge(b, "cooldownNinja", "do Ninja");
-        RECHARGE_BELO = recharge(b, "cooldownBelo", "do Belo");
-        RECHARGE_MONK = recharge(b, "cooldownMonk", "do Monge");
-        RECHARGE_GOTHAM = recharge(b, "cooldownGotham", "do Gotham");
+        RECHARGE_NINJA = recharge(b, "rechargeNinja", "do Ninja", 35);
+        RECHARGE_BELO = recharge(b, "rechargeBelo", "do Belo", 20);
+        RECHARGE_MONK = recharge(b, "rechargeMonk", "do Monge", 180);
+        RECHARGE_GOTHAM = recharge(b, "rechargeGotham", "do Gotham", 100);
+        RECHARGE_JOKER = recharge(b, "rechargeJoker", "do Carta Coringa", 30);
+        RECHARGE_GUARDIAN = recharge(b, "rechargeGuardian", "do Guardião", 40);
+        RECHARGE_MAGE = recharge(b, "rechargeMage", "do Mago", 40);
+        RECHARGE_GENERAL = recharge(b, "rechargeGeneral", "do General Divino", 45);
         ROOK_SPEED = b.comment("Velocidade da torre do Gotham (blocos por tick; 0.7 = 14 blocos por segundo)").defineInRange("rookSpeed", 0.7D, 0.2D, 1.5D);
         ROOK_MAX_SECONDS = b.comment("Tempo máximo da torre do Gotham se ela não achar parede (segundos)").defineInRange("rookMaxTime", 10, 1, 60);
         ARMED_SECONDS = b.comment("Tempo para usar o chute do Imperador ou o passe do Tubarão depois de ativar (segundos)").defineInRange("armedSeconds", 15, 1, 120);
@@ -159,8 +167,8 @@ public final class FutebolConfig {
     }
 
     /** Tempo para a barra da ULT ir de 0 a 100% (também muda pelo /futebol skill <nome> <segundos>). */
-    private static ForgeConfigSpec.IntValue recharge(ForgeConfigSpec.Builder b, String key, String skill) {
-        return b.comment("Segundos para carregar a ULT " + skill).defineInRange(key, 10, 1, 3600);
+    private static ForgeConfigSpec.IntValue recharge(ForgeConfigSpec.Builder b, String key, String skill, int seconds) {
+        return b.comment("Segundos para carregar a ULT " + skill).defineInRange(key, seconds, 1, 3600);
     }
 
     private FutebolConfig() {}

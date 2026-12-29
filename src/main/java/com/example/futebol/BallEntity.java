@@ -22,8 +22,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -67,9 +69,13 @@ public class BallEntity extends Entity {
     private final List<ServerPlayer> keepers = new ArrayList<>(2); // goleiros que alcançam a bola neste tick
     private int noControlTicks;
     private int deadTicks;
+    private boolean afterGoal;           // morreu num gol: quando voltar, os jogadores voltam para o Bloco de Times
     private int emperorTicks;           // chute do Imperador em voo
     @Nullable private UUID sharkTarget;  // aliado que vai receber o passe do Tubarão
     private int sharkTicks;
+    private boolean mageShot;           // o chute em voo (emperorTicks) é o super chute do Mago: efeito roxo
+    @Nullable private UUID mageTarget;   // aliado marcado pelo Mago
+    private int mageTicks;
     private final Set<UUID> hitByShot = new HashSet<>();
 
     public BallEntity(EntityType<? extends BallEntity> type, Level level) {
@@ -140,6 +146,10 @@ public class BallEntity extends Entity {
         }
         if (holder != null) {
             tickHeld(level);
+            return;
+        }
+        if (mageTarget != null) { // passe do Mago: ninguém pega no caminho
+            tickMage(level);
             return;
         }
         forgetDropper(level);
@@ -531,8 +541,15 @@ public class BallEntity extends Entity {
 
     /** Com o Estilo de Rua, quem está com a bola não pode ser desarmado por ninguém. */
     private boolean isStreetLocked(ServerPlayer other) {
-        return controller != null && !controller.equals(other.getUUID())
-                && FootballManager.isStreetActive(controller, level().getGameTime());
+        if (controller == null || controller.equals(other.getUUID())) {
+            return false;
+        }
+        long now = level().getGameTime();
+        if (FootballManager.isStreetActive(controller, now)) {
+            return true;
+        }
+        ServerPlayer owner = ((ServerLevel) level()).getServer().getPlayerList().getPlayer(controller);
+        return owner != null && NewSkills.mageLocked(owner, now); // Imperador com o super chute do Mago
     }
 
     /** Só no cliente: brilha apenas para quem está com o Estilo de Rua. */
@@ -563,32 +580,42 @@ public class BallEntity extends Entity {
     // ------------------------------------------------------------ gol e fora
 
     private boolean checkGoal(ServerLevel level) {
-        if (!isInNet(level)) {
+        GoalBlock net = netAt(level);
+        if (net == null) {
             netSafe = false;
             return false;
         }
         if (netSafe) {
             return false;
         }
-        score(level);
+        score(level, net);
         return true;
     }
 
-    /** Encostando em algum bloco de rede. */
     private boolean isInNet(ServerLevel level) {
+        return netAt(level) != null;
+    }
+
+    /** Rede em que ela está encostando, ou null. Entre uma normal e uma colorida vale a colorida, que conta no placar. */
+    @Nullable
+    private GoalBlock netAt(ServerLevel level) {
+        GoalBlock found = null;
         AABB b = getBoundingBox();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = Mth.floor(b.minX); x <= Mth.floor(b.maxX); x++) {
             for (int y = Mth.floor(b.minY); y <= Mth.floor(b.maxY); y++) {
                 for (int z = Mth.floor(b.minZ); z <= Mth.floor(b.maxZ); z++) {
                     p.set(x, y, z);
-                    if (level.getBlockState(p).getBlock() instanceof GoalBlock) {
-                        return true;
+                    if (level.getBlockState(p).getBlock() instanceof GoalBlock net) {
+                        if (net.color() != null) {
+                            return net;
+                        }
+                        found = net;
                     }
                 }
             }
         }
-        return false;
+        return found;
     }
 
     /**
@@ -619,13 +646,21 @@ public class BallEntity extends Entity {
         return true;
     }
 
-    private void score(ServerLevel level) {
+    private void score(ServerLevel level, GoalBlock net) {
         ServerPlayer scorer = lastToucher != null ? level.getServer().getPlayerList().getPlayer(lastToucher) : null;
         Component name = scorer != null ? scorer.getDisplayName() : Component.literal("?");
         level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.futebol.goal", name), false);
         level.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 0.3D, getZ(), 40, 0.5D, 0.5D, 0.5D, 0.15D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 2.0F, 1.0F);
+        Match.goal(level, blockPosition(), net.color());
         killBall(60);
+        afterGoal = true;
+    }
+
+    /** Partida começou ou acabou: volta agora para o meio de campo, esteja em que estado estiver. */
+    void reset(ServerLevel level, BlockPos mid) {
+        killBall(0);
+        revive(level, mid);
     }
 
     /** Bola "morta": some e, depois de um tempo, reaparece no meio campo mais próximo. */
@@ -658,6 +693,19 @@ public class BallEntity extends Entity {
             deadTicks = 20; // espera o chunk carregar
             return;
         }
+        boolean goal = afterGoal;
+        revive(level, mid);
+        if (goal) {
+            Match.afterGoal(level, mid);
+        }
+    }
+
+    void cancelReturn() {
+        afterGoal = false;
+    }
+
+    private void revive(ServerLevel level, BlockPos mid) {
+        afterGoal = false;
         setPos(mid.getX() + 0.5D, mid.getY() + 1.0D, mid.getZ() + 0.5D);
         setDeltaMovement(0.0D, 0.25D, 0.0D);
         lastToucher = null;
@@ -672,12 +720,24 @@ public class BallEntity extends Entity {
     /** Chamado logo depois do launch. */
     public void startEmperor() {
         emperorTicks = 60;
+        mageShot = false;
         ServerLevel level = (ServerLevel) level();
         SkillFx.blast(level, position().add(0.0D, 0.3D, 0.0D));
     }
 
+    /** Super chute dado pelo Mago: voa como o do Imperador, em roxo. Chamado logo depois do launch. */
+    public void startMageShot() {
+        emperorTicks = 60;
+        mageShot = true;
+        NewSkills.mageBlast((ServerLevel) level(), position().add(0.0D, 0.3D, 0.0D));
+    }
+
     private void emperorTick(ServerLevel level) {
-        SkillFx.emperorTrail(level, position().add(0.0D, 0.3D, 0.0D));
+        if (mageShot) {
+            NewSkills.mageTrail(level, new Vec3(xo, yo, zo), position());
+        } else {
+            SkillFx.emperorTrail(level, position().add(0.0D, 0.3D, 0.0D));
+        }
         ServerPlayer shooter = lastToucher != null ? level.getServer().getPlayerList().getPlayer(lastToucher) : null;
         boolean hit = !level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4D),
                 e -> e != shooter && !e.isSpectator() && (shooter == null || !Teams.sameTeam(shooter, e))).isEmpty();
@@ -692,7 +752,103 @@ public class BallEntity extends Entity {
             return;
         }
         emperorTicks = 0;
-        SkillFx.blast(level, position().add(0.0D, 0.3D, 0.0D));
+        if (mageShot) {
+            NewSkills.mageBlast(level, position().add(0.0D, 0.3D, 0.0D));
+        } else {
+            SkillFx.blast(level, position().add(0.0D, 0.3D, 0.0D));
+        }
+    }
+
+    // ------------------------------------------------------------------ mago
+
+    private static final double MAGE_SPEED = 2.5D;
+
+    /** Passe reto e muito rápido até o pé do aliado marcado. */
+    public void startMage(ServerPlayer passer, ServerPlayer ally) {
+        launch(Vec3.ZERO, passer, false);
+        mageTarget = ally.getUUID();
+        mageTicks = 60;
+        this.setOnGround(false);
+    }
+
+    private void tickMage(ServerLevel level) {
+        ServerPlayer ally = level.getServer().getPlayerList().getPlayer(mageTarget);
+        if (--mageTicks <= 0 || ally == null || !ally.isAlive() || ally.isSpectator() || ally.level() != level) {
+            mageTarget = null;
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        Vec3 from = position();
+        Vec3 to = ally.position().add(0.0D, 0.05D, 0.0D).subtract(from);
+        double dist = to.length();
+        double run = Math.min(MAGE_SPEED, dist);
+        int steps = Math.max(1, (int) Math.ceil(run / 0.4D));
+        Vec3 step = dist < 1.0E-4D ? Vec3.ZERO : to.scale(run / dist / steps);
+        for (int i = 0; i < steps; i++) {
+            Vec3 before = position();
+            move(MoverType.SELF, step);
+            Vec3 moved = position().subtract(before);
+            boolean blocked = Math.abs(moved.x - step.x) > 1.0E-5D || Math.abs(moved.z - step.z) > 1.0E-5D;
+            if (blocked) { // degrau de 1 bloco: passa por cima; parede: o passe acaba ali
+                if (!level.noCollision(this, getBoundingBox().move(step.x, 1.05D, step.z))) {
+                    mageTarget = null;
+                    setDeltaMovement(Vec3.ZERO);
+                    return;
+                }
+                setPos(getX() + step.x, getY() + 1.05D, getZ() + step.z);
+            }
+            double dx = ally.getX() - getX();
+            double dz = ally.getZ() - getZ();
+            if (dx * dx + dz * dz < 1.0D && Math.abs(ally.getY() - getY()) < 2.0D) { // chegou no pé
+                NewSkills.mageTrail(level, from, position());
+                if (FootballManager.hasBoots(ally)) {
+                    stolenBy(ally);
+                    NewSkills.mageArrived(ally);
+                } else {
+                    mageTarget = null;
+                    setDeltaMovement(Vec3.ZERO);
+                }
+                return;
+            }
+            if (checkGoal(level)) {
+                return;
+            }
+        }
+        setDeltaMovement(step.scale(steps));
+        NewSkills.mageTrail(level, from, position());
+    }
+
+    // -------------------------------------------------------------- guardião
+
+    /** Solta de verdade: não está com ninguém, nem na torre, nem num passe teleguiado. */
+    public boolean isFree() {
+        return holder == null && controller == null && sharkTarget == null && mageTarget == null && !isPassenger();
+    }
+
+    /** Onde ela vai estar em cada um dos próximos ticks, até bater em alguma coisa. Repete a conta de physics. */
+    public List<Vec3> path(int ticks) {
+        List<Vec3> path = new ArrayList<>(ticks + 1);
+        Vec3 at = position();
+        Vec3 v = getDeltaMovement();
+        path.add(at);
+        double normalAir = FutebolConfig.BALL_AIR_DRAG.get();
+        for (int i = 0; i < ticks; i++) {
+            boolean emperor = emperorTicks > i;
+            if (curveTicks > i) {
+                v = v.add(curve);
+            }
+            double air = emperor ? 0.995D : normalAir;
+            v = v.add(0.0D, -(emperor ? 0.012D : GRAVITY), 0.0D).multiply(air, 0.99D, air);
+            Vec3 next = at.add(v);
+            HitResult hit = level().clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (hit.getType() != HitResult.Type.MISS) {
+                path.add(hit.getLocation());
+                break;
+            }
+            path.add(next);
+            at = next;
+        }
+        return path;
     }
 
     // --------------------------------------------------------------- tubarão
@@ -713,6 +869,7 @@ public class BallEntity extends Entity {
     }
 
     private void endShark() {
+        mageTarget = null; // o passe do Mago acaba nas mesmas situações
         if (sharkTarget == null) {
             return;
         }
@@ -878,6 +1035,7 @@ public class BallEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         setDead(tag.getBoolean("Dead"));
         deadTicks = tag.getInt("DeadTicks");
+        afterGoal = tag.getBoolean("AfterGoal");
         netSafe = tag.getBoolean("NetSafe"); // fechou o mundo com o goleiro segurando a bola dentro da rede
     }
 
@@ -885,6 +1043,7 @@ public class BallEntity extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Dead", isDead());
         tag.putInt("DeadTicks", deadTicks);
+        tag.putBoolean("AfterGoal", afterGoal);
         tag.putBoolean("NetSafe", netSafe);
     }
 }

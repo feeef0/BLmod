@@ -17,10 +17,10 @@ import java.util.List;
 
 /** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
-    private static final int PANEL_W = 300;
-    private static final int PANEL_H = 218;
+    private static final int PANEL_W = 316;
+    private static final int PANEL_H = 200;
 
-    private static final int BUTTON_W = 114;
+    private static final int BUTTON_W = 78;
 
     private final List<FootballSkill> skills = new ArrayList<>();
     private int left;
@@ -35,8 +35,8 @@ public class SkillScreen extends Screen {
         left = (this.width - PANEL_W) / 2;
         top = (this.height - PANEL_H) / 2;
         skills.clear();
-        for (FootballSkill skill : FootballSkill.values()) { // o Gotham só entra na lista de quem desbloqueou
-            if (!skill.isSecret() || ClientFootballData.gotham) {
+        for (FootballSkill skill : FootballSkill.values()) { // os secretos só entram na lista de quem desbloqueou
+            if (ClientFootballData.unlocked(skill)) {
                 skills.add(skill);
             }
         }
@@ -50,18 +50,21 @@ public class SkillScreen extends Screen {
     /** Desbloqueou com o menu aberto: a opção nova aparece na hora. */
     @Override
     public void tick() {
-        if (ClientFootballData.gotham && !skills.contains(FootballSkill.GOTHAM)) {
-            this.rebuildWidgets();
+        for (FootballSkill skill : FootballSkill.values()) {
+            if (ClientFootballData.unlocked(skill) && !skills.contains(skill)) {
+                this.rebuildWidgets();
+                return;
+            }
         }
     }
 
-    // duas colunas: cabe na tela mesmo com a escala de interface grande
+    // três colunas: as 18 skills cabem na tela mesmo com a escala de interface grande
     private int buttonX(int i) {
-        return left + 30 + (i % 2) * 144;
+        return left + 26 + (i % 3) * 100;
     }
 
     private int buttonY(int i) {
-        return top + 28 + (i / 2) * 20;
+        return top + 28 + (i / 3) * 20;
     }
 
     private void choose(FootballSkill skill) {
@@ -84,7 +87,9 @@ public class SkillScreen extends Screen {
                 new ItemStack(Items.CORNFLOWER), new ItemStack(Items.PRISMARINE_SHARD),
                 new ItemStack(Items.FEATHER), new ItemStack(Items.DRAGON_BREATH),
                 new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.BLACK_DYE),
-                new ItemStack(Items.BROWN_MUSHROOM), new ItemStack(ModItems.KING.get())}; // na ordem do FootballSkill
+                new ItemStack(Items.BROWN_MUSHROOM), new ItemStack(ModItems.KING.get()),
+                new ItemStack(Items.PAPER), new ItemStack(Items.SHIELD),
+                new ItemStack(Items.AMETHYST_SHARD), new ItemStack(ModItems.HALO.get())}; // na ordem do FootballSkill
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
         for (int i = 0; i < skills.size(); i++) {
             g.renderItem(icons[skills.get(i).ordinal()], buttonX(i) - 20, buttonY(i) + 1);
@@ -103,7 +108,7 @@ public class SkillScreen extends Screen {
             }
         }
         if (shown != null) {
-            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 170, PANEL_W - 28, 0xBBBBBB);
+            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 154, PANEL_W - 28, 0xBBBBBB);
         }
     }
 

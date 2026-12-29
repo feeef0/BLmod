@@ -57,6 +57,7 @@ public final class FootballManager {
     private static final Map<UUID, Boolean> STREET_SYNCED = new HashMap<>();
     private static final Map<UUID, Long> NINJA_UNTIL = new HashMap<>();
     private static final Map<UUID, RookEntity> ROOKS = new HashMap<>(); // última torre de cada Gotham
+    private static final Map<UUID, Long> HALO_SPIN = new HashMap<>(); // auréola do General girando
     private static final Map<UUID, Long> RITUAL = new HashMap<>(); // animação de "O Rei" em andamento
 
     /** Carrinho, ou defesa do goleiro, em andamento. */
@@ -105,7 +106,10 @@ public final class FootballManager {
             case BELO -> isArmed(BELO_UNTIL, id, now);
             case MONK -> isArmed(MONK_UNTIL, id, now);
             case GOTHAM -> ROOKS.containsKey(id) && !ROOKS.get(id).isRemoved();
-            case COBRA, CROW, DRAGON, CHAMELEON -> false; // agem na hora
+            case JOKER -> NewSkills.jokerActive(id, now);
+            case GUARDIAN -> NewSkills.guardianActive(id, now);
+            case MAGE -> NewSkills.mageActive(id, now);
+            case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
         };
     }
 
@@ -216,7 +220,18 @@ public final class FootballManager {
         long now = p.level().getGameTime();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncFootballPacket(s == null ? -1 : s.ordinal(), percent(ult(p)), data(p).contains("UltRunning"), isStreetActive(p.getUUID(), now),
-                        isUnlocked(p, FootballSkill.GOTHAM)));
+                        unlockedSecrets(p)));
+    }
+
+    /** Personagens secretos liberados para este jogador: um bit para cada, na posição do ordinal. */
+    private static int unlockedSecrets(ServerPlayer p) {
+        int mask = 0;
+        for (FootballSkill s : FootballSkill.values()) {
+            if (s.isSecret() && isUnlocked(p, s)) {
+                mask |= 1 << s.ordinal();
+            }
+        }
+        return mask;
     }
 
     public static void copyData(Player from, Player to) {
@@ -227,6 +242,49 @@ public final class FootballManager {
             to.getPersistentData().put(ROOT, copy);
             STREET_UNTIL.remove(from.getUUID());
         }
+        NewSkills.forget(from.getUUID());
+    }
+
+    /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
+    static boolean hasFullUlt(ServerPlayer p) {
+        return ult(p) >= 99.9F || data(p).contains("UltRunning");
+    }
+
+    /** General Divino: zera a barra e acaba com tudo o que a ULT do jogador está fazendo, inclusive chute e passe já preparados. */
+    static void cancelUlt(ServerPlayer p) {
+        UUID id = p.getUUID();
+        long now = p.level().getGameTime();
+        CompoundTag d = data(p);
+        boolean street = isStreetActive(id, now);
+        boolean ninja = isArmed(NINJA_UNTIL, id, now);
+        if (street || ninja || isDestroyerActive(id, now) || isLeopardActive(p, now)) {
+            p.removeEffect(MobEffects.MOVEMENT_SPEED);
+        }
+        if (street) {
+            p.removeEffect(MobEffects.BLINDNESS);
+        }
+        if (ninja) {
+            p.removeEffect(MobEffects.INVISIBILITY);
+        }
+        DESTROYER_UNTIL.remove(id);
+        LION_UNTIL.remove(id);
+        LION_AURA_UNTIL.remove(id);
+        STREET_UNTIL.remove(id);
+        EMPEROR_UNTIL.remove(id);
+        SHARK_UNTIL.remove(id);
+        NINJA_UNTIL.remove(id);
+        BELO_UNTIL.remove(id);
+        BELO_PASSED.remove(id);
+        MONK_UNTIL.remove(id);
+        d.remove("LeopardUntil"); // sem o cansaço do fim
+        NewSkills.cancel(p);
+        RookEntity rook = ROOKS.remove(id);
+        if (rook != null && !rook.isRemoved()) {
+            rook.crash();
+        }
+        d.remove("Copied");
+        d.remove("UltRunning");
+        setUlt(p, 0.0F);
     }
 
     public static void forget(UUID id) {
@@ -249,8 +307,10 @@ public final class FootballManager {
         BELO_PASSED.remove(id);
         MONK_UNTIL.remove(id);
         RITUAL.remove(id);
+        HALO_SPIN.remove(id);
         NINJA_UNTIL.remove(id);
         ROOKS.remove(id);
+        NewSkills.forget(id);
     }
 
     static void msg(ServerPlayer p, String key, Object... args) {
@@ -323,6 +383,9 @@ public final class FootballManager {
         AABB body = p.getBoundingBox();
         AABB legs = new AABB(body.minX, body.minY, body.minZ, body.maxX, body.minY + 0.7D, body.maxZ);
         Vec3 back = (m.last == null ? p.position() : m.last).subtract(p.position());
+        if (back.lengthSqr() > 16.0D) {
+            back = Vec3.ZERO; // foi teleportado (gol, partida): o caminho não conta
+        }
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, legs.minmax(legs.move(back)))) {
             if (ball.isDead() || p.getUUID().equals(ball.getController()) || ball.getHolder() != null) {
                 continue; // na mão do goleiro não dá para tirar no carrinho
@@ -412,24 +475,50 @@ public final class FootballManager {
         return best;
     }
 
+    /** Bola no pé (não na mão) do aliado mais perto, se estiver ao alcance de um passo. */
+    private static BallEntity allyBall(ServerPlayer p) {
+        BallEntity best = null;
+        double bestDist = 2.5D * 2.5D;
+        for (BallEntity b : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(3.0D))) {
+            if (b.isDead() || b.isPassenger() || b.getController() == null || b.getHolder() != null) {
+                continue;
+            }
+            ServerPlayer owner = p.server.getPlayerList().getPlayer(b.getController());
+            double d = b.distanceToSqr(p);
+            if (owner != null && isAlly(p, owner) && d <= bestDist) {
+                bestDist = d;
+                best = b;
+            }
+        }
+        return best;
+    }
+
     public static void kick(ServerPlayer p, int chargeTicks, boolean lob, float spin) {
         if (!hasBoots(p) || p.isSpectator() || onRook(p) || !ready(KICK_CD, p, 6)) {
             return;
         }
+        long now = p.level().getGameTime();
         BallEntity ball = playableBall(p);
+        if (!lob && isLionArmed(p.getUUID(), now) && (ball == null || !p.getUUID().equals(ball.getController()))) {
+            BallEntity fromAlly = allyBall(p); // Leão: tira a bola do pé do amigo para dar o chutão
+            ball = fromAlly != null ? fromAlly : ball;
+        }
         if (ball == null) {
             return;
         }
-        long now = p.level().getGameTime();
         double t = Mth.clamp(chargeTicks / (double) FutebolConfig.CHARGE_FULL_TICKS.get(), 0.0D, 1.0D);
         double speed = Mth.lerp(t, FutebolConfig.KICK_MIN_SPEED.get(), FutebolConfig.KICK_MAX_SPEED.get());
-        boolean lion = !lob && isLionArmed(p.getUUID(), now); // o chute por cima não gasta o chute do Leão
+        boolean mage = !lob && NewSkills.takeSuperShot(p); // super chute dado pelo Mago: vai antes dos outros porque dura pouco
+        boolean lion = !lob && !mage && isLionArmed(p.getUUID(), now); // o chute por cima não gasta o chute do Leão
         if (lion) {
             speed = FutebolConfig.LION_SPEED.get();
             LION_UNTIL.remove(p.getUUID());
             sync(p);
         }
-        boolean emperor = !lob && !lion && isArmed(EMPEROR_UNTIL, p.getUUID(), now);
+        if (mage) {
+            speed = FutebolConfig.EMPEROR_SPEED.get();
+        }
+        boolean emperor = !lob && !lion && !mage && isArmed(EMPEROR_UNTIL, p.getUUID(), now);
         if (emperor) {
             speed = FutebolConfig.EMPEROR_SPEED.get();
             EMPEROR_UNTIL.remove(p.getUUID());
@@ -444,18 +533,20 @@ public final class FootballManager {
             double yaw = Math.toRadians(p.getYRot());
             dir = new Vec3(-Math.sin(yaw) * Math.cos(angle), Math.sin(angle), Math.cos(yaw) * Math.cos(angle));
         }
-        if (!lob && !emperor) { // chute normal: sai do pé e sobe em curva até a mira
+        if (!lob && !emperor && !mage) { // chute normal: sai do pé e sobe em curva até a mira
             double scale = FutebolConfig.BALL_SPEED_SCALE.get();
             dir = aimVelocity(p, ball, speed * scale);
             speed = 1.0D / scale; // dir já é a velocidade final
         }
-        if (!lion && !emperor && isLeopardActive(p, now)) { // chute potente do Leopardo
+        if (!lion && !emperor && !mage && isLeopardActive(p, now)) { // chute potente do Leopardo
             speed *= FutebolConfig.LEOPARD_KICK_BOOST.get();
         }
         ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(dir.scale(speed), p, lion);
         if (emperor) { // sai reto, sem curva
             ball.startEmperor();
+        } else if (mage) {
+            ball.startMageShot();
         } else if (Float.isFinite(spin)) { // efeito: puxa a bola para o lado onde a bolinha estava
             double yaw = Math.toRadians(p.getYRot());
             double angle = Math.toRadians(spin);
@@ -571,6 +662,10 @@ public final class FootballManager {
         if (ball == null) {
             return;
         }
+        if (NewSkills.magePass(p, ball)) {
+            sync(p);
+            return;
+        }
         ServerPlayer ally = nearestAlly(p, 60.0D);
         if (ally == null) {
             msg(p, "message.futebol.no_ally");
@@ -622,8 +717,23 @@ public final class FootballManager {
 
     // -------------------------------------------------------------------- ULT
 
+    /** O goleiro sem chuteiras só pode usar a ULT do Guardião (escolhida ou copiada). */
+    private static boolean canUlt(ServerPlayer p) {
+        if (hasBoots(p)) {
+            return true;
+        }
+        CompoundTag d = data(p);
+        return Keeper.is(p) && (skill(p) == FootballSkill.GUARDIAN
+                || (d.contains("Copied") && d.getInt("Copied") == FootballSkill.GUARDIAN.ordinal()));
+    }
+
     public static void useUlt(ServerPlayer p) {
-        if (!hasBoots(p) || p.isSpectator() || onRook(p)) {
+        if (!canUlt(p) || p.isSpectator() || onRook(p)) {
+            return;
+        }
+        if (data(p).contains("UltRunning") && data(p).getInt("UltRunning") == FootballSkill.JOKER.ordinal()
+                && NewSkills.jokerActive(p.getUUID(), p.level().getGameTime())) {
+            NewSkills.jokerDash(p); // no modo da Carta Coringa, cada R é uma investida
             return;
         }
         FootballSkill skill = skill(p);
@@ -658,6 +768,10 @@ public final class FootballManager {
             case BELO -> castBelo(p);
             case MONK -> castMonk(p);
             case GOTHAM -> castGotham(p);
+            case JOKER -> NewSkills.castJoker(p);
+            case GUARDIAN -> NewSkills.castGuardian(p);
+            case MAGE -> NewSkills.castMage(p);
+            case GENERAL -> NewSkills.castGeneral(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -726,6 +840,10 @@ public final class FootballManager {
                 case BELO -> castBelo(p);
                 case MONK -> castMonk(p);
                 case GOTHAM -> castGotham(p);
+                case JOKER -> NewSkills.castJoker(p);
+                case GUARDIAN -> NewSkills.castGuardian(p);
+                case MAGE -> NewSkills.castMage(p);
+                case GENERAL -> NewSkills.castGeneral(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1010,9 +1128,35 @@ public final class FootballManager {
 
     // ------------------------------------------------------- "O Rei" e o Gotham
 
-    /** O personagem secreto só vale para quem usou "O Rei" e já viu a animação terminar. */
+    /** Personagem secreto só vale para quem usou o item dele (o Gotham, só depois de a animação de "O Rei" terminar). */
     public static boolean isUnlocked(Player p, FootballSkill skill) {
-        return !skill.isSecret() || (data(p).getBoolean("Gotham") && !RITUAL.containsKey(p.getUUID()));
+        if (!skill.isSecret()) {
+            return true;
+        }
+        if (skill == FootballSkill.GENERAL) {
+            return data(p).getBoolean("General");
+        }
+        return data(p).getBoolean("Gotham") && !RITUAL.containsKey(p.getUUID());
+    }
+
+    /** Usou a Auréola Divina: libera o General Divino. Devolve false se o item não deve ser gasto. */
+    public static boolean useHalo(ServerPlayer p) {
+        if (data(p).getBoolean("General")) {
+            msg(p, "message.futebol.halo_used");
+            return false;
+        }
+        data(p).putBoolean("General", true);
+        SkillFx.haloEnter(p);
+        p.displayClientMessage(Component.translatable("message.futebol.general_unlocked"), false);
+        sync(p);
+        p.server.getCommands().sendCommands(p);
+        return true;
+    }
+
+    /** A auréola gira por 2 segundos na cabeça de quem usou a ULT do General. */
+    public static void spinHalo(ServerPlayer p) {
+        HALO_SPIN.put(p.getUUID(), p.level().getGameTime() + 40L);
+        sendFx(p, p.level().getGameTime());
     }
 
     /** Usou "O Rei": começa a animação que desbloqueia o Gotham. Devolve false se o item não deve ser gasto. */
@@ -1075,11 +1219,13 @@ public final class FootballManager {
         }
     }
 
-    private static ServerPlayer lookTarget(ServerPlayer p, double range) {
+    static ServerPlayer lookTarget(ServerPlayer p, double range) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
         ServerPlayer best = null;
         double bestDot = 0.97D;
+        double nearest = Double.MAX_VALUE; // com alguém bem na mira, vale o da frente, não o que está atrás dele
+        Vec3 end = eye.add(look.scale(range));
         for (ServerPlayer other : p.serverLevel().players()) {
             if (other == p || !other.isAlive() || other.isSpectator()) {
                 continue;
@@ -1089,8 +1235,12 @@ public final class FootballManager {
             if (dist > range || dist < 0.5D) {
                 continue;
             }
+            if (dist < nearest && other.getBoundingBox().inflate(0.2D).clip(eye, end).isPresent()) {
+                nearest = dist;
+                best = other;
+            }
             double dot = to.scale(1.0D / dist).dot(look);
-            if (dot > bestDot) {
+            if (nearest == Double.MAX_VALUE && dot > bestDot) {
                 bestDot = dot;
                 best = other;
             }
@@ -1109,6 +1259,7 @@ public final class FootballManager {
         tickBelo(p, now);
         tickMonk(p, now);
         tickRitual(p, now);
+        NewSkills.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);
@@ -1171,13 +1322,20 @@ public final class FootballManager {
                 p.serverLevel().sendParticles(ParticleTypes.SMOKE, p.getX(), p.getY() + 0.3D, p.getZ(), 3, 0.25D, 0.1D, 0.25D, 0.02D);
             }
         }
-        if (now % 5L == 0L) { // avisa quem vê o jogador: azul do Camaleão e óculos do Estilo de Rua
-            int flags = (data(p).contains("Copied") ? 1 : 0) | (street ? 2 : 0);
-            Integer sent = FX_SENT.put(id, flags);
-            if (flags != 0 || (sent != null && sent != 0)) {
-                ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
-                        new PlayerFxPacket(p.getId(), flags));
-            }
+        if (now % 5L == 0L) { // avisa quem vê o jogador
+            sendFx(p, now);
+        }
+    }
+
+    /** Aparência do jogador: 1 = azul do Camaleão, 2 = óculos, 4 = auréola do General, 8 = auréola girando. */
+    private static void sendFx(ServerPlayer p, long now) {
+        UUID id = p.getUUID();
+        int flags = (data(p).contains("Copied") ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0)
+                | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0);
+        Integer sent = FX_SENT.put(id, flags);
+        if (flags != 0 || (sent != null && sent != 0)) {
+            ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
+                    new PlayerFxPacket(p.getId(), flags));
         }
     }
 

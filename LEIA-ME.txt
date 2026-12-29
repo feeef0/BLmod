@@ -93,5 +93,31 @@ O servidor e TODOS os jogadores precisam do jar da v25.
 O jogo fechava quando um goleiro apertava Shift ou segurava a bola, inclusive para quem estava só olhando.
 Todos os jogadores precisam do jar da v26.
 
+--- v27 - personagens novos, partida e balanceamento ---
+RECARGA (segundos): cobra 30, camaleao 100, destruidor 10, leao 60, leopardo 100, rua 60, imperador 60,
+tubarao 40, corvo 45, dragao 60, ninja 35, belo 20, monge 180, gotham 100.
+Config: rechargeCobra, rechargeLion... (os antigos "cooldownCobra", "cooldownLion"... não valem mais)
+Corvo: efeito roxo. Leão: o chute especial também vale com a bola no pé de um aliado perto.
+PERSONAGENS NOVOS (menu H, ativa com R):
+  Carta Coringa (30s): modo de 30s; cada R é uma investida curta que dá dano e empurra.
+  Guardião (40s): modo de 30s. Sem luvas pula mais alto; com as duas luvas cabeceia sozinho a bola alta que vai para o gol.
+  Mago (40s): marca o aliado mais perto; passe (M2) em até 10s e ele tem 5s para dar um super chute.
+  General Divino (45s, secreto): zera a barra e os efeitos de quem você olha.
+    Se a pessoa estava com a barra cheia ou com a ULT ativa, a sua volta inteira.
+Auréola Divina: areia das almas no meio e 8 blocos de ouro em volta. Use para liberar o General.
+BLOCOS NOVOS:
+  Bloco de Times: clique para marcar onde você volta depois de cada gol.
+  Bloco de Partida: abre o menu com o tempo e o botão de iniciar. No fim, todos vão ao meio de campo e o placar sai no chat.
+  Rede Vermelha e Rede Azul: gol na rede vermelha é ponto do azul, e o contrário. A rede normal continua igual.
+  Partida: de 30 segundos a 60 minutos. O tempo e o placar ficam numa barra no topo da tela.
+  Precisa de um Meio Campo a até 160 blocos do Bloco de Partida. Só vai quem clicou num Bloco de Times.
+  De chuteiras, o clique no bloco só vale sem bola por perto (com ela, é passe).
+Receitas (bancada):
+  Bloco de Times: bloco de grama no meio e 4 corantes verdes em cruz (rende 2).
+  Bloco de Partida: ferro em cima e embaixo; no meio corante vermelho, relógio e corante azul.
+  Rede Vermelha/Azul: 8 redes normais em volta de 1 corante (rende 8).
+Comandos: /futebol skill coringa | guardiao | mago | general
+O servidor e TODOS os jogadores precisam do jar da v27.
+
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

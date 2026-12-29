@@ -15,15 +15,28 @@ public final class ModBlocks {
     public static final RegistryObject<Block> GOAL = BLOCKS.register("gol", () -> new GoalBlock(
             BlockBehaviour.Properties.of().noCollission().noOcclusion().strength(0.4F).sound(SoundType.WOOL)));
 
+    public static final RegistryObject<Block> GOAL_RED = net("gol_vermelho", DyeColor.RED);
+    public static final RegistryObject<Block> GOAL_BLUE = net("gol_azul", DyeColor.BLUE);
+
     public static final RegistryObject<Block> MIDFIELD = BLOCKS.register("meio_campo", () -> new MidfieldBlock(
             BlockBehaviour.Properties.of().strength(1.0F).sound(SoundType.GRASS)));
 
     public static final RegistryObject<Block> OUT_BLUE = out("fora_azul", DyeColor.BLUE);
     public static final RegistryObject<Block> OUT_RED = out("fora_vermelho", DyeColor.RED);
 
+    public static final RegistryObject<Block> TEAM = BLOCKS.register("bloco_time", () -> new TeamBlock(
+            BlockBehaviour.Properties.of().mapColor(DyeColor.GREEN).strength(1.0F).sound(SoundType.GRASS)));
+    public static final RegistryObject<Block> MATCH = BLOCKS.register("bloco_partida", () -> new MatchBlock(
+            BlockBehaviour.Properties.of().strength(1.5F).sound(SoundType.WOOD)));
+
     private static RegistryObject<Block> out(String id, DyeColor color) {
         return BLOCKS.register(id, () -> new OutBlock(color,
                 BlockBehaviour.Properties.of().mapColor(color).strength(1.0F).sound(SoundType.GRASS)));
+    }
+
+    private static RegistryObject<Block> net(String id, DyeColor color) {
+        return BLOCKS.register(id, () -> new GoalBlock(color,
+                BlockBehaviour.Properties.of().noCollission().noOcclusion().strength(0.4F).sound(SoundType.WOOL)));
     }
 
     private ModBlocks() {}

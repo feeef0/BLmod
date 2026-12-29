@@ -43,6 +43,7 @@ public class ClientModEvents {
                 FootballPlayerRenderer.DEFAULT, FootballPlayerRenderer.SLIM}) {
             if (renderer != null) {
                 renderer.addLayer(new SkillLayer(renderer));
+                renderer.addLayer(new HaloLayer(renderer));
             }
         }
     }
