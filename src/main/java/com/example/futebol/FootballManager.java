@@ -109,6 +109,9 @@ public final class FootballManager {
             case JOKER -> NewSkills.jokerActive(id, now);
             case GUARDIAN -> NewSkills.guardianActive(id, now);
             case MAGE -> NewSkills.mageActive(id, now);
+            case ZOMBIE -> ModeSkills.zombieActive(id, now);
+            case GENIUS -> ModeSkills.geniusActive(id, now);
+            case GHOUL -> ModeSkills.ghoulActive(id, now);
             case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
         };
     }
@@ -243,6 +246,7 @@ public final class FootballManager {
             STREET_UNTIL.remove(from.getUUID());
         }
         NewSkills.forget(from.getUUID());
+        ModeSkills.forget(from.getUUID());
     }
 
     /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
@@ -278,6 +282,7 @@ public final class FootballManager {
         MONK_UNTIL.remove(id);
         d.remove("LeopardUntil"); // sem o cansaço do fim
         NewSkills.cancel(p);
+        ModeSkills.cancel(p);
         RookEntity rook = ROOKS.remove(id);
         if (rook != null && !rook.isRemoved()) {
             rook.crash();
@@ -311,6 +316,7 @@ public final class FootballManager {
         NINJA_UNTIL.remove(id);
         ROOKS.remove(id);
         NewSkills.forget(id);
+        ModeSkills.forget(id);
     }
 
     static void msg(ServerPlayer p, String key, Object... args) {
@@ -772,6 +778,9 @@ public final class FootballManager {
             case GUARDIAN -> NewSkills.castGuardian(p);
             case MAGE -> NewSkills.castMage(p);
             case GENERAL -> NewSkills.castGeneral(p);
+            case ZOMBIE -> ModeSkills.castZombie(p);
+            case GENIUS -> ModeSkills.castGenius(p);
+            case GHOUL -> ModeSkills.castGhoul(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -844,6 +853,9 @@ public final class FootballManager {
                 case GUARDIAN -> NewSkills.castGuardian(p);
                 case MAGE -> NewSkills.castMage(p);
                 case GENERAL -> NewSkills.castGeneral(p);
+                case ZOMBIE -> ModeSkills.castZombie(p);
+                case GENIUS -> ModeSkills.castGenius(p);
+                case GHOUL -> ModeSkills.castGhoul(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1078,7 +1090,7 @@ public final class FootballManager {
         p.serverLevel().sendParticles(ParticleTypes.CRIT, ball.getX(), ball.getY() + 0.3D, ball.getZ(), 10, 0.2D, 0.2D, 0.2D, 0.2D);
     }
 
-    private static boolean isMineOrTeammate(ServerPlayer p, BallEntity ball) {
+    static boolean isMineOrTeammate(ServerPlayer p, BallEntity ball) {
         UUID owner = ball.getController();
         if (owner == null) {
             return false;
@@ -1260,6 +1272,7 @@ public final class FootballManager {
         tickMonk(p, now);
         tickRitual(p, now);
         NewSkills.tick(p, now);
+        ModeSkills.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);

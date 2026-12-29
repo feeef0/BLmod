@@ -119,5 +119,16 @@ Receitas (bancada):
 Comandos: /futebol skill coringa | guardiao | mago | general
 O servidor e TODOS os jogadores precisam do jar da v27.
 
+--- v28 - balanceamento, Zumbi, Gênio Preguiçoso e Ghoul ---
+Carta Coringa: só 2 investidas por uso. Depois da segunda o modo acaba e a barra recarrega.
+Gotham: a torre anda no máximo 20 blocos (config: rookMaxDistance).
+PERSONAGENS NOVOS (menu H, ativa com R, 30s de duração cada):
+  Zumbi (recarga 40s): zona 3x3 de fumaça preta que anda com você. Adversário que pisar fica com Lentidão II.
+  Gênio Preguiçoso (35s): domina na hora toda bola aérea que chega nele e ganha 1s de Velocidade III.
+  Ghoul (50s): quatro tentáculos nas costas, Velocidade II e roubo automático da bola a até 3 blocos.
+O chute do Leão continua sem defesa. Bola na mão do goleiro ou protegida (Destruidor, Estilo de Rua) não é roubada.
+Comandos: /futebol skill zumbi | genio | ghoul
+O servidor e TODOS os jogadores precisam do jar da v28.
+
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

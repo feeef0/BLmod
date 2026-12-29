@@ -18,7 +18,7 @@ import java.util.List;
 /** Menu de escolha da skill (tecla H). Trocar de skill zera a barra de ULT. */
 public class SkillScreen extends Screen {
     private static final int PANEL_W = 316;
-    private static final int PANEL_H = 200;
+    private static final int PANEL_H = 220;
 
     private static final int BUTTON_W = 78;
 
@@ -58,7 +58,7 @@ public class SkillScreen extends Screen {
         }
     }
 
-    // três colunas: as 18 skills cabem na tela mesmo com a escala de interface grande
+    // três colunas: as 21 skills cabem na tela mesmo com a escala de interface grande
     private int buttonX(int i) {
         return left + 26 + (i % 3) * 100;
     }
@@ -89,7 +89,8 @@ public class SkillScreen extends Screen {
                 new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.BLACK_DYE),
                 new ItemStack(Items.BROWN_MUSHROOM), new ItemStack(ModItems.KING.get()),
                 new ItemStack(Items.PAPER), new ItemStack(Items.SHIELD),
-                new ItemStack(Items.AMETHYST_SHARD), new ItemStack(ModItems.HALO.get())}; // na ordem do FootballSkill
+                new ItemStack(Items.AMETHYST_SHARD), new ItemStack(ModItems.HALO.get()),
+                new ItemStack(Items.ROTTEN_FLESH), new ItemStack(Items.WHITE_BED), new ItemStack(Items.REDSTONE)}; // na ordem do FootballSkill
         FootballSkill current = FootballSkill.byId(ClientFootballData.skill);
         for (int i = 0; i < skills.size(); i++) {
             g.renderItem(icons[skills.get(i).ordinal()], buttonX(i) - 20, buttonY(i) + 1);
@@ -108,7 +109,7 @@ public class SkillScreen extends Screen {
             }
         }
         if (shown != null) {
-            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 154, PANEL_W - 28, 0xBBBBBB);
+            g.drawWordWrap(this.font, Component.translatable(shown.key() + ".desc"), left + 14, top + 174, PANEL_W - 28, 0xBBBBBB);
         }
     }
 

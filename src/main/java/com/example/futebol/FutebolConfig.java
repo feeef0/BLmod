@@ -73,7 +73,11 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue RECHARGE_GUARDIAN;
     public static final ForgeConfigSpec.IntValue RECHARGE_MAGE;
     public static final ForgeConfigSpec.IntValue RECHARGE_GENERAL;
+    public static final ForgeConfigSpec.IntValue RECHARGE_ZOMBIE;
+    public static final ForgeConfigSpec.IntValue RECHARGE_GENIUS;
+    public static final ForgeConfigSpec.IntValue RECHARGE_GHOUL;
     public static final ForgeConfigSpec.DoubleValue ROOK_SPEED;
+    public static final ForgeConfigSpec.DoubleValue ROOK_MAX_DISTANCE;
     public static final ForgeConfigSpec.IntValue ROOK_MAX_SECONDS;
 
     static {
@@ -158,6 +162,10 @@ public final class FutebolConfig {
         RECHARGE_GUARDIAN = recharge(b, "rechargeGuardian", "do Guardião", 40);
         RECHARGE_MAGE = recharge(b, "rechargeMage", "do Mago", 40);
         RECHARGE_GENERAL = recharge(b, "rechargeGeneral", "do General Divino", 45);
+        RECHARGE_ZOMBIE = recharge(b, "rechargeZombie", "do Zumbi", 40);
+        RECHARGE_GENIUS = recharge(b, "rechargeGenius", "do Gênio Preguiçoso", 35);
+        RECHARGE_GHOUL = recharge(b, "rechargeGhoul", "do Ghoul", 50);
+        ROOK_MAX_DISTANCE = b.comment("Distância máxima da torre do Gotham (blocos)").defineInRange("rookMaxDistance", 20.0D, 1.0D, 500.0D);
         ROOK_SPEED = b.comment("Velocidade da torre do Gotham (blocos por tick; 0.7 = 14 blocos por segundo)").defineInRange("rookSpeed", 0.7D, 0.2D, 1.5D);
         ROOK_MAX_SECONDS = b.comment("Tempo máximo da torre do Gotham se ela não achar parede (segundos)").defineInRange("rookMaxTime", 10, 1, 60);
         ARMED_SECONDS = b.comment("Tempo para usar o chute do Imperador ou o passe do Tubarão depois de ativar (segundos)").defineInRange("armedSeconds", 15, 1, 120);

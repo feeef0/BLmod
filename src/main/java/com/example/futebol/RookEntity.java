@@ -49,6 +49,7 @@ public class RookEntity extends Entity {
     @Nullable private UUID gotham;    // quem usou a ULT
     @Nullable private Entity letGo;   // passageiro que pode sair agora
     private boolean crashed;
+    private double travelled;         // quantos blocos já andou
     @Nullable private Vec3 target;    // só no cliente: última posição que veio do servidor
     public boolean drawSeated;        // só no cliente: quem está sendo desenhado é o Gotham (sentado) ou alguém levado (em pé)
 
@@ -143,6 +144,11 @@ public class RookEntity extends Entity {
             return;
         }
         Vec3 step = direction().scale(FutebolConfig.ROOK_SPEED.get() * Math.min(1.0D, (this.tickCount + 2) / 10.0D));
+        double left = FutebolConfig.ROOK_MAX_DISTANCE.get() - this.travelled;
+        boolean last = step.length() >= left; // o último passo para certinho no limite
+        if (last) {
+            step = direction().scale(Math.max(0.0D, left));
+        }
         if (this.tickCount > FutebolConfig.ROOK_MAX_SECONDS.get() * 20 || level.getNearestPlayer(this, 64.0D) == null
                 || !level.isPositionEntityTicking(BlockPos.containing(this.position().add(step)))) {
             crash(); // não achou parede: termina do mesmo jeito
@@ -152,6 +158,7 @@ public class RookEntity extends Entity {
         Vec3 before = this.position();
         this.move(MoverType.SELF, new Vec3(step.x, -3.1D, step.z)); // cola a torre no chão, mesmo num desnível
         this.setDeltaMovement(step);                                // o cliente usa para deslizar sem tremer
+        this.travelled += this.position().subtract(before).horizontalDistance();
         this.resetFallDistance();
         boolean wall = this.horizontalCollision;
         Entity rider = getRider();
@@ -175,6 +182,9 @@ public class RookEntity extends Entity {
         }
         grab(level);
         SkillFx.rookDust(level, this);
+        if (last) {
+            crash(); // chegou na distância máxima
+        }
     }
 
     /** Cliente: segue na velocidade da torre e corrige aos poucos para a posição do servidor. */

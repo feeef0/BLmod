@@ -28,6 +28,7 @@ public final class NewSkills {
     private static final int MODE_TICKS = 30 * 20;       // Coringa e Guardião
     private static final int JOKER_COOLDOWN = 20;
     private static final int JOKER_DASH_TICKS = 8;
+    private static final int JOKER_DASHES = 2;           // investidas por uso da ULT
     private static final double JOKER_SPEED = 1.1D;
     private static final float JOKER_DAMAGE = 4.0F;      // 2 corações
     private static final double JOKER_KNOCKBACK = 1.1D;
@@ -44,6 +45,7 @@ public final class NewSkills {
     private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1.0F, 0.85F, 0.1F), 1.5F);
 
     private static final Map<UUID, Long> JOKER_UNTIL = new HashMap<>();
+    private static final Map<UUID, Integer> JOKER_USED = new HashMap<>(); // investidas já dadas neste modo
     private static final Map<UUID, Long> JOKER_CD = new HashMap<>();
     private static final Map<UUID, Dash> JOKER_DASH = new HashMap<>();
     private static final Map<UUID, Long> GUARDIAN_UNTIL = new HashMap<>();
@@ -105,6 +107,7 @@ public final class NewSkills {
     static void forget(UUID id) {
         JOKER_UNTIL.remove(id);
         JOKER_CD.remove(id);
+        JOKER_USED.remove(id);
         JOKER_DASH.remove(id);
         GUARDIAN_UNTIL.remove(id);
         GUARDIAN_JUMP.remove(id);
@@ -145,6 +148,7 @@ public final class NewSkills {
     // --------------------------------------------------------------- coringa
 
     static boolean castJoker(ServerPlayer p) {
+        JOKER_USED.remove(p.getUUID());
         JOKER_UNTIL.put(p.getUUID(), p.level().getGameTime() + MODE_TICKS);
         FootballManager.msg(p, "message.futebol.joker_on");
         p.serverLevel().sendParticles(WHITE, p.getX(), p.getY() + 1.0D, p.getZ(), 40, 0.5D, 0.7D, 0.5D, 0.0D);
@@ -153,13 +157,20 @@ public final class NewSkills {
         return true;
     }
 
-    /** R durante o modo: investida curta para onde ele olha. */
+    /** R durante o modo: investida curta para onde ele olha. Depois da segunda o modo acaba e a barra volta a carregar. */
     static void jokerDash(ServerPlayer p) {
         UUID id = p.getUUID();
-        if (FootballManager.isMoving(id) || p.isPassenger() || !FootballManager.ready(JOKER_CD, p, JOKER_COOLDOWN)) {
+        int used = JOKER_USED.getOrDefault(id, 0);
+        if (used >= JOKER_DASHES || FootballManager.isMoving(id) || p.isPassenger() || !FootballManager.ready(JOKER_CD, p, JOKER_COOLDOWN)) {
             return;
         }
         Vec3 dir = FootballManager.direction(p, 1, 0);
+        JOKER_USED.put(id, ++used);
+        if (used >= JOKER_DASHES) {
+            JOKER_UNTIL.put(id, p.level().getGameTime() + JOKER_DASH_TICKS);
+        } else {
+            FootballManager.msg(p, "message.futebol.joker_left", JOKER_DASHES - used);
+        }
         JOKER_DASH.put(id, new Dash(p.level().getGameTime() + JOKER_DASH_TICKS, dir, p.getBoundingBox()));
         p.setDeltaMovement(dir.x * JOKER_SPEED, Math.max(p.getDeltaMovement().y, 0.1D), dir.z * JOKER_SPEED);
         p.hurtMarked = true;

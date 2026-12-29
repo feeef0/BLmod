@@ -240,7 +240,7 @@ public class BallEntity extends Entity {
                     v = new Vec3(v.x, -v.y * 0.3D, v.z);
                 }
             }
-            if (keeperCatch(v.length()) || checkGoal(level)) { // o goleiro pega antes de ela entrar
+            if (keeperCatch(v.length()) || geniusCatch(level) || checkGoal(level)) { // o goleiro pega antes de ela entrar
                 return;
             }
             if (fiery) {
@@ -330,7 +330,7 @@ public class BallEntity extends Entity {
 
     /** Bola livre encostando em quem está de chuteiras: quica na cabeça ou é dominada. */
     private void touchPlayers(ServerLevel level) {
-        if (noControlTicks > 0) {
+        if (geniusCatch(level) || noControlTicks > 0) {
             return;
         }
         double speed = getDeltaMovement().length();
@@ -345,6 +345,26 @@ public class BallEntity extends Entity {
                 return;
             }
         }
+    }
+
+    /** Gênio Preguiçoso: qualquer bola aérea que passe por ele é dominada, venha na velocidade que vier (menos o chute do Leão). */
+    private boolean geniusCatch(ServerLevel level) {
+        if (!ModeSkills.anyGenius() || fiery || onGround() || !isFree()
+                || (noCatchTicks > 0 && noCatchFor == null)) { // o chute do Leão acabou de explodir nele
+            return false;
+        }
+        for (ServerPlayer p : level.players()) {
+            UUID id = p.getUUID();
+            if ((noControlTicks > 0 && (lastToucher == null || lastToucher.equals(id))) || id.equals(droppedBy) // acabou de sair do pé dele
+                    || !ModeSkills.geniusReaches(p, this) || isProtectedFrom(p)) {
+                continue;
+            }
+            Vec3 from = position();
+            stolenBy(p);
+            ModeSkills.geniusTrap(p, from);
+            return true;
+        }
+        return false;
     }
 
     private boolean tryControl(ServerPlayer p, double speed) {
@@ -819,6 +839,11 @@ public class BallEntity extends Entity {
     }
 
     // -------------------------------------------------------------- guardião
+
+    /** Passe do Mago em voo: ninguém intercepta. */
+    public boolean isMagePass() {
+        return mageTarget != null;
+    }
 
     /** Solta de verdade: não está com ninguém, nem na torre, nem num passe teleguiado. */
     public boolean isFree() {

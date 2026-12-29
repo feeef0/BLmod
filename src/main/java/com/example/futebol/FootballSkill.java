@@ -4,7 +4,8 @@ import net.minecraftforge.common.ForgeConfigSpec;
 
 public enum FootballSkill {
     COBRA("cobra"), CHAMELEON("camaleao"), DESTROYER("destruidor"), LION("leao"), LEOPARD("leopardo"), STREET("rua"), EMPEROR("imperador"), SHARK("tubarao"), CROW("corvo"), DRAGON("dragao"), NINJA("ninja"), BELO("belo"), MONK("monge"), GOTHAM("gotham"),
-    JOKER("coringa"), GUARDIAN("guardiao"), MAGE("mago"), GENERAL("general");
+    JOKER("coringa"), GUARDIAN("guardiao"), MAGE("mago"), GENERAL("general"),
+    ZOMBIE("zumbi"), GENIUS("genio"), GHOUL("ghoul");
 
     private final String id;
 
@@ -50,6 +51,9 @@ public enum FootballSkill {
             case GUARDIAN: return FutebolConfig.RECHARGE_GUARDIAN;
             case MAGE: return FutebolConfig.RECHARGE_MAGE;
             case GENERAL: return FutebolConfig.RECHARGE_GENERAL;
+            case ZOMBIE: return FutebolConfig.RECHARGE_ZOMBIE;
+            case GENIUS: return FutebolConfig.RECHARGE_GENIUS;
+            case GHOUL: return FutebolConfig.RECHARGE_GHOUL;
             default: return FutebolConfig.RECHARGE_STREET;
         }
     }
