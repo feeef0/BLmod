@@ -216,7 +216,7 @@ public final class Keeper {
     }
 
     /** Velocidade para a bola fazer um arco e cair em "way" depois de "ticks". Repete a conta de BallEntity.physics. */
-    private static Vec3 arc(Vec3 way, int ticks) {
+    static Vec3 arc(Vec3 way, int ticks) {
         double air = FutebolConfig.BALL_AIR_DRAG.get();
         double drag = 1.0D;
         double run = 0.0D;     // quanto anda por unidade de velocidade inicial

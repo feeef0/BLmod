@@ -12,13 +12,15 @@ public class SyncFootballPacket {
     private final int ult;
     private final boolean active;
     private final boolean street;
+    private final boolean destroyer;
     private final int secrets;
 
-    public SyncFootballPacket(int skill, int ult, boolean active, boolean street, int secrets) {
+    public SyncFootballPacket(int skill, int ult, boolean active, boolean street, boolean destroyer, int secrets) {
         this.skill = skill;
         this.ult = ult;
         this.active = active;
         this.street = street;
+        this.destroyer = destroyer;
         this.secrets = secrets;
     }
 
@@ -27,11 +29,12 @@ public class SyncFootballPacket {
         buf.writeVarInt(packet.ult);
         buf.writeBoolean(packet.active);
         buf.writeBoolean(packet.street);
+        buf.writeBoolean(packet.destroyer);
         buf.writeVarInt(packet.secrets);
     }
 
     public static SyncFootballPacket decode(FriendlyByteBuf buf) {
-        return new SyncFootballPacket(buf.readVarInt() - 1, buf.readVarInt(), buf.readBoolean(), buf.readBoolean(),
+        return new SyncFootballPacket(buf.readVarInt() - 1, buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(),
                 buf.readVarInt());
     }
 
@@ -42,6 +45,7 @@ public class SyncFootballPacket {
             ClientFootballData.ult = packet.ult;
             ClientFootballData.active = packet.active;
             ClientFootballData.street = packet.street;
+            ClientFootballData.destroyer = packet.destroyer;
             ClientFootballData.secrets = packet.secrets;
         });
         ctx.setPacketHandled(true);

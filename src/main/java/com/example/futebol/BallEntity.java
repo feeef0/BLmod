@@ -68,6 +68,9 @@ public class BallEntity extends Entity {
     @Nullable private BlockPos ground;   // bloco em que ela está apoiada e que já foi conferido (fora)
     private final List<ServerPlayer> keepers = new ArrayList<>(2); // goleiros que alcançam a bola neste tick
     private int noControlTicks;
+    @Nullable private UUID passTarget;   // quem vai receber o passe pode dominar já, mesmo com noControlTicks
+    private int noBumpTicks;             // acabou de trocar de dono: trombada não rouba ainda
+    @Nullable private UUID bumpLoser;    // quem acabou de perder a bola: só rouba na trombada depois de desencostar
     private int deadTicks;
     private boolean afterGoal;           // morreu num gol: quando voltar, os jogadores voltam para o Bloco de Times
     private int emperorTicks;           // chute do Imperador em voo
@@ -330,7 +333,14 @@ public class BallEntity extends Entity {
 
     /** Bola livre encostando em quem está de chuteiras: quica na cabeça ou é dominada. */
     private void touchPlayers(ServerLevel level) {
-        if (geniusCatch(level) || noControlTicks > 0) {
+        if (geniusCatch(level)) {
+            return;
+        }
+        if (noControlTicks > 0) {
+            ServerPlayer ally = passTarget == null ? null : level.getServer().getPlayerList().getPlayer(passTarget);
+            if (ally != null && ally.level() == level && ally.isAlive() && !ally.isSpectator() && FootballManager.hasBoots(ally)) {
+                tryControl(ally, getDeltaMovement().length());
+            }
             return;
         }
         double speed = getDeltaMovement().length();
@@ -378,6 +388,9 @@ public class BallEntity extends Entity {
         emperorTicks = 0;
         netSafe = netSafe && p.getUUID().equals(lastToucher); // era o goleiro e tirou a luva: ainda não é gol
         controller = p.getUUID();
+        passTarget = null;
+        noBumpTicks = 10;
+        bumpLoser = null;
         lastToucher = controller;
         fiery = false;
         hitByShot.clear();
@@ -391,6 +404,9 @@ public class BallEntity extends Entity {
         if (c == null || !c.isAlive() || c.isSpectator() || c.level() != level
                 || !FootballManager.hasBoots(c) || distanceToSqr(c) > 9.0D) {
             loseControl();
+            return;
+        }
+        if (bumped(level, c)) {
             return;
         }
         double mx = c.getX() - c.xo;
@@ -432,6 +448,36 @@ public class BallEntity extends Entity {
         }
     }
 
+    /** Trombada: o adversário que encosta em quem conduz a bola fica com ela. Não vale se ele driblar ou estiver fora do chão. */
+    private boolean bumped(ServerLevel level, ServerPlayer owner) {
+        AABB body = owner.getBoundingBox().inflate(0.1D, 0.0D, 0.1D); // jogadores se empurram: encostar já conta
+        if (bumpLoser != null) {
+            Player loser = level.getPlayerByUUID(bumpLoser);
+            if (loser == null || !body.intersects(loser.getBoundingBox())) {
+                bumpLoser = null;
+            }
+        }
+        if (noBumpTicks > 0) {
+            noBumpTicks--;
+            return false;
+        }
+        if (!owner.onGround() || owner.isPassenger() || FootballManager.isDribbling(owner)) {
+            return false;
+        }
+        for (ServerPlayer p : level.players()) {
+            if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger() || !body.intersects(p.getBoundingBox())
+                    || !FootballManager.hasBoots(p) || Teams.sameTeam(owner, p) || isProtectedFrom(p)) {
+                continue;
+            }
+            stolenBy(p);
+            FootballManager.msg(owner, "message.futebol.bumped", p.getDisplayName());
+            level.playSound(null, p.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.9F, 1.2F);
+            level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_WEAK, SoundSource.PLAYERS, 1.0F, 0.8F);
+            return true;
+        }
+        return false;
+    }
+
     private void loseControl() {
         controller = null;
         noControlTicks = 10;
@@ -453,6 +499,7 @@ public class BallEntity extends Entity {
         emperorBoom((ServerLevel) level());
         setHolder(p);
         controller = null;
+        passTarget = null;
         droppedBy = null;
         lastToucher = p.getUUID();
         fiery = false;
@@ -499,6 +546,7 @@ public class BallEntity extends Entity {
         netSafe = netSafe && (toucher == null || Keeper.is(toucher)) && isInNet((ServerLevel) level());
         setHolder(null);
         controller = null;
+        passTarget = null;
         ground = null;
     }
 
@@ -514,6 +562,7 @@ public class BallEntity extends Entity {
         this.noCatchTicks = 12; // só quem chutou: goleiro defende chute à queima-roupa
         this.noCatchFor = toucher == null ? null : toucher.getUUID();
         this.noControlTicks = 12;
+        this.passTarget = null;
         if (toucher != null) {
             this.lastToucher = toucher.getUUID();
         }
@@ -522,6 +571,11 @@ public class BallEntity extends Entity {
         this.curveTicks = 0;
         setDeltaMovement(velocity.scale(FutebolConfig.BALL_SPEED_SCALE.get()));
         this.hasImpulse = true;
+    }
+
+    /** Chamado logo depois do launch de um passe: o aliado pode dominar assim que a bola chegar. */
+    public void passTo(ServerPlayer ally) {
+        this.passTarget = ally.getUUID();
     }
 
     /** Passe por cima: quem lançou não pega de volta enquanto ela ainda está no ar. */
@@ -546,12 +600,15 @@ public class BallEntity extends Entity {
         endShark();
         emperorTicks = 0;
         this.droppedBy = null;
+        this.bumpLoser = controller;
         leavePlayer(thief);
         this.controller = thief.getUUID();
         this.lastToucher = thief.getUUID();
         this.noCatchTicks = 15;
         this.noCatchFor = null;
         this.noControlTicks = 0;
+        this.passTarget = null;
+        this.noBumpTicks = 20;
         this.fiery = false;
         Vec3 look = thief.getLookAngle();
         Vec3 fwd = new Vec3(look.x, 0.0D, look.z).normalize();
@@ -572,29 +629,18 @@ public class BallEntity extends Entity {
         return owner != null && NewSkills.mageLocked(owner, now); // Imperador com o super chute do Mago
     }
 
-    /** Só no cliente: brilha apenas para quem está com o Estilo de Rua. */
+    /** Só no cliente: brilha apenas para quem está com o Estilo de Rua ou com o Destruidor. */
     @Override
     public boolean isCurrentlyGlowing() {
-        return (level().isClientSide && ClientFootballData.street && !isDead()) || super.isCurrentlyGlowing();
+        return (level().isClientSide && (ClientFootballData.street || ClientFootballData.destroyer) && !isDead()) || super.isCurrentlyGlowing();
     }
 
-    /** O Destruidor ativo protege a bola dele contra adversários. */
+    /** Torre do Gotham, Estilo de Rua e o Imperador marcado pelo Mago: ninguém rouba. */
     public boolean isProtectedFrom(ServerPlayer thief) {
         if (getVehicle() instanceof RookEntity) {
             return true; // ninguém rouba a bola que a torre está levando
         }
-        if (isStreetLocked(thief)) {
-            return true;
-        }
-        UUID owner = controller != null ? controller : lastToucher;
-        if (owner == null || owner.equals(thief.getUUID())) {
-            return false;
-        }
-        if (!FootballManager.isDestroyerActive(owner, level().getGameTime())) {
-            return false;
-        }
-        ServerPlayer ownerPlayer = ((ServerLevel) level()).getServer().getPlayerList().getPlayer(owner);
-        return ownerPlayer == null || !Teams.sameTeam(ownerPlayer, thief);
+        return isStreetLocked(thief);
     }
 
     // ------------------------------------------------------------ gol e fora
@@ -693,6 +739,7 @@ public class BallEntity extends Entity {
         deadTicks = ticksUntilRespawn;
         setHolder(null);
         controller = null;
+        passTarget = null;
         netSafe = false;
         ground = null;
         fiery = false;

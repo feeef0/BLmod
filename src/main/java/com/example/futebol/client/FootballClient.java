@@ -10,6 +10,7 @@ import com.example.futebol.KingItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
 import com.example.futebol.network.DivePacket;
+import com.example.futebol.network.DribblePacket;
 import com.example.futebol.network.DropPacket;
 import com.example.futebol.network.HeaderPacket;
 import com.example.futebol.network.KickPacket;
@@ -44,6 +45,7 @@ public final class FootballClient {
     private static boolean prevAttack;
     private static boolean prevTackle;
     private static boolean prevDash;
+    private static boolean prevDribble;
     private static boolean prevHigh;
     private static int prevStep;
     private static boolean headed;
@@ -100,10 +102,16 @@ public final class FootballClient {
         boolean highPressed = high && !prevHigh;
         prevTackle = tackle;
         prevDash = dash;
+        boolean dribble = boots && physicallyDown(ModKeys.DRIBBLE);
+        if (dribble && !prevDribble) {
+            ModNetwork.CHANNEL.sendToServer(new DribblePacket());
+        }
+        prevDribble = dribble;
         prevHigh = high;
         // só desliga a ação normal do jogo se ela estiver na mesma tecla de uma ação de futebol
         if (boots) {
             mute(mc.options.keyAttack);
+            mute(mc.options.keyDrop); // Q é o drible: não joga o item no chão
             if (!king) { // com "O Rei" na mão, o botão de usar usa o item em vez de passar a bola
                 mute(mc.options.keyUse);
             }
@@ -207,7 +215,8 @@ public final class FootballClient {
 
     private static void mute(KeyMapping vanilla) {
         InputConstants.Key key = vanilla.getKey();
-        if (key.equals(ModKeys.KICK.getKey()) || key.equals(ModKeys.PASS.getKey()) || key.equals(ModKeys.TACKLE.getKey())) {
+        if (key.equals(ModKeys.KICK.getKey()) || key.equals(ModKeys.PASS.getKey()) || key.equals(ModKeys.TACKLE.getKey())
+                || key.equals(ModKeys.DRIBBLE.getKey())) {
             vanilla.setDown(false);
             while (vanilla.consumeClick()) { }
         }

@@ -20,7 +20,7 @@ Suba de novo do mesmo jeito: selecione tudo DENTRO da pasta extraída e arraste 
 Add file > Upload files > Commit changes. Os arquivos iguais são substituídos.
 Teclas: bater (M1) = chute | usar (M2) = passe | F = carrinho (goleiro: veja a v25)
         R = ULT | H = menu de skill | G = chute por cima (segure para carregar) | V = largar a bola
-        | andar 2x = dash
+        | andar 2x = dash | Q = drible (v29)
 
 
 --- ATUALIZAÇÃO (v18) - 4 skills novas (menu H, ativa com R) ---
@@ -126,9 +126,20 @@ PERSONAGENS NOVOS (menu H, ativa com R, 30s de duração cada):
   Zumbi (recarga 40s): zona 3x3 de fumaça preta que anda com você. Adversário que pisar fica com Lentidão II.
   Gênio Preguiçoso (35s): domina na hora toda bola aérea que chega nele e ganha 1s de Velocidade III.
   Ghoul (50s): quatro tentáculos nas costas, Velocidade II e roubo automático da bola a até 3 blocos.
-O chute do Leão continua sem defesa. Bola na mão do goleiro ou protegida (Destruidor, Estilo de Rua) não é roubada.
+O chute do Leão continua sem defesa. Bola na mão do goleiro ou protegida (Estilo de Rua) não é roubada.
 Comandos: /futebol skill zumbi | genio | ghoul
 O servidor e TODOS os jogadores precisam do jar da v28.
+
+--- v29 - passe, chute, Destruidor, drible e trombada ---
+Passe: mais forte e com o arco mais alto, caindo no pé do aliado. Chute normal: 15% mais rápido.
+Destruidor: 30s de fluxo com Velocidade III, visão azul escura, a bola brilha para ele e os chutes com efeito
+fazem muita curva para os lados (0.1). A bola dele agora pode ser roubada.
+Drible (Q, de chuteiras): 0,5s imune a carrinho e trombada, recarga de 2s. Quem escapa de um carrinho ganha um empurrãozinho.
+  De chuteiras, o Q não joga mais o item no chão (com o inventário aberto continua normal). Dá para trocar a tecla em Opções > Controles.
+Trombada: encostar no adversário que está com a bola rouba ela. Não vale se ele driblar ou estiver fora do chão.
+  Quem perdeu a bola precisa desencostar antes de tomar de volta assim.
+Config: kickSpeedMin, kickSpeedMax, destroyerSpeedLevel, destroyerCurve, dribbleTicks, dribbleCooldown.
+O servidor e TODOS os jogadores precisam do jar da v29.
 
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

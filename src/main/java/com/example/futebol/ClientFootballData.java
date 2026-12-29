@@ -13,6 +13,8 @@ public final class ClientFootballData {
     /** A ULT está fazendo efeito: a barra fica cheia e só zera quando ele acabar. */
     public static boolean active = false;
     public static boolean street = false;
+    /** Fluxo do Destruidor: tela azul escura e a bola brilhando. */
+    public static boolean destroyer = false;
     /** Personagens secretos liberados (aparecem no menu): um bit para cada, na posição do ordinal. */
     public static int secrets = 0;
     private static final Map<Integer, BallEntity> HELD = new HashMap<>(); // id do goleiro -> bola na mão dele
@@ -42,6 +44,7 @@ public final class ClientFootballData {
         ult = 0;
         active = false;
         street = false;
+        destroyer = false;
         secrets = 0;
         HELD.clear();
     }

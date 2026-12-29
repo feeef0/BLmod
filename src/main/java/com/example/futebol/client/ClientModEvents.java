@@ -58,11 +58,13 @@ public class ClientModEvents {
         event.register(ModKeys.PASS);
         event.register(ModKeys.TACKLE);
         event.register(ModKeys.DASH);
+        event.register(ModKeys.DRIBBLE);
     }
 
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("futebol", FootballHud::render);
+        event.registerBelowAll("futebol_fluxo", FootballHud::renderFlow);
     }
 
     /** O ícone do colete leva a cor da tinta. */

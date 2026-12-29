@@ -280,7 +280,7 @@ public class RookEntity extends Entity {
     private void carry(Entity e) {
         ServerPlayer owner = this.gotham == null ? null : ((ServerLevel) this.level()).getServer().getPlayerList().getPlayer(this.gotham);
         if (e instanceof BallEntity ball && !ball.takenByRook(owner)) {
-            return; // bola protegida (Destruidor, Estilo de Rua): continua com o dono, que é levado junto
+            return; // bola protegida (Estilo de Rua): continua com o dono, que é levado junto
         }
         double room = Math.max(0.0D, (WIDTH - e.getBbWidth()) / 2.0D);
         CompoundTag cargo = this.entityData.get(CARGO).copy();

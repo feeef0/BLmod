@@ -33,5 +33,8 @@ public final class ModKeys {
     public static final KeyMapping DASH = new KeyMapping("key.futebol.dash",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(InputConstants.UNKNOWN.getValue()), CATEGORY);
 
+    public static final KeyMapping DRIBBLE = new KeyMapping("key.futebol.dribble",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_Q), CATEGORY);
+
     private ModKeys() {}
 }

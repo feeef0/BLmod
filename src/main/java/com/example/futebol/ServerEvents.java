@@ -8,6 +8,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -51,6 +52,9 @@ public class ServerEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.getVehicle() instanceof RookEntity rook) {
             rook.playerLeft(player);
+        }
+        if (FootballManager.isDestroyerActive(event.getEntity().getUUID(), event.getEntity().level().getGameTime())) {
+            event.getEntity().removeEffect(MobEffects.MOVEMENT_SPEED); // senão voltaria só com a velocidade, sem o fluxo
         }
         FootballManager.forget(event.getEntity().getUUID());
     }

@@ -54,7 +54,10 @@ public final class FootballManager {
     private static final Map<UUID, Long> LION_AURA_UNTIL = new HashMap<>();
     private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
     private static final Map<UUID, Integer> FX_SENT = new HashMap<>();
-    private static final Map<UUID, Boolean> STREET_SYNCED = new HashMap<>();
+    private static final Map<UUID, Integer> VISION_SYNCED = new HashMap<>(); // 1 = Estilo de Rua, 2 = Destruidor
+    private static final Map<UUID, Long> DRIBBLE_CD = new HashMap<>();
+    private static final Map<UUID, Long> DRIBBLE_UNTIL = new HashMap<>();
+    private static final Map<UUID, Vec3> DRIBBLE_FROM = new HashMap<>(); // onde estava ao apertar: dá a direção do empurrãozinho
     private static final Map<UUID, Long> NINJA_UNTIL = new HashMap<>();
     private static final Map<UUID, RookEntity> ROOKS = new HashMap<>(); // última torre de cada Gotham
     private static final Map<UUID, Long> HALO_SPIN = new HashMap<>(); // auréola do General girando
@@ -223,7 +226,7 @@ public final class FootballManager {
         long now = p.level().getGameTime();
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
                 new SyncFootballPacket(s == null ? -1 : s.ordinal(), percent(ult(p)), data(p).contains("UltRunning"), isStreetActive(p.getUUID(), now),
-                        unlockedSecrets(p)));
+                        isDestroyerActive(p.getUUID(), now), unlockedSecrets(p)));
     }
 
     /** Personagens secretos liberados para este jogador: um bit para cada, na posição do ordinal. */
@@ -244,6 +247,7 @@ public final class FootballManager {
             copy.remove("LeopardUntil"); // morrer encerra os efeitos
             to.getPersistentData().put(ROOT, copy);
             STREET_UNTIL.remove(from.getUUID());
+            DESTROYER_UNTIL.remove(from.getUUID());
         }
         NewSkills.forget(from.getUUID());
         ModeSkills.forget(from.getUUID());
@@ -301,7 +305,10 @@ public final class FootballManager {
         MOTION.remove(id);
         DESTROYER_UNTIL.remove(id);
         LION_UNTIL.remove(id);
-        STREET_SYNCED.remove(id);
+        VISION_SYNCED.remove(id);
+        DRIBBLE_CD.remove(id);
+        DRIBBLE_UNTIL.remove(id);
+        DRIBBLE_FROM.remove(id);
         LION_AURA_UNTIL.remove(id);
         LAST_POS.remove(id);
         FX_SENT.remove(id);
@@ -392,9 +399,23 @@ public final class FootballManager {
         if (back.lengthSqr() > 16.0D) {
             back = Vec3.ZERO; // foi teleportado (gol, partida): o caminho não conta
         }
-        for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, legs.minmax(legs.move(back)))) {
+        AABB swept = legs.minmax(legs.move(back));
+        if (!DRIBBLE_UNTIL.isEmpty()) {
+            for (ServerPlayer other : p.serverLevel().players()) {
+                if (other != p && isDribbling(other) && !Teams.sameTeam(p, other) && swept.intersects(other.getBoundingBox()) && conducts(other)) {
+                    dodged(other, p); // o carrinho acertou o corpo de quem estava driblando
+                    return true;
+                }
+            }
+        }
+        for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, swept)) {
             if (ball.isDead() || p.getUUID().equals(ball.getController()) || ball.getHolder() != null) {
                 continue; // na mão do goleiro não dá para tirar no carrinho
+            }
+            ServerPlayer owner = ball.getController() == null ? null : p.server.getPlayerList().getPlayer(ball.getController());
+            if (owner != null && isDribbling(owner)) {
+                dodged(owner, p);
+                return true;
             }
             if (ball.isProtectedFrom(p)) {
                 msg(p, "message.futebol.protected");
@@ -405,6 +426,44 @@ public final class FootballManager {
             return true;
         }
         return false;
+    }
+
+    // ---------------------------------------------------------------- drible
+
+    /** Drible (Q): por um instante, nem carrinho nem trombada tiram a bola dele. */
+    public static void dribble(ServerPlayer p) {
+        if (!hasBoots(p) || !p.isAlive() || p.isSpectator() || onRook(p) || MOTION.containsKey(p.getUUID())
+                || !ready(DRIBBLE_CD, p, FutebolConfig.DRIBBLE_COOLDOWN.get())) {
+            return;
+        }
+        DRIBBLE_UNTIL.put(p.getUUID(), p.level().getGameTime() + FutebolConfig.DRIBBLE_TICKS.get());
+        DRIBBLE_FROM.put(p.getUUID(), p.position());
+        p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1D, p.getZ(), 5, 0.25D, 0.03D, 0.25D, 0.02D);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 1.0F, 1.5F);
+    }
+
+    /** Está com a bola no pé? */
+    private static boolean conducts(ServerPlayer p) {
+        return !p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(3.0D),
+                b -> p.getUUID().equals(b.getController())).isEmpty();
+    }
+
+    static boolean isDribbling(ServerPlayer p) {
+        Long until = DRIBBLE_UNTIL.get(p.getUUID());
+        return until != null && p.level().getGameTime() <= until;
+    }
+
+    /** Escapou de um carrinho driblando: um empurrãozinho para onde ele já ia. */
+    private static void dodged(ServerPlayer p, ServerPlayer tackler) {
+        // continua seguro até sair de perto de quem deu o carrinho
+        DRIBBLE_UNTIL.put(p.getUUID(), p.level().getGameTime() + FutebolConfig.DRIBBLE_TICKS.get());
+        Vec3 dir = p.position().subtract(DRIBBLE_FROM.getOrDefault(p.getUUID(), p.position())).multiply(1.0D, 0.0D, 1.0D);
+        dir = dir.lengthSqr() < 9.0E-4D || dir.lengthSqr() > 64.0D ? direction(p, 1, 0) : dir.normalize();
+        p.setDeltaMovement(dir.x * 0.35D, p.getDeltaMovement().y, dir.z * 0.35D);
+        p.hurtMarked = true;
+        msg(p, "message.futebol.dribbled");
+        msg(tackler, "message.futebol.got_dribbled", p.getDisplayName());
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 1.0F, 1.5F);
     }
 
     private static boolean stealBall(ServerPlayer p, double reach) {
@@ -557,8 +616,9 @@ public final class FootballManager {
             double yaw = Math.toRadians(p.getYRot());
             double angle = Math.toRadians(spin);
             double side = Math.sin(angle);
-            ball.setCurve(new Vec3(-Math.cos(yaw) * side, Math.cos(angle), -Math.sin(yaw) * side)
-                    .scale(FutebolConfig.BALL_CURVE.get()));
+            double up = FutebolConfig.BALL_CURVE.get(); // para cima não muda: mais que isso venceria a gravidade e a bola sumiria no céu
+            side *= isDestroyerActive(p.getUUID(), now) ? FutebolConfig.DESTROYER_CURVE.get() : up;
+            ball.setCurve(new Vec3(-Math.cos(yaw) * side, Math.cos(angle) * up, -Math.sin(yaw) * side));
         }
 
         animate(p, ClientAnimData.KICK);
@@ -693,10 +753,12 @@ public final class FootballManager {
         if (dist < 0.01D) {
             return;
         }
-        double speed = Mth.clamp(0.5D + dist * 0.045D, 0.8D, 2.0D);
-        Vec3 vel = new Vec3(to.x / dist * speed, 0.1D + dist * 0.012D, to.z / dist * speed)
-                .scale(0.8D / FutebolConfig.BALL_SPEED_SCALE.get());
-        ball.launch(vel, p, false);
+        // sai mais forte que um passe rasteiro e faz um arco que cai no pé do aliado
+        int ticks = Math.max(2, (int) Math.round(Math.min(dist / 0.85D, 4.0D + dist * 0.58D)));
+        ticks = Math.max(ticks, (int) Math.ceil(4.2D * Math.sqrt(Math.abs(to.y)))); // aliado bem mais alto: sobe com calma, sem virar foguete
+        ball.setOnGround(false); // sem atrito do chão no primeiro tick
+        ball.launch(Keeper.arc(to, ticks).scale(1.0D / FutebolConfig.BALL_SPEED_SCALE.get()), p, false);
+        ball.passTo(ally);
         animate(p, ClientAnimData.KICK);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.8F, 1.3F);
     }
@@ -879,7 +941,7 @@ public final class FootballManager {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 1.6F);
     }
 
-    /** Destruidor: mais velocidade e a bola dele não pode ser roubada. */
+    /** Destruidor: fluxo com Velocidade III, visão azul escura, a bola brilhando e chutes com muita curva. */
     private static boolean castDestroyer(ServerPlayer p) {
         int seconds = FutebolConfig.DESTROYER_SECONDS.get();
         long now = p.level().getGameTime();
@@ -1291,10 +1353,10 @@ public final class FootballManager {
         }
 
         effects(p, id, now);
-        if (now % 10L == 0L) { // avisa o cliente quando o Estilo de Rua termina
-            boolean street = isStreetActive(id, now);
-            Boolean last = STREET_SYNCED.put(id, street);
-            if (last == null || last != street) {
+        if (now % 10L == 0L) { // avisa o cliente quando o Estilo de Rua ou o Destruidor termina
+            int vision = (isStreetActive(id, now) ? 1 : 0) | (isDestroyerActive(id, now) ? 2 : 0);
+            Integer last = VISION_SYNCED.put(id, vision);
+            if (last == null || last != vision) {
                 sync(p);
             }
         }

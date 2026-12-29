@@ -67,5 +67,13 @@ public final class FootballHud {
         g.drawString(mc.font, label, x, y - 11, 0xFFFFFFFF, true);
     }
 
+    /** Fluxo do Destruidor: a tela inteira azulada e escura, por baixo da barra de itens e dos outros avisos. */
+    public static void renderFlow(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+        Minecraft mc = Minecraft.getInstance();
+        if (ClientFootballData.destroyer && mc.player != null && mc.player.isAlive()) {
+            g.fill(0, 0, width, height, 0x66051446);
+        }
+    }
+
     private FootballHud() {}
 }

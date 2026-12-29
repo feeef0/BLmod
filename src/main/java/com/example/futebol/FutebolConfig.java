@@ -18,6 +18,8 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.DoubleValue LOB_ANGLE;
     public static final ForgeConfigSpec.IntValue TACKLE_COOLDOWN;
     public static final ForgeConfigSpec.IntValue SLIDE_TICKS;
+    public static final ForgeConfigSpec.IntValue DRIBBLE_TICKS;
+    public static final ForgeConfigSpec.IntValue DRIBBLE_COOLDOWN;
     public static final ForgeConfigSpec.DoubleValue SLIDE_SPEED;
 
     public static final ForgeConfigSpec.DoubleValue BALL_SPEED_SCALE;
@@ -49,6 +51,7 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue COBRA_BLIND_SECONDS;
     public static final ForgeConfigSpec.IntValue DESTROYER_SECONDS;
     public static final ForgeConfigSpec.IntValue DESTROYER_SPEED_LEVEL;
+    public static final ForgeConfigSpec.DoubleValue DESTROYER_CURVE;
     public static final ForgeConfigSpec.DoubleValue LION_SPEED;
     public static final ForgeConfigSpec.DoubleValue LION_DAMAGE;
     public static final ForgeConfigSpec.DoubleValue LEOPARD_KICK_BOOST;
@@ -86,8 +89,8 @@ public final class FutebolConfig {
         b.comment("Movimentos (só funcionam com as chuteiras)").push("movimentos");
         DASH_COOLDOWN = b.comment("Recarga do dash (ticks)").defineInRange("dashRecharge", 80, 0, 1200);
         DASH_SPEED = b.comment("Força do dash").defineInRange("dashSpeed", 0.95D, 0.1D, 4.0D);
-        KICK_MIN_SPEED = b.comment("Velocidade do chute sem carregar").defineInRange("kickMinSpeed", 0.7D, 0.1D, 6.0D);
-        KICK_MAX_SPEED = b.comment("Velocidade do chute totalmente carregado").defineInRange("kickMaxSpeed", 2.6D, 0.1D, 6.0D);
+        KICK_MIN_SPEED = b.comment("Velocidade do chute sem carregar").defineInRange("kickSpeedMin", 0.8D, 0.1D, 6.0D);
+        KICK_MAX_SPEED = b.comment("Velocidade do chute totalmente carregado").defineInRange("kickSpeedMax", 3.0D, 0.1D, 6.0D);
         CHARGE_FULL_TICKS = b.comment("Ticks segurando o botão para carga total").defineInRange("chargeFullTicks", 30, 5, 200);
         KICK_REACH = b.comment("Distância máxima até a bola para chutar/passar (praticamente encostado)").defineInRange("kickContactReach", 1.3D, 0.8D, 8.0D);
         BALL_CURVE = b.comment("Força do efeito (curva) na bola").defineInRange("ballCurve", 0.025D, 0.0D, 0.1D);
@@ -96,6 +99,8 @@ public final class FutebolConfig {
         LOB_ANGLE = b.comment("Ângulo do chute por cima (graus)").defineInRange("lobAngle", 50.0D, 20.0D, 75.0D);
         TACKLE_COOLDOWN = b.comment("Recarga do carrinho (ticks)").defineInRange("slideCooldown", 60, 0, 1200);
         SLIDE_TICKS = b.comment("Duração do carrinho (ticks)").defineInRange("slideTicks", 12, 4, 60);
+        DRIBBLE_TICKS = b.comment("Quanto tempo o drible deixa imune a carrinho e trombada (ticks)").defineInRange("dribbleTicks", 10, 1, 100);
+        DRIBBLE_COOLDOWN = b.comment("Recarga do drible (ticks)").defineInRange("dribbleCooldown", 40, 0, 1200);
         SLIDE_SPEED = b.comment("Impulso do carrinho").defineInRange("slideSpeed", 1.35D, 0.1D, 4.0D);
         b.pop();
 
@@ -140,7 +145,8 @@ public final class FutebolConfig {
         LEOPARD_SLOW_SECONDS = b.comment("Lentidão depois do Leopardo (segundos)").defineInRange("leopardTiredTime", 5, 0, 600);
         STREET_SECONDS = b.comment("Duração do Estilo de Rua (segundos)").defineInRange("streetTime", 30, 1, 600);
         DESTROYER_SECONDS = b.comment("Duração do Destruidor (segundos)").defineInRange("destroyerTime", 30, 1, 120);
-        DESTROYER_SPEED_LEVEL = b.comment("Nível de Velocidade do Destruidor (1 = Velocidade I)").defineInRange("destroyerSpeed", 1, 1, 5);
+        DESTROYER_SPEED_LEVEL = b.comment("Nível de Velocidade do Destruidor (1 = Velocidade I)").defineInRange("destroyerSpeedLevel", 3, 1, 5);
+        DESTROYER_CURVE = b.comment("Força do efeito (curva) nos chutes do Destruidor").defineInRange("destroyerCurve", 0.1D, 0.0D, 0.5D);
         LION_SPEED = b.comment("Velocidade do chute do Leão").defineInRange("lionSpeed", 4.0D, 1.0D, 8.0D);
         LION_DAMAGE = b.comment("Dano do chute do Leão (2 = 1 coração)").defineInRange("lionDamage", 10.0D, 0.0D, 100.0D);
         LEOPARD_KICK_BOOST = b.comment("Multiplicador da força do chute durante o Leopardo").defineInRange("leopardKickBoost", 1.5D, 1.0D, 3.0D);
