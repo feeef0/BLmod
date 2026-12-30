@@ -193,6 +193,83 @@ public final class FigureShapes {
         }
     }
 
+    // ----------------------------------------------------------------- leão
+
+    /** Aura aterrorizante: o chão racha em vermelho, chamas pretas e vermelhas sobem do corpo e raios negros estalam em volta. */
+    public static void terror(Dots d, double ground, double time, boolean onlyGround) {
+        double y = ground + 0.05D;
+        double pulse = 0.6D + 0.4D * Math.abs(sin(time * 0.16D)) * Math.abs(sin(time * 0.05D + 1.0D));
+        for (int i = 0; i < 220; i++) { // poça de sombra
+            double r = Math.sqrt(noise(i + 11)) * 1.35D;
+            double a = noise(i + 500) * Math.PI * 2.0D + time * 0.02D;
+            d.flat(cos(a) * r, y, sin(a) * r, 0.13D, alpha(0x080002, 0.75D * (1.0D - r / 1.6D)));
+        }
+        for (int i = 0; i < 13; i++) { // rachaduras
+            double a = i * Math.PI * 2.0D / 13.0D + noise(i + 40) * 0.3D;
+            double length = 1.3D + 1.1D * noise(i + 60);
+            for (int k = 0; k < 44; k++) {
+                double t = k / 43.0D;
+                double r = 0.25D + length * t;
+                double bend = zigzag(i * 50, t * 7.0D) * 0.22D * (0.3D + t);
+                double x = cos(a) * r - sin(a) * bend;
+                double z = sin(a) * r + cos(a) * bend;
+                double size = 0.055D * (1.0D - 0.75D * t);
+                d.flat(x, y + 0.004D, z, size * 1.9D, 0xFF0C0002);
+                d.flat(x, y + 0.025D, z, size * 1.15D, mixed(0x7A0006, 0xFF2A18, pulse * (1.0D - 0.5D * t)));
+            }
+        }
+        if (onlyGround) {
+            return; // em primeira pessoa: só o chão, para não tapar a visão
+        }
+        for (int i = 0; i < 520; i++) { // chamas: vermelhas por dentro, pretas por fora, mais altas que ele
+            double t = (time * (0.03D + 0.03D * noise(i + 1000)) + noise(i)) % 1.0D;
+            boolean black = i % 5 < 3;
+            double tongue = 0.75D + 0.45D * noise(i % 13 + 77); // cada labareda tem a altura dela
+            double a = (i % 13 + noise(i + 2000) * 0.9D) * Math.PI * 2.0D / 13.0D + 0.35D * sin(time * 0.07D + i % 13);
+            double r = (black ? 0.72D : 0.52D) * (1.0D - 0.55D * t * t) + 0.07D * sin(time * 0.4D + i + t * 6.0D);
+            int color = black ? i % 2 == 0 ? 0x050001 : 0x1E0004 : i % 5 == 3 ? 0xD00010 : 0xFF2212;
+            d.dot(cos(a) * r, t * 3.0D * tongue, sin(a) * r, (black ? 0.125D : 0.11D) * (1.0D - t) + 0.025D, alpha(color, 0.92D * Math.min(1.0D, (1.0D - t) * 1.8D)), 0.0D);
+        }
+        long beat = (long) (time / 4.0D);
+        for (int i = 0; i < 9; i++) { // raios negros com o miolo vermelho, que trocam de lugar a toda hora
+            int seed = (int) (beat + i * 3L) / 3 * 131 + i * 977;
+            double a = noise(seed) * Math.PI * 2.0D;
+            double from = 0.3D + 1.3D * noise(seed + 1);
+            double rise = 0.3D + 1.5D * noise(seed + 2);
+            double length = 0.9D + 0.9D * noise(seed + 3);
+            for (int k = 0; k < 40; k++) {
+                double t = k / 39.0D;
+                double r = 0.3D + length * t;
+                double side = zigzag(seed, t * 6.0D) * 0.3D * t;
+                double up = from + rise * t + zigzag(seed + 9, t * 6.0D) * 0.25D * t;
+                double x = cos(a) * r - sin(a) * side;
+                double z = sin(a) * r + cos(a) * side;
+                double size = 0.05D * (1.0D - 0.7D * t);
+                d.dot(x, up, z, size * 1.7D, 0xFF080001, 0.0D);
+                d.dot(x, up, z, size * 0.75D, 0xFFFF2A1C, 0.09D);
+            }
+        }
+        for (int i = 0; i < 50; i++) { // brasas
+            double t = (time * (0.02D + 0.02D * noise(i + 70)) + noise(i + 5)) % 1.0D;
+            double a = noise(i + 300) * Math.PI * 2.0D + t * 2.0D;
+            double r = 0.7D + 0.8D * noise(i + 350);
+            d.dot(cos(a) * r, t * 3.0D, sin(a) * r, 0.04D * (1.0D - t) + 0.01D, alpha(i % 4 == 0 ? 0xFF7A30 : 0xFF1A10, 1.0D - t), 0.0D);
+        }
+    }
+
+    /** Linha quebrada de -1 a 1: muda de rumo a cada número inteiro. */
+    private static double zigzag(int seed, double t) {
+        int i = (int) Math.floor(t);
+        double a = i == 0 ? 0.5D : noise(seed + i);
+        return ((a + (noise(seed + i + 1) - a) * (t - i)) - 0.5D) * 2.0D;
+    }
+
+    private static int mixed(int a, int b, double t) {
+        int r = (int) ((a >> 16 & 255) * (1.0D - t) + (b >> 16 & 255) * t);
+        int g = (int) ((a >> 8 & 255) * (1.0D - t) + (b >> 8 & 255) * t);
+        return 0xFF000000 | r << 16 | g << 8 | (int) ((a & 255) * (1.0D - t) + (b & 255) * t);
+    }
+
     // --------------------------------------------------------- carta coringa
 
     /** Labaredas laranja subindo em volta do corpo. */

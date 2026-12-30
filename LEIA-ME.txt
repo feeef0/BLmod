@@ -218,3 +218,8 @@ O leão agora é um bicho inteiro em 3D, de partículas: corre ao lado do jogado
 A caveira do Gênio também é 3D: olhos acesos, mandíbula que abre e fecha, e ela olha em volta.
 Só mudou o desenho no cliente: funciona com servidor da v33, mas cada jogador precisa do jar da v34 para ver.
 A pasta assets/futebol/textures/figuras não é mais usada (pode apagar no GitHub).
+
+--- v35 - Leão só com aura ---
+O leão de partículas saiu. No lugar, uma aura no próprio jogador: chamas pretas e vermelhas, raios negros
+e o chão rachando em vermelho. Em primeira pessoa quem usa vê só o chão, para não tapar a visão.
+Só mudou o desenho no cliente: cada jogador precisa do jar da v35 para ver; o servidor pode ser o da v33.

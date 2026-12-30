@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * O leão e a caveira em 3D (v34), feitos de pontinhos como o leopardo de FigureShapes. Só contas.
+ * A caveira em 3D (v34), feita de pontinhos como o leopardo de FigureShapes. Só contas.
  * Aqui x é para a direita da figura, y para cima e z para a FRENTE; na hora de desenhar o z é invertido.
  */
 public final class Beasts {
@@ -15,7 +15,7 @@ public final class Beasts {
     }
 
     private static final int FIXED = 0;
-    private static final int JAW = 9; // de 1 a 4 são as patas
+    private static final int JAW = 9;
 
     private static double noise(int seed) {
         int h = seed * 0x9E3779B9;
@@ -57,142 +57,6 @@ public final class Beasts {
                 double lit = 0.5D + 0.38D * ny + 0.16D * nz + (noise(i * 7 + l.size()) - 0.5D) * 0.22D;
                 l.add(new Point(x, y, z, gap * 0.68D, mix(dark, light, lit), part));
             }
-        }
-    }
-
-    /** Dente ou garra: vai de grosso a fino. */
-    private static void spike(List<Point> l, double x, double y, double z, double dx, double dy, double dz, double size, int part) {
-        for (int i = 0; i <= 6; i++) {
-            double t = i / 6.0D;
-            l.add(new Point(x + dx * t, y + dy * t, z + dz * t, size * (1.0D - 0.75D * t), mix(0xFFF2DC, 0xFFFFFF, t), part));
-        }
-    }
-
-    // ----------------------------------------------------------------- leão
-
-    private static final double LEG = 1.0D;                 // altura do quadril
-    private static final double[] JAW_LION = {1.43D, 1.2D}; // onde a mandíbula gira: y e z
-    private static final int TUFTS = 34;
-    private static final int LAYERS = 6;
-    private static final List<Point> LION = lionBody();
-
-    private static List<Point> lionBody() {
-        List<Point> l = new ArrayList<>();
-        int dark = 0x6A0308;
-        int light = 0xFF4A30;
-        egg(l, 0.0D, 1.08D, 0.38D, 0.36D, 0.42D, 0.5D, 0.056D, dark, light, FIXED, null);   // peito
-        egg(l, 0.0D, 1.06D, -0.25D, 0.29D, 0.32D, 0.62D, 0.056D, dark, light, FIXED, null); // barriga
-        egg(l, 0.0D, 1.08D, -0.78D, 0.31D, 0.35D, 0.36D, 0.056D, dark, light, FIXED, null); // quadril
-        egg(l, 0.0D, 1.46D, 0.84D, 0.47D, 0.52D, 0.36D, 0.06D, 0x300004, 0xA80A14, FIXED, null); // massa da juba
-        // cabeça
-        egg(l, 0.0D, 1.61D, 1.18D, 0.31D, 0.29D, 0.28D, 0.044D, 0x8E0A0E, 0xFF6A44, FIXED, null);
-        egg(l, 0.0D, 1.52D, 1.4D, 0.2D, 0.135D, 0.17D, 0.038D, 0xC02418, 0xFFA07A, FIXED, null); // focinho
-        egg(l, 0.0D, 1.6D, 1.55D, 0.065D, 0.04D, 0.035D, 0.03D, 0x120002, 0x3A0408, FIXED, null); // nariz
-        egg(l, 0.0D, 1.42D, 1.3D, 0.15D, 0.05D, 0.2D, 0.04D, 0x1C0003, 0x4A0008, FIXED, null);     // céu da boca
-        for (int s = -1; s <= 1; s += 2) {
-            egg(l, s * 0.135D, 1.745D, 1.37D, 0.1D, 0.035D, 0.07D, 0.034D, 0x3A0004, 0x8E0A0E, FIXED, null); // sobrancelha brava
-            egg(l, s * 0.13D, 1.67D, 1.425D, 0.055D, 0.035D, 0.04D, 0.026D, 0xFFD23A, 0xFFFFC8, FIXED, null); // olho aceso
-            egg(l, s * 0.27D, 1.88D, 1.02D, 0.1D, 0.11D, 0.05D, 0.042D, 0x7A0508, 0xFF5A3A, FIXED, null); // orelha
-            spike(l, s * 0.11D, 1.43D, 1.5D, 0.0D, -0.2D, 0.02D, 0.036D, FIXED); // presas
-            for (int i = 0; i < 4; i++) {
-                spike(l, s * (0.02D + i * 0.022D), 1.42D, 1.55D - i * 0.008D, 0.0D, -0.05D, 0.0D, 0.018D, FIXED);
-            }
-            spike(l, s * 0.09D, 1.36D, 1.46D, 0.0D, 0.14D, 0.02D, 0.03D, JAW);
-        }
-        egg(l, 0.0D, 1.33D, 1.32D, 0.15D, 0.06D, 0.21D, 0.036D, 0x8E0A0E, 0xFF7A54, JAW, null);  // mandíbula
-        egg(l, 0.0D, 1.385D, 1.32D, 0.085D, 0.03D, 0.16D, 0.034D, 0xE0506A, 0xFF9AA8, JAW, null); // língua
-        egg(l, 0.0D, 1.24D, 1.36D, 0.09D, 0.1D, 0.1D, 0.042D, 0x300004, 0x9A0A12, JAW, null);     // barbicha
-        // patas
-        for (int leg = 1; leg <= 4; leg++) {
-            double x = leg % 2 == 0 ? 0.23D : -0.23D;
-            double z = leg <= 2 ? 0.45D : -0.78D;
-            egg(l, x, 0.86D, z, 0.15D, 0.32D, 0.19D, 0.054D, dark, light, leg, null);
-            egg(l, x, 0.42D, z, 0.095D, 0.36D, 0.105D, 0.05D, dark, 0xF03A28, leg, null);
-            egg(l, x, 0.09D, z + 0.07D, 0.14D, 0.09D, 0.18D, 0.045D, 0x8E0A0E, 0xFF7A54, leg, null);
-            for (int c = -1; c <= 1; c++) {
-                spike(l, x + c * 0.075D, 0.08D, z + 0.22D, 0.0D, -0.05D, 0.1D, 0.026D, leg);
-            }
-        }
-        return l;
-    }
-
-    /** phase e run são os mesmos do leopardo: passada e quanto ele está correndo. */
-    public static void lion(FigureShapes.Dots d, double phase, double run, double time) {
-        double bob = 0.05D * run * Math.sin(phase * 2.0D) + 0.012D * Math.sin(time * 0.1D);
-        double open = 0.42D + 0.2D * Math.sin(time * 0.11D); // rugindo
-        double shake = 0.012D * Math.sin(time * 1.9D) * Math.max(0.0D, Math.sin(time * 0.11D));
-        double sinJ = Math.sin(open);
-        double cosJ = Math.cos(open);
-        for (Point q : LION) {
-            double x = q.x();
-            double y = q.y();
-            double z = q.z();
-            if (q.part() == JAW) {
-                double dy = y - JAW_LION[0];
-                double dz = z - JAW_LION[1];
-                y = JAW_LION[0] + dy * cosJ - dz * sinJ;
-                z = JAW_LION[1] + dz * cosJ + dy * sinJ;
-            } else if (q.part() != FIXED) {
-                double pace = phase + (q.part() == 1 ? 0.0D : q.part() == 2 ? 0.6D : q.part() == 3 ? 3.4D : 4.0D);
-                double hip = q.part() <= 2 ? 0.45D : -0.78D;
-                double down = LEG - y;
-                double swing = run * 0.75D * Math.sin(pace);
-                double knee = Math.max(0.0D, down - 0.5D) * run * (0.5D + 0.5D * Math.cos(pace));
-                double deep = z - hip;
-                z = hip + deep * Math.cos(swing) + down * Math.sin(swing) - knee;
-                y = LEG - down * Math.cos(swing) + deep * Math.sin(swing) + knee * 0.45D;
-            }
-            d.dot(x + (z > 1.0D ? shake : 0.0D), y + bob, -z, q.size(), 0xFF000000 | q.color(), 0.0D);
-        }
-        mane(d, bob, run, time);
-        for (int i = 0; i <= 26; i++) { // cauda com o tufo na ponta
-            double t = i / 26.0D;
-            double x = 0.32D * t * Math.sin(time * 0.14D + t * 3.0D);
-            double y = 1.18D - 0.55D * Math.sin(t * Math.PI * 0.75D) + 0.75D * t * t;
-            d.dot(x, y + bob, 1.08D + t * 0.95D, 0.055D - 0.02D * t, 0xFF000000 | mix(0xE02A1C, 0x8E0A0E, t), 0.0D);
-            if (i > 20) {
-                for (int k = 0; k < 6; k++) {
-                    double a = k * Math.PI / 3.0D;
-                    d.dot(x + Math.cos(a) * 0.05D, y + bob + Math.sin(a) * 0.05D, 1.08D + t * 0.95D, 0.045D, 0xFF3A0006, 0.0D);
-                }
-            }
-        }
-    }
-
-    /** Mechas em camadas em volta da cabeça e, por fora, as pontas pretas que se retorcem como no desenho. */
-    private static void mane(FigureShapes.Dots d, double bob, double run, double time) {
-        for (int layer = 0; layer < LAYERS; layer++) {
-            for (int i = 0; i < TUFTS; i++) {
-                int seed = layer * 100 + i;
-                double a = (i + layer * 0.5D) * Math.PI * 2.0D / TUFTS;
-                double root = 0.25D + layer * 0.045D;
-                double length = (0.3D + 0.2D * noise(seed)) * (Math.sin(a) < -0.3D ? 1.25D : 1.0D); // mais comprida embaixo
-                double z = 1.17D - layer * 0.12D;
-                for (int k = 0; k < 11; k++) {
-                    double t = k / 10.0D;
-                    double wave = 0.05D * t * Math.sin(time * 0.2D + seed + t * 3.0D);
-                    double r = root + length * t;
-                    int color = mix(layer < 2 ? 0xF03A1E : 0xB80E16, 0x240003, t * (0.75D + 0.25D * noise(seed + 7)));
-                    d.dot(Math.cos(a + wave) * r, 1.57D - layer * 0.02D + Math.sin(a + wave) * r + bob,
-                            -(z + 0.1D * (1.0D - t) - t * t * (0.24D + 0.2D * run)), 0.055D * (1.0D - 0.55D * t), 0xFF000000 | color, 0.0D);
-                }
-            }
-        }
-        for (int i = 0; i < 26; i++) { // raios soltos da juba
-            double a = i * Math.PI * 2.0D / 26.0D + 0.1D * Math.sin(time * 0.05D + i);
-            double length = 0.45D + 0.45D * noise(i + 40);
-            for (int k = 0; k < 34; k++) {
-                double t = k / 33.0D;
-                double bend = 0.16D * t * Math.sin(k * 0.45D + i * 2.0D + time * 0.12D);
-                double r = 0.62D + length * t;
-                d.dot(Math.cos(a) * r - Math.sin(a) * bend, 1.52D + Math.sin(a) * r + Math.cos(a) * bend + bob,
-                        -(0.72D - t * 0.55D), 0.04D * (1.0D - 0.6D * t), 0xFF000000 | mix(0x9A0A12, 0x1A0002, t * 1.3D), 0.0D);
-            }
-        }
-        for (int i = 0; i < 30; i++) { // fagulhas vermelhas
-            double t = (time * (0.02D + 0.02D * noise(i + 70)) + noise(i)) % 1.0D;
-            d.dot((noise(i + 300) - 0.5D) * 1.5D, 0.5D + noise(i + 500) * 1.4D + t * 0.7D, -(1.1D - noise(i + 700) * 2.0D) + t * 0.5D,
-                    0.05D * (1.0D - t) + 0.012D, fade(i % 3 == 0 ? 0xFFA040 : 0xFF2018, 0.85D * (1.0D - t)), 0.0D);
         }
     }
 
