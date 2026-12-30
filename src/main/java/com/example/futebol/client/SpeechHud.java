@@ -33,7 +33,7 @@ public final class SpeechHud {
         ClientSpeech.Line ult = ClientSpeech.ult();
         if (ult != null) {
             float alpha = fade(ClientSpeech.ultAge(), ult.millis());
-            Layout layout = layout(ult.text(), mc.font::width, Math.min(width - 24, 300), ult.skill() == FootballSkill.DESTROYER);
+            Layout layout = layout(ult.text(), mc.font::width, Math.min(width - 24, 300), ult.skill() == FootballSkill.DESTROYER || ult.skill() == FootballSkill.EGO); // a do EGO é toda em maiúsculo, menos o nick
             // logo acima dos avisos do mod (barra de ação), que sobem junto com a vida e a armadura
             int bottom = height - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) - 4;
             int top = bottom - layout.rows() * ROW;
@@ -206,6 +206,7 @@ public final class SpeechHud {
             case NINJA -> 0x9CFF8A;
             case BELO, SECOND -> 0x080808;
             case SPEEDSTER -> 0xFFA01E;
+            case EGO -> index % 2 == 0 ? 0x89CFF0 : 0xFFFFFF; // letra azul bebê, letra branca
             case MONK -> 0x8A5430;
             case JOKER, DRIBBLER -> 0xFF7A1A;
             case GUARDIAN, GENIUS -> 0xFFFFFF;

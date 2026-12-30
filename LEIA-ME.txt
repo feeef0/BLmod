@@ -243,3 +243,24 @@ NPC JOGADOR: "Ovo de Jogador" (aba Futebol). Fica parado, já vem de chuteiras e
 Comandos: /futebol skill segundo | velocista
 Config: rechargeSecond, rechargeSpeedster.
 Precisa do jar da v37 no servidor e em TODOS os jogadores.
+
+--- v38 - Partida Aleatória, EGO e classificações ---
+BLOCO DE PARTIDA: agora tem dois botões.
+  Partida Comum: igual a antes.
+  Partida Aleatória: abre a roleta para todos os que têm Bloco de Times no campo. Clique no boneco do meio para ficar com ele,
+    ou use o Rerrol (1 vez por partida; o segundo resultado é definitivo). O jogo só começa quando todos escolherem.
+    Até o fim da partida o H fica travado. "Encerrar" no bloco cancela a roleta.
+CLASSIFICAÇÕES (valem para a roleta e para a ULT do EGO):
+  Normal 50%: Belo, Guardião, Monge, Ninja, Tubarão, Estilo de Rua, Corvo
+  Diamante Bruto 25%: Camaleão, Carta Coringa, Cobra, Demônio, Dragão, Leão, Leopardo, Monstro dos Dribles, Zumbi
+  New Gen 15%: Deus Velocista, Imperador, Mago, Segundo Lugar, Gênio Preguiçoso
+  EGOISTA 10%: Destruidor, O Egoista, EGO
+  Os secretos e o Ghoul não saem no sorteio.
+PERSONAGEM NOVO, EGO (recarga 45s): vê o personagem de cada jogador em cima da cabeça dele. A ULT (R) troca o personagem de quem
+  ele estiver olhando (até 30 blocos) por um aleatório, já com a ULT cheia.
+GOL ACABA COM OS MODOS: toda ULT que é um "modo" termina quando sai um gol no campo, como a do Deus Vampiro.
+  Leão, Imperador e Tubarão já preparados continuam valendo.
+O ícone do seu personagem aparece ao lado da barra da ULT.
+Comando: /futebol skill ego
+Config: rechargeEgo.
+Precisa do jar da v38 no servidor e em TODOS os jogadores.

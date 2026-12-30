@@ -28,6 +28,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
@@ -78,6 +79,10 @@ public final class FootballClient {
 
         // teclas próprias (valem com ou sem chuteiras; o servidor confere)
         while (ModKeys.SKILL_MENU.consumeClick()) {
+            if (ClientFootballData.locked) { // Partida Aleatória: fica com o sorteado até o fim
+                player.displayClientMessage(Component.translatable("message.futebol.skill_locked"), true);
+                continue;
+            }
             mc.setScreen(new SkillScreen());
             return;
         }

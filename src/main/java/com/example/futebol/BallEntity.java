@@ -796,6 +796,7 @@ public class BallEntity extends Entity {
             Speech.goal(level, player, position(), net.color());
         }
         VampireSkill.goal(level);
+        Match.playersAround(level, blockPosition()).forEach(FootballManager::endModes);
         killBall(60);
         afterGoal = true;
     }

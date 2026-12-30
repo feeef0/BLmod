@@ -14,6 +14,7 @@ import net.minecraftforge.client.gui.overlay.ForgeGui;
 
 /** Barra de carga do chute (embaixo da mira), barra de ULT e aviso de goleiro (canto inferior esquerdo). */
 public final class FootballHud {
+    private static final int ICON = 32;
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
@@ -65,7 +66,15 @@ public final class FootballHud {
                 : full
                 ? Component.translatable("hud.futebol.ult_ready", Component.translatable(skill.key()))
                 : Component.translatable("hud.futebol.ult", Component.translatable(skill.key()), percent);
-        g.drawString(mc.font, label, x, y - 11, 0xFFFFFFFF, true);
+        float scale = Math.min(1.0F, (barW + 6.0F) / mc.font.width(label)); // nome comprido encolhe para não entrar no ícone
+        g.pose().pushPose();
+        g.pose().translate(x, y - 2 - 9 * scale, 0.0F);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(mc.font, label, 0, 0, 0xFFFFFFFF, true);
+        g.pose().popPose();
+        int hotbar = width / 2 - 91 - (mc.player.getOffhandItem().isEmpty() ? 0 : 29);
+        boolean fits = x + barW + 10 + ICON <= hotbar - 2; // tela estreita: o ícone sobe para não cobrir a barra de itens
+        SkillIcon.draw(g, skill, fits ? x + barW + 10 : x - 1, fits ? height - ICON - 5 : y - 15 - ICON, ICON);
     }
 
     /** Fluxo do Destruidor: a tela inteira azulada e escura, por baixo da barra de itens e dos outros avisos. */

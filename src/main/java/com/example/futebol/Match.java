@@ -40,6 +40,7 @@ public final class Match {
     public static final int ADJUST = 0;
     public static final int START = 1;
     public static final int STOP = 2;
+    public static final int START_RANDOM = 3; // Partida Aleatória: antes de começar, a roleta (em Roulette)
 
     // ---------------------------------------------------------------- campo
 
@@ -60,8 +61,19 @@ public final class Match {
     }
 
     /** Só quem está neste campo: com outro campo por perto, cada um vê a barra e os avisos do seu. */
-    private static List<ServerPlayer> playersOn(ServerLevel level, BlockPos mid) {
+    static List<ServerPlayer> playersOn(ServerLevel level, BlockPos mid) {
         return level.getPlayers(p -> sameField(mid, midfieldOf(level, p.blockPosition())));
+    }
+
+    /** Quem está no campo deste ponto; longe de qualquer meio de campo, quem estiver por perto. */
+    static List<ServerPlayer> playersAround(ServerLevel level, BlockPos pos) {
+        BlockPos mid = midfieldOf(level, pos);
+        return mid == null ? playersNear(level, pos) : playersOn(level, mid);
+    }
+
+    /** Partida Aleatória: quem está nela fica com o personagem sorteado até o fim. */
+    static boolean skillLocked(ServerPlayer p) {
+        return Roulette.locked(p);
     }
 
     private static void whistle(ServerLevel level, BlockPos mid) {
@@ -81,7 +93,7 @@ public final class Match {
 
     /** Bloco de Times deste jogador neste campo, ou null. Se ele foi quebrado, esquece. */
     @Nullable
-    private static BlockPos spawnOf(ServerPlayer p, BlockPos mid) {
+    static BlockPos spawnOf(ServerPlayer p, BlockPos mid) {
         CompoundTag tag = p.getPersistentData().getCompound(SPAWN);
         ServerLevel level = p.serverLevel();
         if (!tag.contains("Pos") || !tag.getString("Dim").equals(level.dimension().location().toString())) {
@@ -112,7 +124,7 @@ public final class Match {
                 && Vec3.atLowerCornerOf(spawn.subtract(mid)).dot(Vec3.atLowerCornerOf(goal.subtract(mid))) > 0.0D;
     }
 
-    private static boolean canMove(ServerPlayer p) {
+    static boolean canMove(ServerPlayer p) {
         return p.isAlive() && !p.isSpectator();
     }
 
@@ -244,8 +256,8 @@ public final class Match {
 
     // -------------------------------------------------------------- partida
 
-    private static void start(ServerPlayer p, ServerLevel level, MatchData data, MatchData.Entry m) {
-        if (m.running) {
+    private static void start(ServerPlayer p, ServerLevel level, MatchData data, MatchData.Entry m, boolean random) {
+        if (m.running || m.drawing) {
             return;
         }
         BlockPos mid = midfieldOf(level, m.pos);
@@ -254,11 +266,20 @@ public final class Match {
             return;
         }
         for (MatchData.Entry other : data.entries.values()) {
-            if (other.running && sameField(other.mid, mid)) {
+            if ((other.running || other.drawing) && sameField(other.mid, mid)) {
                 FootballManager.msg(p, "message.futebol.match_busy");
                 return;
             }
         }
+        if (random) {
+            Roulette.start(p, level, m, mid);
+        } else {
+            begin(level, data, m, mid);
+        }
+    }
+
+    /** Começa de fato: a comum na hora, a aleatória depois da roleta. */
+    static void begin(ServerLevel level, MatchData data, MatchData.Entry m, BlockPos mid) {
         m.running = true;
         m.left = m.seconds * 20;
         m.red = 0;
@@ -277,6 +298,7 @@ public final class Match {
     private static void finish(ServerLevel level, MatchData data, MatchData.Entry m, boolean teleport) {
         m.running = false;
         m.left = 0;
+        Roulette.release(level, m); // acabou: destrava os personagens da Partida Aleatória
         data.setDirty();
         if (m.bar != null) {
             m.bar.removeAllPlayers();
@@ -306,17 +328,34 @@ public final class Match {
         }
         if (m.running) {
             finish(level, data, m, false);
+        } else if (m.drawing) {
+            Roulette.cancel(level, m);
         }
         data.entries.remove(pos);
         data.setDirty();
     }
 
+    /** Meio de campo desta partida agora (podem ter quebrado um dos blocos dele), ou null se não sobrou nenhum. */
+    @Nullable
+    static BlockPos currentMid(ServerLevel level, MatchData.Entry m) {
+        BlockPos mid = FootballSavedData.get(level).nearest(m.mid);
+        return sameField(m.mid, mid) ? mid : null;
+    }
+
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || VampireSkill.stopped(level)) {
-            return; // tempo parado: o relógio da partida também espera
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) {
+            return;
         }
         MatchData data = MatchData.get(level);
+        for (MatchData.Entry m : data.entries.values()) {
+            if (!m.draws.isEmpty()) {
+                Roulette.tick(level, data, m);
+            }
+        }
+        if (VampireSkill.stopped(level)) {
+            return; // tempo parado: o relógio da partida também espera
+        }
         for (MatchData.Entry m : data.entries.values()) {
             if (!m.running) {
                 continue;
@@ -325,8 +364,8 @@ public final class Match {
             if (m.left <= 0) {
                 finish(level, data, m, true);
             } else if (m.left % 20 == 0 || m.bar == null) {
-                BlockPos mid = FootballSavedData.get(level).nearest(m.mid);
-                if (!sameField(m.mid, mid)) { // quebraram o meio de campo
+                BlockPos mid = currentMid(level, m);
+                if (mid == null) { // quebraram o meio de campo
                     finish(level, data, m, false);
                     continue;
                 }
@@ -364,22 +403,23 @@ public final class Match {
     // ----------------------------------------------------------------- menu
 
     static void openMenu(ServerPlayer p, BlockPos pos) {
-        send(p, MatchData.get(p.serverLevel()).at(pos), true);
+        send(p, p.serverLevel(), MatchData.get(p.serverLevel()).at(pos), true);
     }
 
-    private static void send(ServerPlayer p, MatchData.Entry m, boolean open) {
+    private static void send(ServerPlayer p, ServerLevel level, MatchData.Entry m, boolean open) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
-                new MatchStatePacket(m.pos, m.seconds, m.running, m.left / 20, m.red, m.blue, open));
+                new MatchStatePacket(m.pos, m.seconds, m.running, m.left / 20, m.red, m.blue, open,
+                        m.drawing, Roulette.ready(level, m), Roulette.total(level, m)));
     }
 
     /** Atualiza a barra e o menu de quem estiver com ele aberto. */
-    private static void refresh(ServerLevel level, MatchData.Entry m) {
+    static void refresh(ServerLevel level, MatchData.Entry m) {
         if (m.running) {
             updateBar(level, m);
         }
         for (ServerPlayer p : level.players()) {
             if (inReach(p, m.pos)) {
-                send(p, m, false);
+                send(p, level, m, false);
             }
         }
     }
@@ -397,13 +437,25 @@ public final class Match {
         MatchData data = MatchData.get(level);
         MatchData.Entry m = data.at(pos);
         if (action == START) {
-            start(p, level, data, m);
+            start(p, level, data, m, false);
+        } else if (action == START_RANDOM) {
+            start(p, level, data, m, true);
         } else if (action == STOP && m.running) {
             finish(level, data, m, true);
-        } else if (action == ADJUST && !m.running) {
+        } else if (action == STOP && m.drawing) {
+            Roulette.cancel(level, m);
+        } else if (action == ADJUST && !m.running && !m.drawing) {
             m.seconds = Mth.clamp(m.seconds + Mth.clamp(delta, -300, 300), MatchData.MIN_SECONDS, MatchData.MAX_SECONDS);
             data.setDirty();
             refresh(level, m);
+        }
+    }
+
+    /** Voltou no meio da Partida Aleatória: a trava continua e, se ainda não tinha escolhido, a roleta também. */
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            Roulette.joined(p);
         }
     }
 

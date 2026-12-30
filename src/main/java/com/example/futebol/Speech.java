@@ -36,7 +36,7 @@ public final class Speech {
             case DEMON -> p.getRandom().nextInt(10) == 0 ? "secreta" : "ult";
             default -> "ult";
         };
-        say(p.serverLevel(), p, p.position(), skill, line, false);
+        say(p.serverLevel(), p, p.position(), skill, line, false, skill == FootballSkill.EGO ? EgoSkill.takeBenched(p) : "");
         if (skill == FootballSkill.MAGE) {
             UUID marked = NewSkills.mageAlly(p.getUUID());
             ServerPlayer ally = marked == null ? null : p.server.getPlayerList().getPlayer(marked);
@@ -77,11 +77,15 @@ public final class Speech {
     }
 
     private static void say(ServerLevel level, ServerPlayer p, Vec3 at, FootballSkill skill, String line, boolean goal) {
+        say(level, p, at, skill, line, goal, "");
+    }
+
+    private static void say(ServerLevel level, ServerPlayer p, Vec3 at, FootballSkill skill, String line, boolean goal, String target) {
         double range = FutebolConfig.SPEECH_RANGE.get();
         if (range <= 0.0D) {
             return;
         }
-        SpeechPacket packet = new SpeechPacket(p.getId(), p.getDisplayName(), skill.ordinal(), line, goal);
+        SpeechPacket packet = new SpeechPacket(p.getId(), p.getDisplayName(), skill.ordinal(), line, goal, target);
         for (ServerPlayer viewer : level.players()) {
             if (viewer == p || viewer.position().distanceToSqr(at) <= range * range) {
                 ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), packet);

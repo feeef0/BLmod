@@ -10,7 +10,9 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 /** Blocos de Partida de uma dimensão: tempo escolhido, placar e relógio (salvos com o mundo). */
 public class MatchData extends SavedData {
@@ -29,6 +31,12 @@ public class MatchData extends SavedData {
         int blue;
         BlockPos mid = BlockPos.ZERO; // meio de campo desta partida
         @Nullable ServerBossEvent bar; // não é salva: volta sozinha
+
+        /** Partida Aleatória: o sorteio de cada participante. Vazio na partida comum. */
+        final Map<UUID, Roulette.Draw> draws = new LinkedHashMap<>();
+        boolean drawing; // roleta aberta, a partida ainda não começou. Não é salva: reabrir o mundo cancela o sorteio
+        int startIn;     // ticks até começar, depois que todos escolheram
+        int shownTotal;  // quantos participantes estavam no servidor no último aviso
 
         Entry(BlockPos pos) {
             this.pos = pos.immutable();
@@ -56,6 +64,9 @@ public class MatchData extends SavedData {
             e.red = c.getInt("Red");
             e.blue = c.getInt("Blue");
             e.mid = BlockPos.of(c.getLong("Mid"));
+            for (Tag d : c.getList("Draws", Tag.TAG_COMPOUND)) {
+                Roulette.Draw.load((CompoundTag) d, e.draws);
+            }
         }
         return data;
     }
@@ -72,6 +83,11 @@ public class MatchData extends SavedData {
             c.putInt("Red", e.red);
             c.putInt("Blue", e.blue);
             c.putLong("Mid", e.mid.asLong());
+            if (e.running && !e.draws.isEmpty()) {
+                ListTag draws = new ListTag();
+                e.draws.forEach((id, d) -> draws.add(d.save(id)));
+                c.put("Draws", draws);
+            }
             list.add(c);
         }
         tag.put("Matches", list);

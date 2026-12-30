@@ -127,7 +127,7 @@ public final class FootballManager {
             case UMBER -> UmberSkill.active(id, now);
             case SECOND -> SecondSkill.active(id, now);
             case SPEEDSTER -> SpeedsterSkill.active(id, now);
-            case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
+            case COBRA, CROW, DRAGON, CHAMELEON, GENERAL, EGO -> false; // agem na hora
         };
     }
 
@@ -220,7 +220,42 @@ public final class FootballManager {
         }
     }
 
+    /** ULTs que são um "modo" com duração: um gol acaba com elas. Chutes e passes já preparados (Leão, Imperador, Tubarão) não são modo. */
+    private static final Set<FootballSkill> MODES = java.util.EnumSet.of(FootballSkill.DESTROYER, FootballSkill.LEOPARD, FootballSkill.STREET,
+            FootballSkill.NINJA, FootballSkill.JOKER, FootballSkill.GUARDIAN, FootballSkill.MAGE, FootballSkill.ZOMBIE, FootballSkill.GENIUS,
+            FootballSkill.GHOUL, FootballSkill.DEMON, FootballSkill.DRIBBLER, FootballSkill.EGOIST, FootballSkill.VAMPIRE, FootballSkill.UMBER,
+            FootballSkill.SECOND, FootballSkill.SPEEDSTER);
+
+    /** Gol: acaba com o modo em andamento e a barra volta a carregar do zero. */
+    static void endModes(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        if (MODES.stream().noneMatch(s -> isRunning(s, p, now))) {
+            return;
+        }
+        CompoundTag d = data(p);
+        FootballSkill running = d.contains("UltRunning") ? FootballSkill.byId(d.getInt("UltRunning")) : null;
+        float charge = running != null && MODES.contains(running) ? 0.0F : ult(p); // já tinha trocado de personagem: não perde a barra do novo
+        int copied = d.contains("Copied") ? d.getInt("Copied") : -1;
+        cancelUlt(p);
+        if (copied >= 0) {
+            d.putInt("Copied", copied);
+        }
+        setUlt(p, charge);
+    }
+
+    /** Troca o personagem por sorteio (roleta e EGO): encerra a ULT em uso e deixa a barra em charge (0 a 100). */
+    static void assign(ServerPlayer p, FootballSkill skill, float charge) {
+        cancelUlt(p);
+        data(p).putInt("Skill", skill.ordinal());
+        setUlt(p, charge);
+        sendFx(p, p.level().getGameTime());
+    }
+
     public static void setSkill(ServerPlayer p, FootballSkill skill) {
+        if (Match.skillLocked(p)) {
+            msg(p, "message.futebol.skill_locked");
+            return;
+        }
         if (!isUnlocked(p, skill)) {
             msg(p, "message.futebol.locked");
             return;
@@ -373,6 +408,7 @@ public final class FootballManager {
         UmberSkill.forget(id);
         SecondSkill.forget(id);
         SpeedsterSkill.forget(id);
+        EgoSkill.forget(id);
     }
 
     /** Aviso na tela dele. O Jogador NPC não tem tela: não faz nada. */
@@ -982,6 +1018,7 @@ public final class FootballManager {
             case UMBER -> UmberSkill.cast(p);
             case SECOND -> SecondSkill.cast(p);
             case SPEEDSTER -> SpeedsterSkill.cast(p);
+            case EGO -> EgoSkill.cast(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -1056,6 +1093,7 @@ public final class FootballManager {
                 case UMBER -> UmberSkill.cast(p);
                 case SECOND -> SecondSkill.cast(p);
                 case SPEEDSTER -> SpeedsterSkill.cast(p);
+                case EGO -> EgoSkill.cast(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1519,6 +1557,7 @@ public final class FootballManager {
 
     /** Chamado todo tick de cada jogador no servidor. Só mexe em mapas pequenos: custo mínimo. */
     public static void tick(ServerPlayer p) {
+        EgoSkill.tick(p, p.level().getGameTime()); // só mostra coisas: vale até com o tempo parado
         if (VampireSkill.frozen(p)) {
             return; // o tempo parou para ele: nada carrega nem acontece
         }

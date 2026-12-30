@@ -14,13 +14,15 @@ public class SpeechPacket {
     private final int skill;
     private final String line;
     private final boolean goal;
+    private final String target; // nick que entra no lugar do %s da fala, ou vazio
 
-    public SpeechPacket(int speaker, Component name, int skill, String line, boolean goal) {
+    public SpeechPacket(int speaker, Component name, int skill, String line, boolean goal, String target) {
         this.speaker = speaker;
         this.name = name;
         this.skill = skill;
         this.line = line;
         this.goal = goal;
+        this.target = target.length() > 64 ? target.substring(0, 64) : target;
     }
 
     public static void encode(SpeechPacket packet, FriendlyByteBuf buf) {
@@ -29,15 +31,16 @@ public class SpeechPacket {
         buf.writeVarInt(packet.skill);
         buf.writeUtf(packet.line, 32);
         buf.writeBoolean(packet.goal);
+        buf.writeUtf(packet.target, 64);
     }
 
     public static SpeechPacket decode(FriendlyByteBuf buf) {
-        return new SpeechPacket(buf.readVarInt(), buf.readComponent(), buf.readVarInt(), buf.readUtf(32), buf.readBoolean());
+        return new SpeechPacket(buf.readVarInt(), buf.readComponent(), buf.readVarInt(), buf.readUtf(32), buf.readBoolean(), buf.readUtf(64));
     }
 
     public static void handle(SpeechPacket packet, Supplier<NetworkEvent.Context> context) {
         NetworkEvent.Context ctx = context.get();
-        ctx.enqueueWork(() -> ClientSpeech.add(packet.speaker, packet.name, packet.skill, packet.line, packet.goal));
+        ctx.enqueueWork(() -> ClientSpeech.add(packet.speaker, packet.name, packet.skill, packet.line, packet.goal, packet.target));
         ctx.setPacketHandled(true);
     }
 }

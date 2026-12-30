@@ -125,7 +125,7 @@ public class SkillScreen extends Screen {
         g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
         SkillMenu.Picture pic = SkillMenu.picture(shown.get(slot));
         if (pic == null) {
-            g.renderItem(icons.get(slot), x + 1, y + 1);
+            SkillIcon.item(g, shown.get(slot), icons.get(slot), x + 9, y + 9);
             return;
         }
         RenderSystem.enableBlend(); // os efeitos têm bordas meio transparentes

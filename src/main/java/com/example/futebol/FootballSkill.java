@@ -8,7 +8,8 @@ public enum FootballSkill {
     ZOMBIE("zumbi"), GENIUS("genio"), GHOUL("ghoul"),
     DEMON("demonio"), DRIBBLER("monstro"),
     EGOIST("egoista"), VAMPIRE("vampiro"), UMBER("umber"),
-    SECOND("segundo"), SPEEDSTER("velocista");
+    SECOND("segundo"), SPEEDSTER("velocista"),
+    EGO("ego");
 
     private final String id;
 
@@ -64,6 +65,7 @@ public enum FootballSkill {
             case UMBER: return FutebolConfig.RECHARGE_UMBER;
             case SECOND: return FutebolConfig.RECHARGE_SECOND;
             case SPEEDSTER: return FutebolConfig.RECHARGE_SPEEDSTER;
+            case EGO: return FutebolConfig.RECHARGE_EGO;
             default: return FutebolConfig.RECHARGE_STREET;
         }
     }

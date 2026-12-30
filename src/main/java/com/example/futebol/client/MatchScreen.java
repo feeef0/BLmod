@@ -49,7 +49,7 @@ public class MatchScreen extends Screen {
     protected void init() {
         left = (this.width - PANEL_W) / 2;
         top = (this.height - PANEL_H) / 2;
-        if (state.running()) {
+        if (state.running() || state.drawing()) {
             this.addRenderableWidget(Button.builder(Component.translatable("screen.futebol.match.stop"), b -> send(Match.STOP, 0))
                     .bounds(left + 40, top + 96, PANEL_W - 80, 20).build());
             return;
@@ -63,10 +63,15 @@ public class MatchScreen extends Screen {
             button.active = step < 0 ? state.seconds() > MatchData.MIN_SECONDS : state.seconds() < MatchData.MAX_SECONDS;
             this.addRenderableWidget(button);
         }
-        this.addRenderableWidget(Button.builder(Component.translatable("screen.futebol.match.start"), b -> {
-            send(Match.START, 0);
+        startButton("screen.futebol.match.common", Match.START, left + 8);
+        startButton("screen.futebol.match.random", Match.START_RANDOM, left + PANEL_W / 2 + 2);
+    }
+
+    private void startButton(String key, int action, int x) {
+        this.addRenderableWidget(Button.builder(Component.translatable(key), b -> {
+            send(action, 0);
             this.onClose();
-        }).bounds(left + 40, top + 96, PANEL_W - 80, 20).build());
+        }).bounds(x, top + 96, PANEL_W / 2 - 10, 20).build());
     }
 
     private void send(int action, int delta) {
@@ -90,6 +95,12 @@ public class MatchScreen extends Screen {
         g.fill(left, top, left + PANEL_W, top + PANEL_H, 0xE0181820);
         g.renderOutline(left, top, PANEL_W, PANEL_H, 0xFFB0A080);
         g.drawCenteredString(this.font, this.title, center, top + 10, 0xFFFFFF);
+        if (state.drawing()) {
+            g.drawCenteredString(this.font, Component.translatable("screen.futebol.match.drawing"), center, top + 40, 0xFFD75E);
+            g.drawCenteredString(this.font, Component.translatable("screen.futebol.match.ready", state.ready(), state.total()), center, top + 58, 0xFFFFFF);
+            super.render(g, mouseX, mouseY, partialTick);
+            return;
+        }
         g.drawCenteredString(this.font, Component.translatable(state.running() ? "screen.futebol.match.left" : "screen.futebol.match.time"),
                 center, top + 28, 0xBBBBBB);
         int seconds = state.running() ? Math.max(0, state.left() - ticks / 20) : state.seconds();

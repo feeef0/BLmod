@@ -23,12 +23,17 @@ public final class ClientSpeech {
     private static long goalStart;
 
     public static void add(int speaker, Component name, int skillId, String line, boolean isGoal) {
+        add(speaker, name, skillId, line, isGoal, "");
+    }
+
+    /** target = nick que entra no lugar do %s da fala. Troca literal: nem o nick nem um "99%" no texto quebram nada. */
+    public static void add(int speaker, Component name, int skillId, String line, boolean isGoal, String target) {
         FootballSkill skill = FootballSkill.byId(skillId);
         String key = skill == null ? "" : "speech.futebol." + skill.id() + "." + line;
         if (skill == null || !Language.getInstance().has(key)) {
             return; // este personagem não tem esta fala
         }
-        String text = Language.getInstance().getOrDefault(key).trim();
+        String text = Language.getInstance().getOrDefault(key).replace("%s", target).trim();
         if (text.isEmpty()) {
             return;
         }

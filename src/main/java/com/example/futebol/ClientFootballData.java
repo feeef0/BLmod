@@ -17,6 +17,8 @@ public final class ClientFootballData {
     public static boolean destroyer = false;
     /** Personagens secretos liberados (aparecem no menu): um bit para cada, na posição do ordinal. */
     public static int secrets = 0;
+    /** Partida Aleatória: não pode trocar de personagem até ela acabar. */
+    public static boolean locked = false;
     private static final Map<Integer, BallEntity> HELD = new HashMap<>(); // id do goleiro -> bola na mão dele
 
     /** Esta skill aparece no menu deste jogador? */
@@ -46,6 +48,8 @@ public final class ClientFootballData {
         street = false;
         destroyer = false;
         secrets = 0;
+        locked = false;
+        ClientRoulette.reset();
         HELD.clear();
     }
 
