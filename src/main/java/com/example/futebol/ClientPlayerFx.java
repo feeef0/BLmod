@@ -3,8 +3,15 @@ package com.example.futebol;
 import java.util.HashMap;
 import java.util.Map;
 
-/** No cliente: quais jogadores estão azuis (1), de óculos (2), de auréola (4), com ela girando (8) e no fluxo do Egoista (16). Expira sozinho. Sem imports de cliente. */
+/** No cliente: quais jogadores estão azuis (1), de óculos (2), de auréola (4), com ela girando (8) e no fluxo do Egoista (16), e as figuras da v33. Expira sozinho. Sem imports de cliente. */
 public final class ClientPlayerFx {
+    public static final int LION = 32;
+    public static final int LEOPARD = 64;
+    public static final int SKULL = 128;   // Gênio Preguiçoso
+    public static final int GHOUL = 256;
+    public static final int JOKER = 512;
+    public static final int RITUAL = 1024; // Mago e quem ele marcou
+
     private static final Map<Integer, long[]> STATE = new HashMap<>();
 
     public static void set(int entityId, int flags) {

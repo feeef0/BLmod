@@ -1,7 +1,5 @@
 package com.example.futebol;
 
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -10,9 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,8 +21,6 @@ public final class ModeSkills {
     private static final double GHOUL_REACH = 3.0D;
     private static final int GHOUL_COOLDOWN = 20;        // entre um roubo e outro, para dar tempo de reagir
 
-    private static final DustParticleOptions KAGUNE_BASE = new DustParticleOptions(new Vector3f(0.45F, 0.0F, 0.03F), 1.3F);
-    private static final DustParticleOptions KAGUNE_TIP = new DustParticleOptions(new Vector3f(0.95F, 0.05F, 0.1F), 0.9F);
 
     private static final Map<UUID, Long> ZOMBIE_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> GENIUS_UNTIL = new HashMap<>();
@@ -101,27 +95,22 @@ public final class ModeSkills {
     static boolean castZombie(ServerPlayer p) {
         ZOMBIE_UNTIL.put(p.getUUID(), p.level().getGameTime() + MODE_TICKS);
         FootballManager.msg(p, "message.futebol.zombie_on");
-        p.serverLevel().sendParticles(soulSand(), p.getX(), p.getY() + 0.1D, p.getZ(), 120, 1.0D, 0.05D, 1.0D, 0.0D);
+        p.serverLevel().sendParticles(ParticleTypes.SOUL, p.getX(), p.getY() + 0.3D, p.getZ(), 60, 1.0D, 0.2D, 1.0D, 0.04D);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ZOMBIE_AMBIENT, SoundSource.PLAYERS, 1.0F, 0.6F);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SOUL_SAND_BREAK, SoundSource.PLAYERS, 1.5F, 0.7F);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.SOUL_ESCAPE, SoundSource.PLAYERS, 2.0F, 0.8F);
         return true;
     }
 
-    private static BlockParticleOption soulSand() {
-        return new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SOUL_SAND.defaultBlockState());
-    }
-
-    /** A zona 4x4 anda com ele: areia das almas em cada bloco dela, e Lentidão II para o adversário que pisar. */
+    /** A zona 4x4 anda com ele: almas saindo do chão em cada bloco dela, e Lentidão II para o adversário que pisar. */
     private static void tickZombie(ServerPlayer p, long now) {
         ServerLevel level = p.serverLevel();
         if (now % 4L == 0L) {
             RandomSource random = p.getRandom();
-            BlockParticleOption sand = soulSand();
             for (int x = -2; x <= 1; x++) {
                 for (int z = -2; z <= 1; z++) {
                     double px = p.getX() + x + random.nextDouble();
                     double pz = p.getZ() + z + random.nextDouble();
-                    level.sendParticles(sand, px, p.getY() + 0.05D, pz, 3, 0.2D, 0.0D, 0.2D, 0.0D);
+                    level.sendParticles(ParticleTypes.SOUL, px, p.getY() + 0.15D, pz, 0, 0.0D, 1.0D, 0.0D, 0.05D + random.nextDouble() * 0.05D); // 0 = uma só, subindo
                 }
             }
         }
@@ -184,44 +173,8 @@ public final class ModeSkills {
         return true;
     }
 
-    /** Pontos de controle das curvas, em blocos: para o lado, altura e para trás. Os de cima e os de baixo. */
-    private static final double[][] UPPER = {{0.1D, 1.25D, 0.2D}, {0.6D, 1.6D, 1.1D}, {1.6D, 2.9D, 0.8D}, {1.3D, 2.6D, -0.4D}};
-    private static final double[][] LOWER = {{0.1D, 0.95D, 0.2D}, {0.8D, 0.8D, 1.0D}, {1.9D, 1.3D, 0.6D}, {1.4D, 1.0D, -0.6D}};
-    private static final int POINTS = 9;
-
-    /** As kagunes: quatro tentáculos só de partículas, que saem das costas, abrem para os lados e balançam. */
-    private static void tentacles(ServerPlayer p, long now) {
-        ServerLevel level = p.serverLevel();
-        double yaw = Math.toRadians(p.getYRot());
-        double sin = Math.sin(yaw);
-        double cos = Math.cos(yaw);
-        for (int i = 0; i < 4; i++) {
-            double[][] c = i < 2 ? UPPER : LOWER;
-            double side = i % 2 == 0 ? 1.0D : -1.0D;
-            double phase = now * 0.15D + i * 1.7D;
-            for (int k = 0; k < POINTS; k++) {
-                double t = k / (POINTS - 1.0D);
-                double u = 1.0D - t;
-                double[] w = {u * u * u, 3.0D * u * u * t, 3.0D * u * t * t, t * t * t};
-                double x = 0.0D;
-                double y = Math.cos(phase * 0.8D + t * 3.0D) * 0.2D * t;
-                double back = Math.sin(phase + t * 2.5D) * 0.2D * t; // a ponta balança mais que a base
-                for (int q = 0; q < 4; q++) {
-                    x += c[q][0] * side * w[q];
-                    y += c[q][1] * w[q];
-                    back += c[q][2] * w[q];
-                }
-                level.sendParticles(k < POINTS / 2 ? KAGUNE_BASE : KAGUNE_TIP, p.getX() + cos * x + sin * back, p.getY() + y,
-                        p.getZ() + sin * x - cos * back, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
-        }
-    }
-
-    /** Os tentáculos puxam sozinhos a bola que estiver a até 3 blocos. */
+    /** Os tentáculos (desenhados no cliente, em FigureShapes) puxam sozinhos a bola que estiver a até 3 blocos. */
     private static void tickGhoul(ServerPlayer p, long now) {
-        if (now % 3L == 0L && !p.isInvisible()) {
-            tentacles(p, now);
-        }
         if (p.isPassenger() || !FootballManager.hasBoots(p)) {
             return;
         }

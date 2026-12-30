@@ -197,3 +197,20 @@ Para trocar ou criar uma fala: src/main/resources/assets/futebol/lang/pt_br.json
 O servidor e TODOS os jogadores precisam do jar da v32.
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.
+
+--- v33 - Quarta câmera e efeitos novos ---
+F5 agora tem 4 visões: primeira pessoa, costas, frente e POR CIMA DO OMBRO (o jogador fica à esquerda
+  do centro, com um pontinho de mira no meio da tela).
+Leão:    leão vermelho atrás e acima do jogador, com a ULT ligada e logo depois do chute.
+Leopardo: um leopardo rosa corre atrás dele.
+Belo:    na subida levanta uma muralha preta de 5 blocos de largura (só visual, a bola passa).
+Coringa: aura bem laranja.
+Mago:    círculo de ritual com runas, estrela e velas, nele e no aliado marcado.
+Zumbi:   almas saindo do chão no lugar da areia.
+Gênio:   caveira atrás da cabeça.
+Ghoul:   tentáculos grossos e contínuos.
+Gotham:  CHECKMATE na tela quando ele faz gol.
+Tudo é partícula, sem modelo novo. Quem usa vê o próprio leão e a própria caveira meio transparentes,
+e em primeira pessoa eles não aparecem, para não tapar o campo.
+Os desenhos do leão e da caveira são PNG: assets/futebol/textures/figuras (cada pixel vira um pontinho).
+O servidor e TODOS os jogadores precisam do jar da v33.

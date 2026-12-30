@@ -207,8 +207,20 @@ public final class SkillFx {
         level.playSound(null, p.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.8F, 0.8F);
     }
 
-    public static void beloTrail(ServerPlayer p) {
-        p.serverLevel().sendParticles(BLACK, p.getX(), p.getY() + 0.05D, p.getZ(), 4, 0.12D, 0.05D, 0.12D, 0.0D);
+    private static final DustParticleOptions WALL = dust(0.02F, 0.02F, 0.04F, 3.2F); // grande: some aos poucos, em 1 a 6 s
+    private static final double WALL_HALF = 2.5D;
+
+    /** Belo: um pedaço da muralha preta de 5 blocos de largura, entre duas alturas. É só visual. */
+    public static void beloWall(ServerLevel level, Vec3 base, float yaw, double from, double to) {
+        double sin = Math.sin(Math.toRadians(yaw));
+        double cos = Math.cos(Math.toRadians(yaw));
+        int rows = Math.max(1, (int) Math.ceil((to - from) / 0.4D));
+        for (int row = 1; row <= rows; row++) {
+            double y = from + (to - from) * row / rows;
+            for (double x = -WALL_HALF + 0.2D; x < WALL_HALF; x += 0.42D) {
+                level.sendParticles(WALL, base.x + cos * x, y, base.z + sin * x, 1, 0.05D, 0.08D, 0.05D, 0.0D);
+            }
+        }
     }
 
     /** Nuvem verde e marrom atrás do jogador. */

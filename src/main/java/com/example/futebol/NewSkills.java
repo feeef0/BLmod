@@ -47,7 +47,7 @@ public final class NewSkills {
 
     private static final DustParticleOptions PURPLE = new DustParticleOptions(new Vector3f(0.6F, 0.1F, 0.95F), 1.5F);
     private static final DustParticleOptions PURPLE_LIGHT = new DustParticleOptions(new Vector3f(0.8F, 0.45F, 1.0F), 1.2F);
-    private static final DustParticleOptions WHITE = new DustParticleOptions(new Vector3f(0.95F, 0.95F, 0.95F), 1.2F);
+    private static final DustParticleOptions VIVID = new DustParticleOptions(new Vector3f(1.0F, 0.38F, 0.0F), 1.9F); // laranja do Coringa
     private static final DustParticleOptions GOLD = new DustParticleOptions(new Vector3f(1.0F, 0.85F, 0.1F), 1.5F);
 
     private static final Map<UUID, Long> JOKER_UNTIL = new HashMap<>();
@@ -114,6 +114,12 @@ public final class NewSkills {
         return on(SUPER_SHOT, id, now) || MAGE_MARK.values().stream().anyMatch(m -> m.ally().equals(id) && now < m.until());
     }
 
+    /** Está no ritual do passe: é o Mago ou o aliado que ele marcou. */
+    static boolean inRitual(UUID id, long now) {
+        return !MAGE_MARK.isEmpty() && (mageActive(id, now)
+                || MAGE_MARK.values().stream().anyMatch(m -> m.ally().equals(id) && now < m.until()));
+    }
+
     /** Recebeu o passe do Mago e a skill dele é o Imperador: ninguém tira a bola do pé dele. */
     static boolean mageLocked(ServerPlayer owner, long now) {
         return on(SUPER_SHOT, owner.getUUID(), now) && FootballManager.skill(owner) == FootballSkill.EMPEROR;
@@ -173,8 +179,8 @@ public final class NewSkills {
         JOKER_USED.remove(p.getUUID());
         JOKER_UNTIL.put(p.getUUID(), p.level().getGameTime() + MODE_TICKS);
         FootballManager.msg(p, "message.futebol.joker_on");
-        p.serverLevel().sendParticles(WHITE, p.getX(), p.getY() + 1.0D, p.getZ(), 40, 0.5D, 0.7D, 0.5D, 0.0D);
-        p.serverLevel().sendParticles(SkillFx.RED, p.getX(), p.getY() + 1.0D, p.getZ(), 40, 0.5D, 0.7D, 0.5D, 0.0D);
+        p.serverLevel().sendParticles(VIVID, p.getX(), p.getY() + 1.0D, p.getZ(), 60, 0.5D, 0.7D, 0.5D, 0.0D);
+        p.serverLevel().sendParticles(SkillFx.ORANGE, p.getX(), p.getY() + 1.0D, p.getZ(), 40, 0.5D, 0.7D, 0.5D, 0.0D);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WITCH_CELEBRATE, SoundSource.PLAYERS, 1.0F, 1.2F);
         return true;
     }
@@ -211,7 +217,7 @@ public final class NewSkills {
             if (now >= until) {
                 JOKER_UNTIL.remove(id);
             } else if (now % 3L == 0L && !p.isSpectator() && !p.isInvisible()) {
-                SkillFx.body(p, now % 2L == 0L ? SkillFx.RED : WHITE);
+                SkillFx.body(p, VIVID); // a aura grande é desenhada no cliente
             }
         }
         Dash dash = JOKER_DASH.get(id);
@@ -230,8 +236,8 @@ public final class NewSkills {
         AABB swept = body.minmax(dash.last).inflate(0.4D, 0.2D, 0.4D); // inclui o caminho entre dois ticks
         dash.last = body;
         ServerLevel level = p.serverLevel();
-        SkillFx.feet(p, SkillFx.RED);
-        SkillFx.feet(p, WHITE);
+        SkillFx.feet(p, VIVID);
+        SkillFx.feet(p, SkillFx.ORANGE);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, swept)) {
             if (e == p || !e.isAlive() || e.isSpectator() || Teams.sameTeam(p, e) || !dash.hit.add(e.getUUID())) {
                 continue;
@@ -459,8 +465,6 @@ public final class NewSkills {
         MAGE_MARK.put(p.getUUID(), new Mark(ally.getUUID(), p.level().getGameTime() + MAGE_PASS_TICKS));
         FootballManager.msg(p, "message.futebol.mage_ready", ally.getDisplayName());
         FootballManager.msg(ally, "message.futebol.mage_marked", p.getDisplayName());
-        circle(p, 0.0D);
-        circle(ally, 0.0D);
         for (ServerPlayer who : new ServerPlayer[]{p, ally}) {
             p.serverLevel().playSound(null, who.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
@@ -475,31 +479,6 @@ public final class NewSkills {
         ServerPlayer ally = p.server.getPlayerList().getPlayer(mark.ally());
         if (now >= mark.until() || !p.isAlive() || ally == null || !FootballManager.isAlly(p, ally) || ally.level() != p.level()) {
             MAGE_MARK.remove(id);
-            return;
-        }
-        if (now % 6L == 0L) {
-            circle(p, now * 0.05D);
-            circle(ally, now * 0.05D);
-        }
-    }
-
-    /** Círculo ritualístico no chão: um anel com uma estrela de cinco pontas girando dentro. */
-    private static void circle(ServerPlayer p, double turn) {
-        ServerLevel level = p.serverLevel();
-        double y = p.getY() + 0.06D;
-        double radius = 1.3D;
-        for (int i = 0; i < 18; i++) {
-            double a = i * Math.PI / 9.0D;
-            level.sendParticles(PURPLE, p.getX() + Math.cos(a) * radius, y, p.getZ() + Math.sin(a) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-        }
-        for (int i = 0; i < 5; i++) {
-            double a = turn + i * Math.PI * 0.4D;
-            double b = turn + (i + 2) * Math.PI * 0.4D;
-            for (int k = 0; k < 5; k++) {
-                double t = k / 5.0D;
-                level.sendParticles(PURPLE_LIGHT, p.getX() + Mth.lerp(t, Math.cos(a), Math.cos(b)) * radius, y,
-                        p.getZ() + Mth.lerp(t, Math.sin(a), Math.sin(b)) * radius, 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
         }
     }
 

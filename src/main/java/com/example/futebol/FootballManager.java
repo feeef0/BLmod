@@ -46,6 +46,7 @@ public final class FootballManager {
     private static final Map<UUID, Long> LION_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> STREET_UNTIL = new HashMap<>();
     private static final Map<UUID, Long> BELO_UNTIL = new HashMap<>();
+    private static final Map<UUID, BeloWall> BELO_WALL = new HashMap<>();
     private static final Map<UUID, Long> MONK_UNTIL = new HashMap<>();
     private static final int BELO_TICKS = 100;
     private static final Set<UUID> BELO_PASSED = new HashSet<>(); // já cabeceou neste pulo
@@ -304,6 +305,7 @@ public final class FootballManager {
         SHARK_UNTIL.remove(id);
         NINJA_UNTIL.remove(id);
         BELO_UNTIL.remove(id);
+        BELO_WALL.remove(id);
         BELO_PASSED.remove(id);
         MONK_UNTIL.remove(id);
         d.remove("LeopardUntil"); // sem o cansaço do fim
@@ -342,6 +344,7 @@ public final class FootballManager {
         EMPEROR_UNTIL.remove(id);
         SHARK_UNTIL.remove(id);
         BELO_UNTIL.remove(id);
+        BELO_WALL.remove(id);
         BELO_PASSED.remove(id);
         MONK_UNTIL.remove(id);
         RITUAL.remove(id);
@@ -1156,10 +1159,24 @@ public final class FootballManager {
         return true;
     }
 
+    /** Muralha do Belo: onde ele pulou, para onde olhava e até que altura ela já subiu. */
+    private static final class BeloWall {
+        final Vec3 base;
+        final float yaw;
+        double top;
+
+        BeloWall(Vec3 base, float yaw) {
+            this.base = base;
+            this.yaw = yaw;
+            this.top = base.y;
+        }
+    }
+
     /** Belo: pulo alto sem dano de queda, roubando as bolas que chegam perto até pousar. */
     private static boolean castBelo(ServerPlayer p) {
         BELO_PASSED.remove(p.getUUID());
         BELO_UNTIL.put(p.getUUID(), p.level().getGameTime() + BELO_TICKS);
+        BELO_WALL.put(p.getUUID(), new BeloWall(p.position(), p.getYRot()));
         Vec3 v = p.getDeltaMovement();
         p.setDeltaMovement(v.x, 0.95D, v.z);
         p.hurtMarked = true;
@@ -1180,10 +1197,15 @@ public final class FootballManager {
         long age = BELO_TICKS - (until - now);
         if (now >= until || !p.isAlive() || !hasBoots(p) || (age > 8 && p.onGround())) {
             BELO_UNTIL.remove(p.getUUID());
+            BELO_WALL.remove(p.getUUID());
             sync(p);
             return;
         }
-        SkillFx.beloTrail(p);
+        BeloWall wall = BELO_WALL.get(p.getUUID());
+        if (wall != null && p.getY() > wall.top + 0.05D && p.getY() - wall.top < 6.0D) { // subindo: a muralha cresce junto
+            SkillFx.beloWall(p.serverLevel(), wall.base, wall.yaw, wall.top, p.getY());
+            wall.top = p.getY();
+        }
         if (BELO_PASSED.contains(p.getUUID())) {
             return; // um passe por pulo
         }
@@ -1501,6 +1523,14 @@ public final class FootballManager {
         UUID id = p.getUUID();
         int flags = (data(p).contains("Copied") ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0)
                 | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0) | (EgoistSkill.active(id, now) ? 16 : 0);
+        if (!p.isInvisible() && !p.isSpectator()) { // as figuras de partículas, desenhadas em cada cliente
+            flags |= (isLionArmed(id, now) || now < LION_AURA_UNTIL.getOrDefault(id, 0L) ? ClientPlayerFx.LION : 0)
+                    | (isLeopardActive(p, now) ? ClientPlayerFx.LEOPARD : 0)
+                    | (ModeSkills.geniusActive(id, now) ? ClientPlayerFx.SKULL : 0)
+                    | (ModeSkills.ghoulActive(id, now) ? ClientPlayerFx.GHOUL : 0)
+                    | (NewSkills.jokerActive(id, now) ? ClientPlayerFx.JOKER : 0)
+                    | (NewSkills.inRitual(id, now) ? ClientPlayerFx.RITUAL : 0);
+        }
         Integer sent = FX_SENT.put(id, flags);
         if (flags != 0 || (sent != null && sent != 0)) {
             ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
