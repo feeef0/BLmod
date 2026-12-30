@@ -4,6 +4,7 @@ import com.example.futebol.ClientFootballData;
 import com.example.futebol.FootballSkill;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.SelectSkillPacket;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -105,7 +106,7 @@ public class SkillScreen extends Screen {
         for (int i = 0; i < shown.size(); i++) {
             int x = left + SkillMenu.buttonX(i);
             int y = top + SkillMenu.buttonY(i);
-            g.renderItem(icons.get(i), x - SkillMenu.ICON, y + 3);
+            drawIcon(g, i, x - SkillMenu.ICON, y + 2);
             if (shown.get(i) == current) {
                 g.renderOutline(x - 2, y - 2, SkillMenu.BUTTON_W + 4, SkillMenu.BUTTON_H + 4, 0xFFFFAA00);
             }
@@ -117,6 +118,20 @@ public class SkillScreen extends Screen {
         if (described != null) {
             describe(g, Component.translatable(described.key() + ".desc"));
         }
+    }
+
+    /** Quadradinho cinza de 18x18, como o do inventário (os ícones escuros sumiam no painel), com o ícone no meio. */
+    private void drawIcon(GuiGraphics g, int slot, int x, int y) {
+        g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
+        SkillMenu.Picture pic = SkillMenu.picture(shown.get(slot));
+        if (pic == null) {
+            g.renderItem(icons.get(slot), x + 1, y + 1);
+            return;
+        }
+        RenderSystem.enableBlend(); // os efeitos têm bordas meio transparentes
+        g.blit(pic.texture(), x + (18 - pic.drawW()) / 2, y + (18 - pic.drawH()) / 2, pic.drawW(), pic.drawH(),
+                pic.u(), pic.v(), pic.w(), pic.h(), pic.texW(), pic.texH());
+        RenderSystem.disableBlend();
     }
 
     /** Até 3 linhas; se o texto for maior, a letra diminui para continuar cabendo no painel. */

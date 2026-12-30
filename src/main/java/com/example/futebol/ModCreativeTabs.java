@@ -26,6 +26,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GLOVES_RED.get());
                         output.accept(ModItems.GLASSES.get());
                         output.accept(ModItems.HALO.get());
+                        output.accept(ModItems.UMBER_GLASSES.get());
                         output.accept(ModItems.JERSEY_TAXERS.get());
                         output.accept(ModItems.JERSEY_BASTARD.get());
                         output.accept(ModItems.JERSEY_UBERS.get());

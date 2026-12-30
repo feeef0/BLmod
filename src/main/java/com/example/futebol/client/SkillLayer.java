@@ -21,7 +21,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** Desenha as camisas, pinta o Camaleão de azul e coloca os Óculos de Jogo no rosto, sem mexer no inventário. */
+/** Desenha as camisas, pinta o Camaleão de azul e coloca os Óculos de Jogo (ou os do Umber, que têm preferência) no rosto, sem mexer no inventário. */
 public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation WHITE = new ResourceLocation(FutebolMod.MOD_ID, "textures/models/branco.png");
 
@@ -81,11 +81,11 @@ public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
                 tint(model.leftArm, 1.2F, 1.2F, pose, veil, light);
             }
         }
-        if ((flags & 2) != 0) {
+        if ((flags & (2 | ClientPlayerFx.UMBER)) != 0) {
             pose.pushPose();
             getParentModel().getHead().translateAndRotate(pose);
             CustomHeadLayer.translateToHead(pose, false);
-            Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(ModItems.GLASSES.get()),
+            Minecraft.getInstance().getItemRenderer().renderStatic(new ItemStack(((flags & ClientPlayerFx.UMBER) != 0 ? ModItems.UMBER_GLASSES : ModItems.GLASSES).get()),
                     ItemDisplayContext.HEAD, light, OverlayTexture.NO_OVERLAY, pose, buffer, player.level(), player.getId());
             pose.popPose();
         }

@@ -87,6 +87,10 @@ public class BallEntity extends Entity {
     private int hiddenTicks;            // chute do Demônio: quanto falta para ela reaparecer
     @Nullable private UUID demonTarget;  // aliado que vai receber o passe do Demônio (vale até alguém tocar nela)
     @Nullable private Vec3 demonLast;    // onde esse aliado estava no tick anterior
+    @Nullable private UUID grabber;      // goleiro que está puxando ela com as Mãos Mágicas (Umber)
+    private int grabAge;
+    private Vec3 grabFrom = Vec3.ZERO;
+    private Vec3 grabFree = Vec3.ZERO;   // último lugar do caminho fora de blocos: é onde ela fica se a mão soltar
     private final Set<UUID> hitByShot = new HashSet<>();
 
     public BallEntity(EntityType<? extends BallEntity> type, Level level) {
@@ -149,6 +153,10 @@ public class BallEntity extends Entity {
         }
         if (isDead()) {
             tickDead(level);
+            return;
+        }
+        if (grabber != null) { // Mãos Mágicas: nem física, nem gol, nem goleiro no caminho
+            tickGrab(level);
             return;
         }
         if (getY() < level.getMinBuildHeight() - 8 || isInLava()) {
@@ -685,6 +693,9 @@ public class BallEntity extends Entity {
         if (getVehicle() instanceof RookEntity) {
             return true; // ninguém rouba a bola que a torre está levando
         }
+        if (grabber != null) {
+            return true; // já está nas Mãos Mágicas
+        }
         if (dribblerPass != null && dribblerPass.lockedFor(thief)) {
             return true;
         }
@@ -1035,7 +1046,7 @@ public class BallEntity extends Entity {
 
     /** Solta de verdade: não está com ninguém, nem na torre, nem num passe teleguiado. */
     public boolean isFree() {
-        return holder == null && controller == null && sharkTarget == null && mageTarget == null && dribblerPass == null && !isPassenger();
+        return grabber == null && holder == null && controller == null && sharkTarget == null && mageTarget == null && dribblerPass == null && !isPassenger();
     }
 
     /** Monstro dos Dribles: sai já na velocidade do passe, para o goleiro ser conferido desde o primeiro tick. */
@@ -1126,6 +1137,82 @@ public class BallEntity extends Entity {
         return null;
     }
 
+    // --------------------------------------------------------- mãos mágicas
+
+    public boolean isGrabbed() {
+        return grabber != null;
+    }
+
+    boolean isGrabbedBy(UUID id) {
+        return id.equals(grabber) && !isRemoved();
+    }
+
+    /** Umber: a mão agarrou. Ela fica parada um instante e depois viaja até as mãos dele (tickGrab). */
+    void startGrab(ServerPlayer p) {
+        stopRiding();
+        touchedBy(null);
+        endShark();
+        leavePlayer(null);
+        emperorTicks = 0;
+        curveTicks = 0;
+        droppedBy = null;
+        bumpLoser = null;
+        fiery = false;
+        hitByShot.clear();
+        lastToucher = p.getUUID();
+        grabber = p.getUUID();
+        grabAge = 0;
+        grabFrom = position();
+        grabFree = grabFrom;
+        setDeltaMovement(Vec3.ZERO);
+        this.hasImpulse = true;
+    }
+
+    private void tickGrab(ServerLevel level) {
+        ServerPlayer p = level.getServer().getPlayerList().getPlayer(grabber);
+        if (p == null || !p.isAlive() || p.isSpectator() || p.level() != level || VampireSkill.frozen(p)) {
+            dropGrab();
+            return;
+        }
+        this.fallDistance = 0.0F;
+        setDeltaMovement(Vec3.ZERO);
+        if (++grabAge <= UmberSkill.GRAB_HOLD) {
+            return; // sendo agarrada
+        }
+        double k = Math.min(1.0D, (grabAge - UmberSkill.GRAB_HOLD) / (double) (UmberSkill.GRAB_TICKS - UmberSkill.GRAB_HOLD));
+        Vec3 hands = handsOf(p, p.getEyePosition(), p.getLookAngle());
+        Vec3 next = grabFrom.lerp(hands, k * k * (3.0D - 2.0D * k)); // sai e chega devagar
+        if (!level.isPositionEntityTicking(BlockPos.containing(next))) {
+            next = hands; // no meio do caminho há um pedaço do mundo que não está carregado: ela sumiria lá
+        }
+        setPos(next);
+        if (level.noCollision(this)) {
+            grabFree = next;
+        }
+        if (grabAge < UmberSkill.GRAB_TICKS) {
+            return;
+        }
+        if (Keeper.is(p) && Keeper.heldBall(p) == null) {
+            catchBy(p);
+        } else if (FootballManager.hasBoots(p)) { // guardou as luvas no caminho: chega no pé
+            stolenBy(p);
+        } else {
+            dropGrab();
+        }
+    }
+
+    /** A mão soltou (ele morreu, saiu, o tempo parou...): cai de onde está. Não faz nada se ela não estava sendo puxada. */
+    void dropGrab() {
+        if (grabber == null) {
+            return;
+        }
+        grabber = null;
+        setPos(grabFree);
+        setDeltaMovement(Vec3.ZERO);
+        netSafe = true; // solta dentro de uma rede não é gol; saiu dela, volta a valer
+        this.hasImpulse = true;
+    }
+
     // --------------------------------------------------------------- tubarão
 
     /** Passe rasteiro que persegue o aliado. */
@@ -1146,6 +1233,7 @@ public class BallEntity extends Entity {
     private void endShark() {
         mageTarget = null; // o passe do Mago acaba nas mesmas situações
         dribblerPass = null; // e o do Monstro dos Dribles também
+        grabber = null; // e as Mãos Mágicas
         if (sharkTarget == null) {
             return;
         }
@@ -1201,6 +1289,9 @@ public class BallEntity extends Entity {
 
     /** A torre do Gotham pegou a bola. Devolve false se ela está com alguém protegido (aí segue com o dono). */
     public boolean takenByRook(@Nullable ServerPlayer gotham) {
+        if (grabber != null) {
+            return false; // as Mãos Mágicas não largam ela
+        }
         if (gotham != null && (controller != null || holder != null) && isProtectedFrom(gotham)) {
             return false;
         }
@@ -1290,7 +1381,7 @@ public class BallEntity extends Entity {
     /** Agachado, sem chuteiras e sem ser goleiro: guarda a bola de volta no inventário. */
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (player.isShiftKeyDown() && !FootballManager.hasBoots(player) && !Keeper.is(player)) {
+        if (player.isShiftKeyDown() && !FootballManager.hasBoots(player) && !Keeper.is(player) && grabber == null) {
             if (!level().isClientSide) {
                 if (!player.getInventory().add(new ItemStack(ModItems.BALL.get()))) {
                     player.drop(new ItemStack(ModItems.BALL.get()), false);

@@ -219,6 +219,10 @@ public final class SpeechHud {
             case GOTHAM -> 0xE8E8E8;
             case GENERAL -> 0xFFD75E;
             case VAMPIRE -> 0xC0102A;
+            case UMBER -> { // de preto a roxo
+                float t = index / (float) Math.max(1, total - 1);
+                yield (int) (10.0F + 134.0F * t) << 16 | (int) (10.0F + 20.0F * t) << 8 | (int) (10.0F + 225.0F * t);
+            }
         };
     }
 

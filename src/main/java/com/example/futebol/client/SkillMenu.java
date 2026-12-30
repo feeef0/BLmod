@@ -1,11 +1,14 @@
 package com.example.futebol.client;
 
 import com.example.futebol.FootballSkill;
+import com.example.futebol.FutebolMod;
 import com.example.futebol.ModItems;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -16,7 +19,15 @@ public final class SkillMenu {
     public static final int PER_PAGE = ROWS * 2;
 
     /** Sempre no fim da última página, nesta ordem. Isto é só a ordem do menu: quem fica trancado é FootballSkill.isSecret. */
-    private static final List<FootballSkill> LAST = List.of(FootballSkill.GHOUL, FootballSkill.GOTHAM, FootballSkill.GENERAL, FootballSkill.VAMPIRE);
+    private static final List<FootballSkill> LAST = List.of(FootballSkill.GHOUL, FootballSkill.GOTHAM, FootballSkill.GENERAL, FootballSkill.VAMPIRE, FootballSkill.UMBER);
+
+    /** As normais em ordem alfabética do nome em português, sem contar o artigo ("O Belo" fica no B). Vale igual em qualquer idioma. */
+    private static final List<FootballSkill> ALPHABETICAL = List.of(
+            FootballSkill.BELO, FootballSkill.CHAMELEON, FootballSkill.JOKER, FootballSkill.COBRA, FootballSkill.CROW,
+            FootballSkill.DEMON, FootballSkill.DESTROYER, FootballSkill.DRAGON, FootballSkill.EGOIST, FootballSkill.STREET,
+            FootballSkill.GENIUS, FootballSkill.GUARDIAN, FootballSkill.EMPEROR, FootballSkill.LION, FootballSkill.LEOPARD,
+            FootballSkill.MAGE, FootballSkill.MONK, FootballSkill.DRIBBLER, FootballSkill.NINJA, FootballSkill.SHARK,
+            FootballSkill.ZOMBIE);
 
     // medidas do painel (a tela mínima do jogo é 320x240)
     public static final int PANEL_W = 316;
@@ -34,11 +45,16 @@ public final class SkillMenu {
     private static final int FIRST_ROW = 22;
     private static final int ROW = 26;
 
-    /** Todas as que o jogador pode ver: as normais na ordem do enum e, depois, as especiais. */
+    /** Todas as que o jogador pode ver: as normais em ordem alfabética e, depois, as especiais. */
     public static List<FootballSkill> order(Predicate<FootballSkill> unlocked) {
         List<FootballSkill> list = new ArrayList<>();
-        for (FootballSkill skill : FootballSkill.values()) {
-            if (!LAST.contains(skill) && unlocked.test(skill)) {
+        for (FootballSkill skill : ALPHABETICAL) {
+            if (unlocked.test(skill)) {
+                list.add(skill);
+            }
+        }
+        for (FootballSkill skill : FootballSkill.values()) { // skill nova que esqueceram de pôr nas listas: não some do menu
+            if (!ALPHABETICAL.contains(skill) && !LAST.contains(skill) && unlocked.test(skill)) {
                 list.add(skill);
             }
         }
@@ -78,10 +94,42 @@ public final class SkillMenu {
         return FIRST_ROW + slot % ROWS * ROW;
     }
 
+    /** Ícone tirado de uma imagem: o pedaço (u, v, w, h) de uma textura de texW x texH, desenhado com drawW x drawH. */
+    public record Picture(ResourceLocation texture, int u, int v, int w, int h, int texW, int texH, int drawW, int drawH) {
+        private static Picture effect(String name) {
+            return whole(new ResourceLocation("textures/mob_effect/" + name + ".png"), 18, 18, 1);
+        }
+
+        private static Picture whole(ResourceLocation texture, int w, int h, int zoom) {
+            return new Picture(texture, 0, 0, w, h, w, h, w * zoom, h * zoom);
+        }
+    }
+
+    /** Imagem da skill, ou null para as que usam um item (veja icon). */
+    @Nullable
+    public static Picture picture(FootballSkill skill) {
+        return switch (skill) {
+            case COBRA -> Picture.effect("poison");
+            case STREET -> Picture.effect("blindness");
+            case BELO -> Picture.effect("invisibility");
+            case GENIUS -> Picture.effect("glowing");
+            case DEMON -> Picture.effect("darkness");
+            case DRIBBLER -> Picture.effect("bad_omen");
+            case LEOPARD -> Picture.effect("speed");
+            // estas duas são de versões mais novas do jogo e vão dentro do mod
+            case DESTROYER -> Picture.whole(new ResourceLocation(FutebolMod.MOD_ID, "textures/gui/destruidor.png"), 18, 18, 1);
+            case LION -> Picture.whole(new ResourceLocation(FutebolMod.MOD_ID, "textures/gui/leao.png"), 8, 7, 2);
+            case NINJA -> Picture.whole(new ResourceLocation("textures/item/empty_armor_slot_helmet.png"), 16, 16, 1);
+            case JOKER -> Picture.whole(new ResourceLocation("textures/particle/angry.png"), 8, 8, 2);
+            case GUARDIAN -> new Picture(new ResourceLocation("textures/gui/accessibility.png"), 2, 2, 16, 16, 32, 64, 16, 16); // só o miolo do botão
+            default -> null;
+        };
+    }
+
     public static ItemStack icon(FootballSkill skill) {
         return new ItemStack(switch (skill) {
             case COBRA -> Items.SPIDER_EYE;
-            case CHAMELEON -> Items.SLIME_BALL;
+            case CHAMELEON -> Items.REPEATING_COMMAND_BLOCK;
             case DESTROYER -> Items.TNT;
             case LION -> Items.BLAZE_POWDER;
             case LEOPARD -> Items.RABBIT_FOOT;
@@ -92,7 +140,7 @@ public final class SkillMenu {
             case DRAGON -> Items.DRAGON_BREATH;
             case NINJA -> Items.ENDER_PEARL;
             case BELO -> Items.BLACK_DYE;
-            case MONK -> Items.BROWN_MUSHROOM;
+            case MONK -> Items.BROWN_DYE;
             case GOTHAM -> ModItems.KING.get();
             case JOKER -> Items.PAPER;
             case GUARDIAN -> Items.SHIELD;
@@ -105,6 +153,7 @@ public final class SkillMenu {
             case DRIBBLER -> Items.CARVED_PUMPKIN;
             case EGOIST -> Items.DIAMOND;
             case VAMPIRE -> ModItems.MASK.get();
+            case UMBER -> ModItems.UMBER_GLASSES.get();
             default -> Items.NETHER_STAR; // skill nova sem ícone: não derruba o menu
         });
     }

@@ -223,3 +223,10 @@ A pasta assets/futebol/textures/figuras não é mais usada (pode apagar no GitHu
 O leão de partículas saiu. No lugar, uma aura no próprio jogador: chamas pretas e vermelhas, raios negros
 e o chão rachando em vermelho. Em primeira pessoa quem usa vê só o chão, para não tapar a visão.
 Só mudou o desenho no cliente: cada jogador precisa do jar da v35 para ver; o servidor pode ser o da v33.
+
+--- v36 - Umber, menu em ordem alfabética e ícones novos ---
+Personagem secreto Umber: use o item "Óculos Aurudo" (aba criativa) para liberar. Recarga: 35s.
+R: óculos no rosto e Velocidade I por 30s. De goleiro, cada R seguinte usa as MÃOS MÁGICAS (3 usos):
+uma mão roxa pega a bola que estiver a até 4 blocos (X e Z) de um bloco de gol, em qualquer altura, e entrega para você.
+Menu H: ordem alfabética (sem contar o "O"); Ghoul e os secretos ficam sempre no fim. Vários ícones trocados.
+Precisa do jar da v36 no servidor e em TODOS os jogadores.

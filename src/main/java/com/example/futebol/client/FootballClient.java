@@ -10,6 +10,7 @@ import com.example.futebol.Keeper;
 import com.example.futebol.HaloItem;
 import com.example.futebol.KingItem;
 import com.example.futebol.MaskItem;
+import com.example.futebol.UmberGlassesItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
 import com.example.futebol.network.DivePacket;
@@ -226,9 +227,10 @@ public final class FootballClient {
         }
     }
 
-    /** O Rei, Auréola Divina e Máscara de Pedra: precisam do botão de usar mesmo com as chuteiras. */
+    /** O Rei, Auréola Divina, Máscara de Pedra e Óculos Aurudo: precisam do botão de usar mesmo com as chuteiras. */
     private static boolean isSecretItem(ItemStack stack) {
-        return stack.getItem() instanceof KingItem || stack.getItem() instanceof HaloItem || stack.getItem() instanceof MaskItem;
+        return stack.getItem() instanceof KingItem || stack.getItem() instanceof HaloItem || stack.getItem() instanceof MaskItem
+                || stack.getItem() instanceof UmberGlassesItem;
     }
 
     private static boolean ballAtHead(LocalPlayer player) {

@@ -25,7 +25,8 @@ public final class FootballHud {
             int color = gloves == DyeColor.RED ? 0xFFFF5555 : 0xFF66A3FF;
             g.drawString(mc.font, Component.translatable("hud.futebol.keeper"), 12, height - 11, color, true); // embaixo da barra da ULT, longe do chat
         }
-        boolean guardian = gloves != null && ClientFootballData.skill == FootballSkill.GUARDIAN.ordinal(); // vale sem chuteiras
+        boolean guardian = gloves != null && (ClientFootballData.skill == FootballSkill.GUARDIAN.ordinal()
+                || ClientFootballData.skill == FootballSkill.UMBER.ordinal()); // valem sem chuteiras
         if (!guardian && !(mc.player.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof FootballBootsItem)) {
             return;
         }

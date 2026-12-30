@@ -62,6 +62,10 @@ public final class ModItems {
     public static final RegistryObject<Item> MASK = ITEMS.register("mascara_de_pedra",
             () -> new MaskItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
 
+    /** Libera o personagem secreto Umber. Este aparece na aba criativa e não tem receita. */
+    public static final RegistryObject<Item> UMBER_GLASSES = ITEMS.register("oculos_aurudo",
+            () -> new UmberGlassesItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
     public static final RegistryObject<Item> JERSEY_TAXERS = jersey("taxers", 0);
     public static final RegistryObject<Item> JERSEY_BASTARD = jersey("bastard", 1);
     public static final RegistryObject<Item> JERSEY_UBERS = jersey("ubers", 2);

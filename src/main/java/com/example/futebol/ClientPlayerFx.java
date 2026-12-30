@@ -11,6 +11,7 @@ public final class ClientPlayerFx {
     public static final int GHOUL = 256;
     public static final int JOKER = 512;
     public static final int RITUAL = 1024; // Mago e quem ele marcou
+    public static final int UMBER = 2048;  // Óculos Aurudo no rosto
 
     private static final Map<Integer, long[]> STATE = new HashMap<>();
 

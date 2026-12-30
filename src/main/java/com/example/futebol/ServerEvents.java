@@ -56,6 +56,9 @@ public class ServerEvents {
         if (FootballManager.isDestroyerActive(event.getEntity().getUUID(), event.getEntity().level().getGameTime())) {
             event.getEntity().removeEffect(MobEffects.MOVEMENT_SPEED); // senão voltaria só com a velocidade, sem o fluxo
         }
+        if (event.getEntity() instanceof ServerPlayer player) {
+            UmberSkill.cancel(player); // tira a Velocidade dele antes de o jogo salvar
+        }
         FootballManager.forget(event.getEntity().getUUID());
     }
 

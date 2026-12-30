@@ -7,7 +7,7 @@ public enum FootballSkill {
     JOKER("coringa"), GUARDIAN("guardiao"), MAGE("mago"), GENERAL("general"),
     ZOMBIE("zumbi"), GENIUS("genio"), GHOUL("ghoul"),
     DEMON("demonio"), DRIBBLER("monstro"),
-    EGOIST("egoista"), VAMPIRE("vampiro");
+    EGOIST("egoista"), VAMPIRE("vampiro"), UMBER("umber");
 
     private final String id;
 
@@ -25,7 +25,7 @@ public enum FootballSkill {
 
     /** Só aparece no menu de quem desbloqueou com o item secreto dela. */
     public boolean isSecret() {
-        return this == GOTHAM || this == GENERAL || this == VAMPIRE;
+        return this == GOTHAM || this == GENERAL || this == VAMPIRE || this == UMBER;
     }
 
     /** Segundos para a barra da ULT ir de 0 a 100%. */
@@ -60,6 +60,7 @@ public enum FootballSkill {
             case DRIBBLER: return FutebolConfig.RECHARGE_DRIBBLER;
             case EGOIST: return FutebolConfig.RECHARGE_EGOIST;
             case VAMPIRE: return FutebolConfig.RECHARGE_VAMPIRE;
+            case UMBER: return FutebolConfig.RECHARGE_UMBER;
             default: return FutebolConfig.RECHARGE_STREET;
         }
     }

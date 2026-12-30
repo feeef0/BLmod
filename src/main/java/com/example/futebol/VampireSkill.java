@@ -136,6 +136,9 @@ public final class VampireSkill {
     }
 
     private static void hold(Stop stop, Entity e, long now) {
+        if (e instanceof BallEntity ball) {
+            ball.dropGrab(); // vinha pelas Mãos Mágicas: para no ar
+        }
         stop.held.put(e.getUUID(), new Held(e, now));
         e.setDeltaMovement(Vec3.ZERO);
     }

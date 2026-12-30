@@ -121,6 +121,7 @@ public final class FootballManager {
             case DRIBBLER -> DribblerSkill.active(id, now);
             case EGOIST -> EgoistSkill.active(id, now);
             case VAMPIRE -> VampireSkill.active(id);
+            case UMBER -> UmberSkill.active(id, now);
             case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
         };
     }
@@ -274,6 +275,7 @@ public final class FootballManager {
         DribblerSkill.forget(from.getUUID());
         EgoistSkill.forget(from.getUUID());
         VampireSkill.forget(from.getUUID());
+        UmberSkill.forget(from.getUUID());
     }
 
     /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
@@ -315,6 +317,7 @@ public final class FootballManager {
         DribblerSkill.cancel(p);
         EgoistSkill.cancel(p);
         VampireSkill.cancel(p);
+        UmberSkill.cancel(p);
         RookEntity rook = ROOKS.remove(id);
         if (rook != null && !rook.isRemoved()) {
             rook.crash();
@@ -358,6 +361,7 @@ public final class FootballManager {
         EgoistSkill.forget(id);
         Speech.forget(id);
         VampireSkill.forget(id);
+        UmberSkill.forget(id);
     }
 
     static void msg(ServerPlayer p, String key, Object... args) {
@@ -577,7 +581,7 @@ public final class FootballManager {
         double reach = FutebolConfig.KICK_REACH.get();
         double bestDist = reach * reach;
         for (BallEntity b : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(3.0D))) {
-            if (b.isDead()) {
+            if (b.isDead() || b.isGrabbed()) {
                 continue;
             }
             if (p.getUUID().equals(b.getHolder()) || p.getUUID().equals(b.getController())) {
@@ -767,7 +771,7 @@ public final class FootballManager {
             return;
         }
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(2.0D))) {
-            if (ball.isDead() || ball.getController() != null || ball.getHolder() != null
+            if (ball.isDead() || ball.isGrabbed() || ball.getController() != null || ball.getHolder() != null
                     || ball.getBoundingBox().getCenter().distanceTo(p.getEyePosition()) > 1.8D
                     || !ready(KICK_CD, p, 6)) {
                 continue;
@@ -863,8 +867,13 @@ public final class FootballManager {
             return true;
         }
         CompoundTag d = data(p);
-        return Keeper.is(p) && (skill(p) == FootballSkill.GUARDIAN
-                || (d.contains("Copied") && d.getInt("Copied") == FootballSkill.GUARDIAN.ordinal()));
+        return Keeper.is(p) && (gloveSkill(skill(p)) || (d.contains("Copied") && gloveSkill(FootballSkill.byId(d.getInt("Copied"))))
+                || UmberSkill.active(p.getUUID(), p.level().getGameTime()));
+    }
+
+    /** Skills que o goleiro usa mesmo sem chuteiras. */
+    private static boolean gloveSkill(FootballSkill skill) {
+        return skill == FootballSkill.GUARDIAN || skill == FootballSkill.UMBER;
     }
 
     public static void useUlt(ServerPlayer p) {
@@ -874,6 +883,11 @@ public final class FootballManager {
         if (data(p).contains("UltRunning") && data(p).getInt("UltRunning") == FootballSkill.JOKER.ordinal()
                 && NewSkills.jokerActive(p.getUUID(), p.level().getGameTime())) {
             NewSkills.jokerDash(p); // no modo da Carta Coringa, cada R é uma investida
+            return;
+        }
+        if (data(p).contains("UltRunning") && data(p).getInt("UltRunning") == FootballSkill.UMBER.ordinal()
+                && Keeper.is(p) && UmberSkill.active(p.getUUID(), p.level().getGameTime())) {
+            UmberSkill.magicHand(p); // goleiro no modo do Umber: cada R é uma Mão Mágica
             return;
         }
         FootballSkill skill = skill(p);
@@ -919,6 +933,7 @@ public final class FootballManager {
             case DRIBBLER -> DribblerSkill.cast(p);
             case EGOIST -> EgoistSkill.cast(p);
             case VAMPIRE -> VampireSkill.cast(p);
+            case UMBER -> UmberSkill.cast(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -990,6 +1005,7 @@ public final class FootballManager {
                 case DRIBBLER -> DribblerSkill.cast(p);
                 case EGOIST -> EgoistSkill.cast(p);
                 case VAMPIRE -> VampireSkill.cast(p);
+                case UMBER -> UmberSkill.cast(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1306,6 +1322,9 @@ public final class FootballManager {
         if (skill == FootballSkill.VAMPIRE) {
             return data(p).getBoolean("Vampiro");
         }
+        if (skill == FootballSkill.UMBER) {
+            return data(p).getBoolean("Umber");
+        }
         return data(p).getBoolean("Gotham") && !RITUAL.containsKey(p.getUUID());
     }
 
@@ -1332,6 +1351,20 @@ public final class FootballManager {
         data(p).putBoolean("Vampiro", true);
         SkillFx.maskEnter(p);
         p.displayClientMessage(Component.translatable("message.futebol.vampire_unlocked"), false);
+        sync(p);
+        p.server.getCommands().sendCommands(p);
+        return true;
+    }
+
+    /** Usou os Óculos Aurudo: libera o Umber. Devolve false se o item não deve ser gasto. */
+    public static boolean useUmberGlasses(ServerPlayer p) {
+        if (data(p).getBoolean("Umber")) {
+            msg(p, "message.futebol.umber_used");
+            return false;
+        }
+        data(p).putBoolean("Umber", true);
+        UmberSkill.unlocked(p);
+        p.displayClientMessage(Component.translatable("message.futebol.umber_unlocked"), false);
         sync(p);
         p.server.getCommands().sendCommands(p);
         return true;
@@ -1451,6 +1484,7 @@ public final class FootballManager {
         DemonSkill.tick(p, now);
         DribblerSkill.tick(p, now);
         EgoistSkill.tick(p, now);
+        UmberSkill.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);
@@ -1518,11 +1552,12 @@ public final class FootballManager {
         }
     }
 
-    /** Aparência do jogador: 1 = azul do Camaleão, 2 = óculos, 4 = auréola do General, 8 = auréola girando, 16 = peças do Egoista. */
+    /** Aparência do jogador: 1 = azul do Camaleão, 2 = óculos, 4 = auréola do General, 8 = auréola girando, 16 = peças do Egoista, 2048 = Óculos Aurudo do Umber. */
     private static void sendFx(ServerPlayer p, long now) {
         UUID id = p.getUUID();
         int flags = (data(p).contains("Copied") ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0)
-                | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0) | (EgoistSkill.active(id, now) ? 16 : 0);
+                | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0) | (EgoistSkill.active(id, now) ? 16 : 0)
+                | (UmberSkill.active(id, now) ? ClientPlayerFx.UMBER : 0);
         if (!p.isInvisible() && !p.isSpectator()) { // as figuras de partículas, desenhadas em cada cliente
             flags |= (isLionArmed(id, now) || now < LION_AURA_UNTIL.getOrDefault(id, 0L) ? ClientPlayerFx.LION : 0)
                     | (isLeopardActive(p, now) ? ClientPlayerFx.LEOPARD : 0)
