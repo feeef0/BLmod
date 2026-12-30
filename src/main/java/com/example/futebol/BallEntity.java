@@ -80,6 +80,8 @@ public class BallEntity extends Entity {
     private int emperorTicks;           // chute do Imperador em voo
     @Nullable private UUID sharkTarget;  // aliado que vai receber o passe do Tubarão
     private int sharkTicks;
+    private boolean ghost;              // este "tubarão" é o passe invisível do Segundo Lugar
+    private double ghostSpeed;
     private boolean mageShot;           // o chute em voo (emperorTicks) é o super chute do Mago: efeito roxo
     @Nullable private UUID mageTarget;   // aliado marcado pelo Mago
     private int mageTicks;
@@ -329,14 +331,14 @@ public class BallEntity extends Entity {
             }
             UUID id = p.getUUID();
             boolean blocked = noCatchTicks > 0 && (noCatchFor == null || noCatchFor.equals(id));
-            if (!blocked && !id.equals(droppedBy) && !isStreetLocked(p)) {
+            if (!blocked && !id.equals(droppedBy) && !isStreetLocked(p) && !passesThrough(p)) {
                 keepers.add(p);
             }
         }
         for (KeeperNpc npc : KeeperNpc.LOADED) {
             if (npc.level() == level && distanceToSqr(npc) <= (range + 2.0D) * (range + 2.0D) && !VampireSkill.frozen(npc) && npc.canCatch(this)
                     && (noCatchTicks == 0 || (noCatchFor != null && !noCatchFor.equals(npc.getUUID())))
-                    && !npc.getUUID().equals(droppedBy) && !isStreetLocked(npc)) {
+                    && !npc.getUUID().equals(droppedBy) && !isStreetLocked(npc) && !passesThrough(npc)) {
                 keepers.add(npc);
             }
         }
@@ -374,21 +376,21 @@ public class BallEntity extends Entity {
             return;
         }
         if (noControlTicks > 0) {
-            ServerPlayer ally = passTarget == null ? null : level.getServer().getPlayerList().getPlayer(passTarget);
+            LivingEntity ally = FootballManager.footballer(level, passTarget);
             if (ally != null && ally.level() == level && ally.isAlive() && !ally.isSpectator() && FootballManager.hasBoots(ally) && !VampireSkill.frozen(ally)) {
                 tryControl(ally, getDeltaMovement().length());
             }
             return;
         }
         double speed = getDeltaMovement().length();
-        for (ServerPlayer p : level.players()) {
+        for (LivingEntity p : FootballManager.footballers(level)) {
             double dx = getX() - p.getX();
             double dz = getZ() - p.getZ();
             if (dx * dx + dz * dz > 0.81D || Math.abs(getY() - p.getY()) > 2.5D || p.isSpectator() || !p.isAlive()
-                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p) || VampireSkill.frozen(p)) {
+                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p) || VampireSkill.frozen(p) || passesThrough(p)) {
                 continue;
             }
-            if ((!fiery && !p.getUUID().equals(demonTarget) && bounceOnHead(p)) || tryControl(p, speed)) { // o passe do Demônio não quica na cabeça de quem recebe
+            if ((!fiery && p instanceof ServerPlayer player && !p.getUUID().equals(demonTarget) && bounceOnHead(player)) || tryControl(p, speed)) { // o passe do Demônio não quica na cabeça de quem recebe
                 return;
             }
         }
@@ -414,7 +416,7 @@ public class BallEntity extends Entity {
         return false;
     }
 
-    private boolean tryControl(ServerPlayer p, double speed) {
+    private boolean tryControl(LivingEntity p, double speed) {
         double dx = getX() - p.getX();
         double dz = getZ() - p.getZ();
         if (dx * dx + dz * dz > 0.81D || Math.abs(getY() - p.getY()) > 1.3D
@@ -438,7 +440,7 @@ public class BallEntity extends Entity {
 
     /** Bola dominada: fica um pouco à frente dos pés, "quicando" enquanto o jogador corre. */
     private void tickControlled(ServerLevel level) {
-        ServerPlayer c = level.getServer().getPlayerList().getPlayer(controller);
+        LivingEntity c = FootballManager.footballer(level, controller);
         if (c == null || !c.isAlive() || c.isSpectator() || c.level() != level
                 || !FootballManager.hasBoots(c) || distanceToSqr(c) > 9.0D) {
             loseControl();
@@ -478,7 +480,7 @@ public class BallEntity extends Entity {
         if (checkOut(level, BlockPos.containing(getX(), getY() - 0.1D, getZ()))) {
             return; // saiu conduzindo pela lateral (pular por cima do bloco com a bola não conta)
         }
-        if (Keeper.is(c)) {
+        if (Keeper.isAny(c)) {
             netSafe = true; // goleiro anda pela rede com a bola sem ser gol
         }
         if (!keeperCatch(0.0D)) {
@@ -486,8 +488,11 @@ public class BallEntity extends Entity {
         }
     }
 
-    /** Trombada: o adversário que encosta em quem conduz a bola fica com ela. Não vale se ele driblar ou estiver fora do chão. */
-    private boolean bumped(ServerLevel level, ServerPlayer owner) {
+    /**
+     * Trombada: o adversário que encosta em quem conduz a bola fica com ela. Não vale se ele driblar ou estiver fora do chão.
+     * Do Jogador NPC até os companheiros tiram: ele não sabe devolver.
+     */
+    private boolean bumped(ServerLevel level, LivingEntity owner) {
         AABB body = owner.getBoundingBox().inflate(0.1D, 0.0D, 0.1D); // jogadores se empurram: encostar já conta
         if (bumpLoser != null) {
             Player loser = level.getPlayerByUUID(bumpLoser);
@@ -499,18 +504,18 @@ public class BallEntity extends Entity {
             noBumpTicks--;
             return false;
         }
-        if (!owner.onGround() || owner.isPassenger() || FootballManager.isDribbling(owner)) {
+        if (!owner.onGround() || owner.isPassenger() || (owner instanceof ServerPlayer o && FootballManager.isDribbling(o))) {
             return false;
         }
         for (ServerPlayer p : level.players()) {
             if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger() || !body.intersects(p.getBoundingBox())
-                    || !FootballManager.hasBoots(p) || Teams.sameTeam(owner, p) || isProtectedFrom(p)) {
+                    || !FootballManager.hasBoots(p) || (Teams.sameTeam(owner, p) && !(owner instanceof PlayerNpc)) || isProtectedFrom(p)) {
                 continue;
             }
             if (VampireSkill.frozen(p)) {
                 continue; // parado no tempo não tromba em ninguém
             }
-            if (DribblerSkill.dodgesBump(owner, p)) {
+            if (owner instanceof ServerPlayer o && DribblerSkill.dodgesBump(o, p)) {
                 continue;
             }
             stolenBy(p);
@@ -623,7 +628,7 @@ public class BallEntity extends Entity {
     }
 
     /** Chamado logo depois do launch de um passe: o aliado pode dominar assim que a bola chegar. */
-    public void passTo(ServerPlayer ally) {
+    public void passTo(LivingEntity ally) {
         this.passTarget = ally.getUUID();
     }
 
@@ -645,7 +650,7 @@ public class BallEntity extends Entity {
     }
 
     /** Roubada (carrinho, investida, Cobra): quem roubou passa a conduzir a bola. */
-    public void stolenBy(ServerPlayer thief) {
+    public void stolenBy(LivingEntity thief) {
         touchedBy(thief);
         endShark();
         emperorTicks = 0;
@@ -689,7 +694,7 @@ public class BallEntity extends Entity {
     }
 
     /** Torre do Gotham, Estilo de Rua e o Imperador marcado pelo Mago: ninguém rouba. */
-    public boolean isProtectedFrom(ServerPlayer thief) {
+    public boolean isProtectedFrom(LivingEntity thief) {
         if (getVehicle() instanceof RookEntity) {
             return true; // ninguém rouba a bola que a torre está levando
         }
@@ -755,7 +760,9 @@ public class BallEntity extends Entity {
         if (!(level.getBlockState(below).getBlock() instanceof OutBlock out)) {
             return false;
         }
-        reveal();
+        if (!ghost) {
+            reveal(); // o passe invisível só aparece se um goleiro ficar com ela (catchBy)
+        }
         LivingEntity keeper = Keeper.nearest(level, position(), out.color());
         if (keeper == null) { // sem goleiro jogador: serve o NPC
             keeper = KeeperNpc.nearest(level, position(), out.color());
@@ -928,13 +935,13 @@ public class BallEntity extends Entity {
         UUID target = demonTarget;
         demonTarget = null;
         demonLast = null;
-        if (p instanceof ServerPlayer player && player.getUUID().equals(target)) {
-            DemonSkill.received(player);
+        if (p != null && p.getUUID().equals(target)) {
+            DemonSkill.received(p);
         }
     }
 
     /** Passe do Demônio: sai do pé já marcado para o aliado. A direção vem de aimDemon, chamado logo depois. */
-    void startDemon(ServerPlayer passer, ServerPlayer ally) {
+    void startDemon(ServerPlayer passer, LivingEntity ally) {
         launch(Vec3.ZERO, passer, false);
         passTo(ally);
         demonTarget = ally.getUUID();
@@ -942,7 +949,7 @@ public class BallEntity extends Entity {
     }
 
     /** Arco alto, puxado para o lado por "pull", que cai no pé do aliado depois de "ticks". */
-    void aimDemon(ServerPlayer ally, Vec3 pull, int ticks) {
+    void aimDemon(LivingEntity ally, Vec3 pull, int ticks) {
         curve = pull;
         curveTicks = ticks;
         setDeltaMovement(DemonSkill.aim(ally.position().subtract(position()), pull, ticks));
@@ -950,7 +957,7 @@ public class BallEntity extends Entity {
 
     /** No voo ela acompanha o aliado se ele andar. Bateu em algo, ou ele foi teleportado: segue como bola comum. */
     private void tickDemon(ServerLevel level) {
-        ServerPlayer ally = level.getServer().getPlayerList().getPlayer(demonTarget);
+        LivingEntity ally = FootballManager.footballer(level, demonTarget);
         if (curveTicks <= 0 || ally == null || !ally.isAlive() || ally.isSpectator() || ally.level() != level
                 || (demonLast != null && demonLast.distanceToSqr(ally.position()) > 9.0D)) {
             return;
@@ -983,7 +990,7 @@ public class BallEntity extends Entity {
     private static final double MAGE_SPEED = 1.8D; // era 2.5 até a v29
 
     /** Passe reto e muito rápido até o pé do aliado marcado. */
-    public void startMage(ServerPlayer passer, ServerPlayer ally) {
+    public void startMage(ServerPlayer passer, LivingEntity ally) {
         launch(Vec3.ZERO, passer, false);
         mageTarget = ally.getUUID();
         mageTicks = 60;
@@ -991,7 +998,7 @@ public class BallEntity extends Entity {
     }
 
     private void tickMage(ServerLevel level) {
-        ServerPlayer ally = level.getServer().getPlayerList().getPlayer(mageTarget);
+        LivingEntity ally = FootballManager.footballer(level, mageTarget);
         if (--mageTicks <= 0 || ally == null || !ally.isAlive() || ally.isSpectator() || ally.level() != level) {
             mageTarget = null;
             setDeltaMovement(Vec3.ZERO);
@@ -1216,14 +1223,40 @@ public class BallEntity extends Entity {
     // --------------------------------------------------------------- tubarão
 
     /** Passe rasteiro que persegue o aliado. */
-    public void startShark(ServerPlayer passer, ServerPlayer ally) {
+    public void startShark(ServerPlayer passer, LivingEntity ally) {
         launch(Vec3.ZERO, passer, false);
         sharkTarget = ally.getUUID();
         sharkTicks = 120;
         updateShark(ally.position().subtract(position()));
     }
 
+    /**
+     * Passe do Segundo Lugar: rasteiro e guiado como o do Tubarão, mas invisível o caminho inteiro, sem barbatana nem rastro.
+     * Só o aliado escolhido ou um adversário param ela no caminho.
+     */
+    void startGhost(ServerPlayer passer, LivingEntity ally, double speed, int ticks) {
+        launch(Vec3.ZERO, passer, false);
+        passTo(ally);
+        sharkTarget = ally.getUUID();
+        sharkTicks = ticks;
+        ghost = true;
+        ghostSpeed = speed;
+        hide(ticks + 20);
+    }
+
+    /** O passe invisível não para em quem deu nem nos outros companheiros que estiverem no caminho. */
+    private boolean passesThrough(LivingEntity e) {
+        if (!ghost || sharkTarget == null || e.getUUID().equals(sharkTarget)) {
+            return false;
+        }
+        LivingEntity passer = FootballManager.footballer((ServerLevel) level(), lastToucher);
+        return passer != null && (passer == e || Teams.sameTeam(passer, e));
+    }
+
     private void updateShark(Vec3 to) {
+        if (ghost) {
+            return;
+        }
         double dist = Math.sqrt(to.x * to.x + to.z * to.z);
         // enterrada no caminho; sai do chão quando chega perto do aliado
         this.entityData.set(SHARK, (float) Mth.clamp((dist - 1.0D) / 2.0D, 0.0D, 1.0D));
@@ -1238,12 +1271,17 @@ public class BallEntity extends Entity {
             return;
         }
         sharkTarget = null;
+        if (ghost) {
+            ghost = false;
+            reveal();
+            return;
+        }
         this.entityData.set(SHARK, -1.0F);
         SkillFx.splash((ServerLevel) level(), position());
     }
 
     private void tickShark(ServerLevel level) {
-        ServerPlayer ally = level.getServer().getPlayerList().getPlayer(sharkTarget);
+        LivingEntity ally = FootballManager.footballer(level, sharkTarget);
         if (--sharkTicks <= 0 || ally == null || !ally.isAlive() || ally.isSpectator() || ally.level() != level) {
             endShark();
             return;
@@ -1253,13 +1291,14 @@ public class BallEntity extends Entity {
         if (dist < 1.1D && Math.abs(to.y) < 2.0D) { // chegou
             if (FootballManager.hasBoots(ally)) {
                 stolenBy(ally);
+                level.playSound(null, getX(), getY(), getZ(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.PLAYERS, 0.8F, 1.3F);
             } else {
                 endShark();
                 setDeltaMovement(Vec3.ZERO);
             }
             return;
         }
-        double step = Math.min(SHARK_SPEED, dist);
+        double step = Math.min(ghost ? ghostSpeed : SHARK_SPEED, dist);
         double vx = dist < 0.01D ? 0.0D : to.x / dist * step;
         double vz = dist < 0.01D ? 0.0D : to.z / dist * step;
         double vy = onGround() ? -GRAVITY : getDeltaMovement().y - GRAVITY;
@@ -1277,7 +1316,7 @@ public class BallEntity extends Entity {
         }
         setDeltaMovement(vx, vy, vz);
         updateShark(to);
-        if (tickCount % 2 == 0) {
+        if (tickCount % 2 == 0 && !ghost) {
             SkillFx.wake(level, position());
         }
         if ((!onGround() || !checkOut(level, getOnPos())) && !keeperCatch(step)) {

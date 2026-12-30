@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
@@ -89,11 +90,11 @@ public final class DemonSkill {
         if (!active(p.getUUID(), p.level().getGameTime())) {
             return false;
         }
-        ServerPlayer ally = null;
+        LivingEntity ally = null;
         double best = PASS_RANGE * PASS_RANGE;
-        for (ServerPlayer other : p.serverLevel().players()) {
+        for (LivingEntity other : FootballManager.footballers(p.serverLevel())) {
             double d = other.distanceToSqr(p);
-            if (d <= best && FootballManager.isAlly(p, other) && (FootballManager.hasBoots(other) || Keeper.is(other))) {
+            if (d <= best && FootballManager.isAlly(p, other) && (FootballManager.hasBoots(other) || Keeper.isAny(other))) {
                 best = d;
                 ally = other;
             }
@@ -111,7 +112,7 @@ public final class DemonSkill {
     }
 
     /** Escolhe o lado e a altura da curva: a primeira que não bate em nada no caminho. Sem nenhuma livre, vale a mais bonita. */
-    private static void throwCurved(ServerPlayer p, BallEntity ball, ServerPlayer ally) {
+    private static void throwCurved(ServerPlayer p, BallEntity ball, LivingEntity ally) {
         Vec3 way = ally.position().subtract(ball.position());
         double dist = way.horizontalDistance();
         double yaw = Math.toRadians(p.getYRot());
@@ -152,11 +153,13 @@ public final class DemonSkill {
     }
 
     /** O aliado dominou (ou agarrou) o passe: 3 s de tela rosada, sem poder tomar carrinho. */
-    static void received(ServerPlayer ally) {
+    static void received(LivingEntity ally) {
         SAFE_UNTIL.put(ally.getUUID(), ally.level().getGameTime() + SAFE_TICKS);
-        screen(ally, SAFE_TICKS);
+        if (ally instanceof ServerPlayer player) {
+            screen(player, SAFE_TICKS);
+        }
         FootballManager.msg(ally, "message.futebol.demon_received");
-        ally.serverLevel().playSound(null, ally.blockPosition(), SoundEvents.VEX_AMBIENT, SoundSource.PLAYERS, 0.8F, 0.8F);
+        ally.level().playSound(null, ally.blockPosition(), SoundEvents.VEX_AMBIENT, SoundSource.PLAYERS, 0.8F, 0.8F);
     }
 
     // --------------------------------------------------------------- efeitos

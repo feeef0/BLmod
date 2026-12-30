@@ -253,5 +253,20 @@
   "speech.futebol.monstro.gol": "ESQUECERAM DE FECHAR A PERNA?",
   "speech.futebol.egoista.ult": "BEM VINDO AO BLUE LOCK",
   "speech.futebol.egoista.imperador": "BEM VINDO AO BLUE LOCK E VAI SE FODER",
-  "speech.futebol.egoista.gol": "PRA SER O MAIOR EGOISTA"
+  "speech.futebol.egoista.gol": "PRA SER O MAIOR EGOISTA",
+  "speech.futebol.segundo.ult": "se eu te dissesse que eu pretendo alcançar 4",
+  "speech.futebol.segundo.gol": "GENTE COMO A GENTE NÃO NASCEU PRO PRIMEIRO LUGAR",
+  "speech.futebol.velocista.ult": "PRODIGIO A GASOLINA",
+  "speech.futebol.velocista.gol": "foi mal mas TA MUITO LENTO",
+  "skill.futebol.segundo": "Segundo Lugar",
+  "skill.futebol.segundo.desc": "Por 20s você vê em vermelho onde a bola vai cair. Seu passe vai para o aliado mais longe com a bola invisível, e encerra o modo.",
+  "message.futebol.second_on": "Seu próximo passe vai invisível para o aliado mais longe.",
+  "message.futebol.second_pass": "Passe invisível para %s!",
+  "skill.futebol.velocista": "Deus Velocista",
+  "skill.futebol.velocista.desc": "30s de Velocidade VII. Passou por um adversário com a bola, ela é sua.",
+  "message.futebol.speedster_on": "Velocidade VII por 30s! Passe por quem está com a bola para roubar.",
+  "message.futebol.speedster_steal": "Você roubou a bola de %s!",
+  "message.futebol.speedster_lost": "%s passou voando e levou a bola!",
+  "item.futebol.ovo_jogador": "Ovo de Jogador",
+  "entity.futebol.jogador": "Jogador"
 }

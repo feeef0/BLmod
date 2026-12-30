@@ -53,6 +53,16 @@ public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
         part.zScale = z;
     }
 
+    /** A camisa por cima do corpo e dos braços, se for uma camisa de time. Também usada pelo Jogador NPC. */
+    static void jersey(PlayerModel<?> model, ItemStack chest, PoseStack pose, MultiBufferSource buffer, int light) {
+        if (chest.getItem() instanceof JerseyItem jersey) {
+            VertexConsumer cloth = buffer.getBuffer(RenderType.entityCutoutNoCull(jersey.texture()));
+            drawPart(model.body, 1.07F, 1.15F, pose, cloth, light);
+            drawPart(model.rightArm, 1.15F, 1.15F, pose, cloth, light);
+            drawPart(model.leftArm, 1.15F, 1.15F, pose, cloth, light);
+        }
+    }
+
     @Override
     public void render(PoseStack pose, MultiBufferSource buffer, int light, AbstractClientPlayer player,
                        float limbSwing, float limbAmount, float partialTick, float age, float headYaw, float headPitch) {
@@ -61,13 +71,7 @@ public class SkillLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Ab
             return;
         }
         // camisa do time (o Camaleão azul fica sem ela por cima)
-        if (player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof JerseyItem jersey) {
-            VertexConsumer cloth = buffer.getBuffer(RenderType.entityCutoutNoCull(jersey.texture()));
-            PlayerModel<AbstractClientPlayer> model = getParentModel();
-            drawPart(model.body, 1.07F, 1.15F, pose, cloth, light);
-            drawPart(model.rightArm, 1.15F, 1.15F, pose, cloth, light);
-            drawPart(model.leftArm, 1.15F, 1.15F, pose, cloth, light);
-        }
+        jersey(getParentModel(), player.getItemBySlot(EquipmentSlot.CHEST), pose, buffer, light);
         if ((flags & 1) != 0) { // véu azul transparente: a skin e a camisa continuam aparecendo
             VertexConsumer veil = buffer.getBuffer(RenderType.entityTranslucent(WHITE));
             PlayerModel<AbstractClientPlayer> model = getParentModel();

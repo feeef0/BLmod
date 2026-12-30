@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -137,7 +138,7 @@ public final class DribblerSkill {
 
     /** Manda só para ele: os aliados que brilham e onde está o monstro. O cliente apaga sozinho se parar de receber. */
     private static void show(ServerPlayer p, Flow flow, float kickYaw) {
-        int[] allies = p.serverLevel().players().stream().filter(o -> FootballManager.isAlly(p, o)).mapToInt(ServerPlayer::getId).toArray();
+        int[] allies = FootballManager.footballers(p.serverLevel()).stream().filter(o -> FootballManager.isAlly(p, o)).mapToInt(o -> o.getId()).toArray();
         SHOWN.add(p.getUUID());
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new DribblerPacket(true, allies, flow.monster, kickYaw));
     }
@@ -202,7 +203,7 @@ public final class DribblerSkill {
             return false;
         }
         Flow flow = FLOWS.get(p.getUUID());
-        ServerPlayer ally = FootballManager.nearestAlly(p, 60.0D);
+        LivingEntity ally = FootballManager.nearestAlly(p, 60.0D);
         DribblerPass pass;
         Vec3 goal;
         if (aimsAtMonster(p, flow, ally != null)) {
@@ -231,7 +232,7 @@ public final class DribblerSkill {
         if (best < (hasAlly ? AIM : AIM_ALONE)) {
             return false;
         }
-        for (ServerPlayer other : p.serverLevel().players()) {
+        for (LivingEntity other : FootballManager.footballers(p.serverLevel())) {
             if (FootballManager.isAlly(p, other) && other.distanceToSqr(p) <= 3600.0D && aim(p, other.position()) >= best) {
                 return false;
             }

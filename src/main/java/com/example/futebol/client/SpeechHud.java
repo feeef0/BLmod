@@ -145,7 +145,7 @@ public final class SpeechHud {
             return; // a fonte do jogo desenha opaco quando a transparência é quase total
         }
         int total = layout.glyphs().size();
-        int outline = argb(lightOutline(skill, total) ? 0xE6E6E6 : 0x101010, alpha * alpha);
+        int outline = argb(skill == FootballSkill.SECOND ? 0xFF3D68 : lightOutline(skill, total) ? 0xE6E6E6 : 0x101010, alpha * alpha); // preto com aura vermelha rosada
         long beat = System.currentTimeMillis() / 45L;
         for (int pass = 0; pass < 2; pass++) { // primeiro todos os contornos, depois as letras
             for (Glyph q : layout.glyphs()) {
@@ -204,7 +204,8 @@ public final class SpeechHud {
             case CROW -> 0x5B1FA0;
             case DRAGON -> 0xFFC21F;
             case NINJA -> 0x9CFF8A;
-            case BELO -> 0x080808;
+            case BELO, SECOND -> 0x080808;
+            case SPEEDSTER -> 0xFFA01E;
             case MONK -> 0x8A5430;
             case JOKER, DRIBBLER -> 0xFF7A1A;
             case GUARDIAN, GENIUS -> 0xFFFFFF;

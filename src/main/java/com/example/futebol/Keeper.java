@@ -210,10 +210,10 @@ public final class Keeper {
             FootballManager.sync(p);
             return;
         }
-        if (DemonSkill.pass(p, ball)) {
+        if (DemonSkill.pass(p, ball) || SecondSkill.pass(p, ball)) {
             return;
         }
-        ServerPlayer ally = receiver(p);
+        LivingEntity ally = receiver(p);
         if (ally == null) {
             FootballManager.msg(p, "message.futebol.no_ally");
         }
@@ -228,11 +228,11 @@ public final class Keeper {
     }
 
     @Nullable
-    private static ServerPlayer receiver(ServerPlayer p) {
+    private static LivingEntity receiver(ServerPlayer p) {
         Vec3 look = FootballManager.direction(p, 1, 0);
-        ServerPlayer aimed = null;
+        LivingEntity aimed = null;
         double bestDot = 0.82D; // uns 35 graus para cada lado da mira
-        for (ServerPlayer other : p.serverLevel().players()) {
+        for (LivingEntity other : FootballManager.footballers(p.serverLevel())) {
             if (!FootballManager.isAlly(p, other) || other.distanceToSqr(p) > PASS_RANGE * PASS_RANGE) {
                 continue;
             }

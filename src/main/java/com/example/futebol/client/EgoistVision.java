@@ -2,6 +2,7 @@ package com.example.futebol.client;
 
 import com.example.futebol.ClientEgoistData;
 import com.example.futebol.ClientPlayerFx;
+import com.example.futebol.ClientSecondData;
 import com.example.futebol.CobraFx;
 import com.example.futebol.FutebolMod;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -41,6 +42,8 @@ public final class EgoistVision {
             dust(0.13F, 0.72F, 0.18F, 1.7F), dust(0.02F, 0.33F, 0.07F, 1.5F), dust(0.42F, 0.25F, 0.08F, 1.6F),
             dust(1.0F, 0.9F, 0.05F, 1.1F), dust(1.0F, 1.0F, 0.95F, 0.8F), dust(0.75F, 0.08F, 0.18F, 1.1F)};
     private static final int SNAKE_LIFE = 16;
+    private static final DustParticleOptions SECOND = dust(1.0F, 0.06F, 0.16F, 1.0F); // o alvo do Segundo Lugar
+    private static final DustParticleOptions SECOND_LIGHT = dust(1.0F, 0.6F, 0.68F, 0.9F);
 
     private static final List<CobraFx.Strike> STRIKES = new ArrayList<>();
     private static final List<Integer> AGES = new ArrayList<>();
@@ -63,6 +66,7 @@ public final class EgoistVision {
             AGES.clear();
             CobraFx.take();
             ClientEgoistData.clear();
+            ClientSecondData.clear();
         }
         if (mc.level == null || mc.player == null || mc.isPaused()) {
             return;
@@ -70,7 +74,11 @@ public final class EgoistVision {
         ticks++;
         ClientEgoistData.tick();
         if (ClientEgoistData.on && ClientEgoistData.landing != null) {
-            landing(mc, ClientEgoistData.landing);
+            landing(mc, ClientEgoistData.landing, NEON, NEON_WHITE);
+        }
+        ClientSecondData.tick();
+        if (ClientSecondData.on && ClientSecondData.landing != null) {
+            landing(mc, ClientSecondData.landing, SECOND, SECOND_LIGHT);
         }
         if (ticks % 4 == 0) {
             for (AbstractClientPlayer p : mc.level.players()) { // ele mesmo não vê as peças
@@ -107,21 +115,25 @@ public final class EgoistVision {
     }
 
     /** Alvo no chão, com uma coluna de luz para achar de longe. */
-    private static void landing(Minecraft mc, Vec3 at) {
+    private static void landing(Minecraft mc, Vec3 at, DustParticleOptions color, DustParticleOptions middle) {
         double pulse = 0.55D + 0.25D * Math.sin(ticks * 0.35D);
         for (int i = 0; i < 12; i++) {
             double turn = i * Math.PI / 6.0D + ticks * 0.08D;
-            spot(mc, NEON, at.add(Math.cos(turn) * pulse, 0.08D, Math.sin(turn) * pulse), 3);
+            spot(mc, color, at.add(Math.cos(turn) * pulse, 0.08D, Math.sin(turn) * pulse), 3);
         }
-        spot(mc, NEON_WHITE, at.add(0.0D, 0.08D, 0.0D), 3);
+        spot(mc, middle, at.add(0.0D, 0.08D, 0.0D), 3);
         for (int i = 0; i < 6; i++) {
-            spot(mc, NEON, at.add(0.0D, 0.4D + i * 0.45D + (ticks % 5) * 0.09D, 0.0D), 3);
+            spot(mc, color, at.add(0.0D, 0.4D + i * 0.45D + (ticks % 5) * 0.09D, 0.0D), 3);
         }
     }
 
     /** O mundo um pouco mais azul neon, só para ele, por baixo da barra de itens e dos outros avisos. */
     public static void renderScreen(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
+        if (ClientSecondData.on && mc.player != null && mc.player.isAlive()) { // Segundo Lugar: as bordas avermelhadas
+            g.fillGradient(0, 0, width, height / 4, 0x50FF1840, 0x00FF1840);
+            g.fillGradient(0, height - height / 4, width, height, 0x00FF1840, 0x50FF1840);
+        }
         if (!ClientEgoistData.on || mc.player == null || !mc.player.isAlive()) {
             return;
         }

@@ -130,6 +130,9 @@ public class KeeperNpc extends PathfinderMob {
         if (e instanceof KeeperNpc other) {
             return other.color == color;
         }
+        if (e instanceof PlayerNpc npc) {
+            return Teams.redOrBlue(npc) == color;
+        }
         if (!(e instanceof ServerPlayer p) || p.isSpectator()) {
             return false;
         }
@@ -147,7 +150,7 @@ public class KeeperNpc extends PathfinderMob {
         }
         ServerLevel level = (ServerLevel) level();
         if (b.getController() != null) {
-            return !isMate(level.getServer().getPlayerList().getPlayer(b.getController()));
+            return !isMate(FootballManager.footballer(level, b.getController()));
         }
         // chute de um colega para longe do gol: deixa passar
         Vec3 v = b.getDeltaMovement();
@@ -413,7 +416,7 @@ public class KeeperNpc extends PathfinderMob {
             return;
         }
         shotTicks = 0;
-        ServerPlayer owner = ball.getController() == null ? null : level.getServer().getPlayerList().getPlayer(ball.getController());
+        LivingEntity owner = FootballManager.footballer(level, ball.getController());
         boolean mine = ball.isFree() ? ball.getDeltaMovement().horizontalDistanceSqr() < 0.12D
                 : owner != null && !isMate(owner) && flat(at.subtract(position())) < 3.5D; // sai nos pés de quem chega perto
         if (mine && at.y < getY() + 2.0D && flat(at.subtract(center())) <= FutebolConfig.KEEPER_NPC_RADIUS.get() + 1.0D && !inNet(at)) {
@@ -519,9 +522,9 @@ public class KeeperNpc extends PathfinderMob {
     private void holding(ServerLevel level, BallEntity held) {
         holdTicks++;
         ball = held;
-        ServerPlayer mate = null;
+        LivingEntity mate = null;
         double bestDist = PASS_RANGE * PASS_RANGE;
-        for (ServerPlayer p : level.players()) {
+        for (LivingEntity p : FootballManager.footballers(level)) {
             double d = distanceToSqr(p);
             if (d <= bestDist && p.isAlive() && isMate(p)) {
                 bestDist = d;
@@ -537,7 +540,7 @@ public class KeeperNpc extends PathfinderMob {
             return;
         }
         List<Vec3> targets = new ArrayList<>();
-        level.players().stream().filter(p -> p.isAlive() && distanceToSqr(p) <= PASS_RANGE * PASS_RANGE && isMate(p))
+        new ArrayList<LivingEntity>(FootballManager.footballers(level)).stream().filter(p -> p.isAlive() && distanceToSqr(p) <= PASS_RANGE * PASS_RANGE && isMate(p))
                 .sorted(Comparator.comparingDouble(this::distanceToSqr)).limit(4).forEach(p -> targets.add(p.position()));
         for (double far : new double[]{22.0D, 14.0D, 7.0D}) {
             for (int angle : new int[]{0, 30, -30, 60, -60}) {

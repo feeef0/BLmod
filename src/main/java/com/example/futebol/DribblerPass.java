@@ -35,7 +35,7 @@ final class DribblerPass {
         this.returning = returning;
     }
 
-    static DribblerPass toAlly(ServerPlayer passer, ServerPlayer ally) {
+    static DribblerPass toAlly(ServerPlayer passer, LivingEntity ally) {
         return new DribblerPass(passer.getUUID(), ally.getUUID(), null, false);
     }
 
@@ -48,15 +48,15 @@ final class DribblerPass {
     }
 
     /** No passe para um aliado, nenhum adversário toma a bola no caminho. */
-    boolean lockedFor(ServerPlayer thief) {
-        ServerPlayer owner = thief.server.getPlayerList().getPlayer(passer);
+    boolean lockedFor(LivingEntity thief) {
+        LivingEntity owner = FootballManager.footballer((ServerLevel) thief.level(), passer);
         return monster == null && !returning && owner != null && owner != thief && !Teams.sameTeam(owner, thief);
     }
 
     /** Um tick do voo, reto e sem cair, em passos curtos para não pular ninguém. */
     void tick(ServerLevel level, BallEntity ball) {
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(passer);
-        ServerPlayer receiver = target == null ? null : level.getServer().getPlayerList().getPlayer(target);
+        LivingEntity receiver = FootballManager.footballer(level, target);
         if (++age > MAX_TICKS || (monster == null && !canReceive(level, owner, receiver))) {
             ball.endDribblerPass(ball.getDeltaMovement().scale(0.4D));
             return;
@@ -97,7 +97,7 @@ final class DribblerPass {
         trail(level, from, ball.position());
     }
 
-    private boolean canReceive(ServerLevel level, @Nullable ServerPlayer owner, @Nullable ServerPlayer receiver) {
+    private boolean canReceive(ServerLevel level, @Nullable ServerPlayer owner, @Nullable LivingEntity receiver) {
         return receiver != null && receiver.isAlive() && !receiver.isSpectator() && receiver.level() == level
                 && (returning || owner == null || Teams.sameTeam(owner, receiver));
     }
@@ -126,7 +126,7 @@ final class DribblerPass {
         return false;
     }
 
-    private void arrive(ServerLevel level, BallEntity ball, @Nullable ServerPlayer receiver) {
+    private void arrive(ServerLevel level, BallEntity ball, @Nullable LivingEntity receiver) {
         if (monster != null) {
             DribblerSkill.monsterKick(level, ball, passer, monster);
         } else if (receiver != null && FootballManager.hasBoots(receiver)) {

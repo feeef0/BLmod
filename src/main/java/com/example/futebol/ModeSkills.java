@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
@@ -117,7 +118,7 @@ public final class ModeSkills {
         if (now % 5L != 0L) {
             return;
         }
-        for (ServerPlayer other : level.players()) {
+        for (LivingEntity other : FootballManager.footballers(level)) {
             double reach = ZONE + other.getBbWidth() / 2.0D; // basta uma parte dele estar dentro
             if (other == p || Math.abs(other.getX() - p.getX()) > reach || Math.abs(other.getZ() - p.getZ()) > reach
                     || Math.abs(other.getY() - p.getY()) > 1.5D || !other.isAlive() || other.isSpectator() || Teams.sameTeam(p, other)) {
@@ -213,7 +214,7 @@ public final class ModeSkills {
         if (last.equals(p.getUUID())) {
             return false; // ele mesmo chutou, passou ou largou
         }
-        ServerPlayer kicker = p.server.getPlayerList().getPlayer(last);
+        LivingEntity kicker = FootballManager.footballer(p.serverLevel(), last);
         return kicker == null || !Teams.sameTeam(p, kicker) || ball.getDeltaMovement().lengthSqr() < 0.06D; // não corta passe nem chute do próprio time
     }
 

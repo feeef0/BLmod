@@ -58,6 +58,7 @@ public class ServerEvents {
         }
         if (event.getEntity() instanceof ServerPlayer player) {
             UmberSkill.cancel(player); // tira a Velocidade dele antes de o jogo salvar
+            SpeedsterSkill.cancel(player);
         }
         FootballManager.forget(event.getEntity().getUUID());
     }

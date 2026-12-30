@@ -49,6 +49,14 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<KeeperNpc>> KEEPER_BLUE = keeper("goleiro_azul", DyeColor.BLUE);
     public static final RegistryObject<EntityType<KeeperNpc>> KEEPER_RED = keeper("goleiro_vermelho", DyeColor.RED);
 
+    /** NPC de treino, parado, que conta como jogador do time da camisa dele. */
+    public static final RegistryObject<EntityType<PlayerNpc>> PLAYER_NPC = ENTITIES.register("jogador",
+            () -> EntityType.Builder.<PlayerNpc>of(PlayerNpc::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build(new ResourceLocation(FutebolMod.MOD_ID, "jogador").toString()));
+
     private static RegistryObject<EntityType<KeeperNpc>> keeper(String id, DyeColor color) {
         return ENTITIES.register(id, () -> EntityType.Builder.<KeeperNpc>of((type, level) -> new KeeperNpc(type, level, color), MobCategory.MISC)
                 .sized(0.6F, 1.8F)
@@ -61,6 +69,7 @@ public final class ModEntities {
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(KEEPER_BLUE.get(), KeeperNpc.attributes().build());
         event.put(KEEPER_RED.get(), KeeperNpc.attributes().build());
+        event.put(PLAYER_NPC.get(), PlayerNpc.attributes().build());
     }
 
     private ModEntities() {}

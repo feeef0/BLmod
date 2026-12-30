@@ -27,8 +27,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.PacketDistributor;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
@@ -122,6 +125,8 @@ public final class FootballManager {
             case EGOIST -> EgoistSkill.active(id, now);
             case VAMPIRE -> VampireSkill.active(id);
             case UMBER -> UmberSkill.active(id, now);
+            case SECOND -> SecondSkill.active(id, now);
+            case SPEEDSTER -> SpeedsterSkill.active(id, now);
             case COBRA, CROW, DRAGON, CHAMELEON, GENERAL -> false; // agem na hora
         };
     }
@@ -276,6 +281,8 @@ public final class FootballManager {
         EgoistSkill.forget(from.getUUID());
         VampireSkill.forget(from.getUUID());
         UmberSkill.forget(from.getUUID());
+        SecondSkill.forget(from.getUUID());
+        SpeedsterSkill.forget(from.getUUID());
     }
 
     /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
@@ -318,6 +325,8 @@ public final class FootballManager {
         EgoistSkill.cancel(p);
         VampireSkill.cancel(p);
         UmberSkill.cancel(p);
+        SecondSkill.cancel(p);
+        SpeedsterSkill.cancel(p);
         RookEntity rook = ROOKS.remove(id);
         if (rook != null && !rook.isRemoved()) {
             rook.crash();
@@ -362,10 +371,39 @@ public final class FootballManager {
         Speech.forget(id);
         VampireSkill.forget(id);
         UmberSkill.forget(id);
+        SecondSkill.forget(id);
+        SpeedsterSkill.forget(id);
     }
 
-    static void msg(ServerPlayer p, String key, Object... args) {
-        p.displayClientMessage(Component.translatable(key, args), true);
+    /** Aviso na tela dele. O Jogador NPC não tem tela: não faz nada. */
+    static void msg(LivingEntity e, String key, Object... args) {
+        if (e instanceof ServerPlayer p) {
+            p.displayClientMessage(Component.translatable(key, args), true);
+        }
+    }
+
+    /** Todos os que jogam neste mundo: os jogadores e os NPC "Jogador". */
+    static List<? extends LivingEntity> footballers(ServerLevel level) {
+        if (PlayerNpc.LOADED.isEmpty()) {
+            return level.players();
+        }
+        List<LivingEntity> all = new ArrayList<>(level.players());
+        for (PlayerNpc npc : PlayerNpc.LOADED) {
+            if (npc.level() == level && npc.isAlive()) {
+                all.add(npc);
+            }
+        }
+        return all;
+    }
+
+    /** O jogador (de qualquer mundo) ou o NPC "Jogador" com este id. */
+    @Nullable
+    static LivingEntity footballer(ServerLevel level, @Nullable UUID id) {
+        if (id == null) {
+            return null;
+        }
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+        return player != null ? player : level.getEntity(id) instanceof PlayerNpc npc ? npc : null;
     }
 
     static boolean ready(Map<UUID, Long> cooldowns, ServerPlayer p, int ticks) {
@@ -453,9 +491,9 @@ public final class FootballManager {
             if (ball.isDead() || p.getUUID().equals(ball.getController()) || ball.getHolder() != null) {
                 continue; // na mão do goleiro não dá para tirar no carrinho
             }
-            ServerPlayer owner = ball.getController() == null ? null : p.server.getPlayerList().getPlayer(ball.getController());
-            if (owner != null && (isDribbling(owner) || (DribblerSkill.flowing(owner) && !Teams.sameTeam(p, owner)))) {
-                dodged(owner, p);
+            LivingEntity owner = footballer(p.serverLevel(), ball.getController());
+            if (owner instanceof ServerPlayer rival && (isDribbling(rival) || (DribblerSkill.flowing(rival) && !Teams.sameTeam(p, rival)))) {
+                dodged(rival, p);
                 return true;
             }
             if (owner != null && DemonSkill.safe(owner.getUUID(), p.level().getGameTime())) {
@@ -604,7 +642,7 @@ public final class FootballManager {
             if (b.isDead() || b.isPassenger() || b.getController() == null || b.getHolder() != null) {
                 continue;
             }
-            ServerPlayer owner = p.server.getPlayerList().getPlayer(b.getController());
+            LivingEntity owner = footballer(p.serverLevel(), b.getController());
             double d = b.distanceToSqr(p);
             if (owner != null && isAlly(p, owner) && d <= bestDist) {
                 bestDist = d;
@@ -800,7 +838,10 @@ public final class FootballManager {
         if (!isArmed(SHARK_UNTIL, p.getUUID(), p.level().getGameTime()) && DribblerSkill.pass(p, ball)) {
             return;
         }
-        ServerPlayer ally = nearestAlly(p, 60.0D);
+        if (!isArmed(SHARK_UNTIL, p.getUUID(), p.level().getGameTime()) && SecondSkill.pass(p, ball)) {
+            return;
+        }
+        LivingEntity ally = nearestAlly(p, 60.0D);
         if (ally == null) {
             msg(p, "message.futebol.no_ally");
             return;
@@ -823,15 +864,13 @@ public final class FootballManager {
     }
 
     /** Passe em arco que cai no pé do aliado. */
-    private static void arcPass(ServerPlayer p, BallEntity ball, ServerPlayer ally) {
+    private static void arcPass(ServerPlayer p, BallEntity ball, LivingEntity ally) {
         Vec3 to = ally.position().subtract(ball.position());
         double dist = Math.sqrt(to.x * to.x + to.z * to.z);
         if (dist < 0.01D) {
             return;
         }
-        // sai mais forte que um passe rasteiro e faz um arco que cai no pé do aliado
-        int ticks = Math.max(2, (int) Math.round(Math.min(dist / 0.85D, 4.0D + dist * 0.58D)));
-        ticks = Math.max(ticks, (int) Math.ceil(4.2D * Math.sqrt(Math.abs(to.y)))); // aliado bem mais alto: sobe com calma, sem virar foguete
+        int ticks = passTicks(to);
         ball.setOnGround(false); // sem atrito do chão no primeiro tick
         ball.launch(Keeper.arc(to, ticks).scale(1.0D / FutebolConfig.BALL_SPEED_SCALE.get()), p, false);
         ball.passTo(ally);
@@ -839,14 +878,21 @@ public final class FootballManager {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.8F, 1.3F);
     }
 
-    static boolean isAlly(ServerPlayer p, ServerPlayer other) {
+    /** Tempo de voo do passe: mais forte que um passe rasteiro, num arco que cai no pé do aliado. */
+    static int passTicks(Vec3 to) {
+        double dist = to.horizontalDistance();
+        int ticks = Math.max(2, (int) Math.round(Math.min(dist / 0.85D, 4.0D + dist * 0.58D)));
+        return Math.max(ticks, (int) Math.ceil(4.2D * Math.sqrt(Math.abs(to.y)))); // aliado bem mais alto: sobe com calma, sem virar foguete
+    }
+
+    static boolean isAlly(ServerPlayer p, LivingEntity other) {
         return other != p && other.isAlive() && !other.isSpectator() && Teams.sameTeam(p, other);
     }
 
-    static ServerPlayer nearestAlly(ServerPlayer p, double range) {
-        ServerPlayer best = null;
+    static LivingEntity nearestAlly(ServerPlayer p, double range) {
+        LivingEntity best = null;
         double bestDist = range * range;
-        for (ServerPlayer other : p.serverLevel().players()) {
+        for (LivingEntity other : footballers(p.serverLevel())) {
             if (!isAlly(p, other)) {
                 continue;
             }
@@ -934,6 +980,8 @@ public final class FootballManager {
             case EGOIST -> EgoistSkill.cast(p);
             case VAMPIRE -> VampireSkill.cast(p);
             case UMBER -> UmberSkill.cast(p);
+            case SECOND -> SecondSkill.cast(p);
+            case SPEEDSTER -> SpeedsterSkill.cast(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -950,9 +998,9 @@ public final class FootballManager {
         }
         teleportToBall(p, ball, 0.7D, 0.0D);
         ball.stolenBy(p);
-        ServerPlayer rival = null;
+        LivingEntity rival = null;
         double best = 8.0D * 8.0D;
-        for (ServerPlayer other : p.serverLevel().players()) {
+        for (LivingEntity other : footballers(p.serverLevel())) {
             double d = other.distanceToSqr(p);
             if (d <= best && other != p && other.isAlive() && !other.isSpectator() && !Teams.sameTeam(p, other)) {
                 best = d;
@@ -962,7 +1010,7 @@ public final class FootballManager {
         if (rival != null) {
             rival.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, FutebolConfig.COBRA_SLOW_SECONDS.get() * 20, 4, false, true)); // 4 = Lentidão V
         }
-        ServerPlayer ally = nearestAlly(p, 60.0D);
+        LivingEntity ally = nearestAlly(p, 60.0D);
         Vec3 aim = ally == null ? direction(p, 1, 0) : ally.position().subtract(p.position());
         ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p), new CobraPacket(p.position(), aim));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.CAT_HISS, SoundSource.PLAYERS, 1.5F, 0.6F);
@@ -1006,6 +1054,8 @@ public final class FootballManager {
                 case EGOIST -> EgoistSkill.cast(p);
                 case VAMPIRE -> VampireSkill.cast(p);
                 case UMBER -> UmberSkill.cast(p);
+                case SECOND -> SecondSkill.cast(p);
+                case SPEEDSTER -> SpeedsterSkill.cast(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1240,7 +1290,7 @@ public final class FootballManager {
 
     /** Cabeceia a bola recém-roubada para o aliado mais próximo. Sem aliado, o Belo fica com ela. */
     private static void beloHeader(ServerPlayer p, BallEntity ball) {
-        ServerPlayer ally = nearestAlly(p, 60.0D);
+        LivingEntity ally = nearestAlly(p, 60.0D);
         if (ally == null) {
             return;
         }
@@ -1269,7 +1319,7 @@ public final class FootballManager {
         if (owner.equals(p.getUUID())) {
             return true;
         }
-        ServerPlayer other = p.server.getPlayerList().getPlayer(owner);
+        LivingEntity other = footballer(p.serverLevel(), owner);
         return other != null && Teams.sameTeam(p, other);
     }
 
@@ -1430,7 +1480,7 @@ public final class FootballManager {
         if (ball == null || ball.getController() == null || ball.getController().equals(p.getUUID())) {
             return;
         }
-        ServerPlayer owner = p.server.getPlayerList().getPlayer(ball.getController());
+        LivingEntity owner = footballer(p.serverLevel(), ball.getController());
         if (owner != null && !Teams.sameTeam(p, owner) && ready(LEOPARD_STEAL_CD, p, 20)) {
             stealBall(p, 1.6D);
         }
@@ -1485,6 +1535,8 @@ public final class FootballManager {
         DribblerSkill.tick(p, now);
         EgoistSkill.tick(p, now);
         UmberSkill.tick(p, now);
+        SecondSkill.tick(p, now);
+        SpeedsterSkill.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);

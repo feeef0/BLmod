@@ -41,6 +41,8 @@ public final class ModItems {
             () -> new ForgeSpawnEggItem(ModEntities.KEEPER_BLUE, 0x2A6FDB, 0xF2F2F2, new Item.Properties()));
     public static final RegistryObject<Item> KEEPER_RED_EGG = ITEMS.register("ovo_goleiro_vermelho",
             () -> new ForgeSpawnEggItem(ModEntities.KEEPER_RED, 0xD62F2F, 0xF2F2F2, new Item.Properties()));
+    public static final RegistryObject<Item> PLAYER_EGG = ITEMS.register("ovo_jogador",
+            () -> new ForgeSpawnEggItem(ModEntities.PLAYER_NPC, 0x2FB344, 0xF2F2F2, new Item.Properties()));
     public static final RegistryObject<Item> TEAM = ITEMS.register("bloco_time",
             () -> new BlockItem(ModBlocks.TEAM.get(), new Item.Properties()));
     public static final RegistryObject<Item> MATCH = ITEMS.register("bloco_partida",

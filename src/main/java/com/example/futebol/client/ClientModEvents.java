@@ -25,6 +25,7 @@ public class ClientModEvents {
         event.registerEntityRenderer(ModEntities.KING_SPIRIT.get(), KingSpiritRenderer::new);
         event.registerEntityRenderer(ModEntities.KEEPER_BLUE.get(), KeeperNpcRenderer::new);
         event.registerEntityRenderer(ModEntities.KEEPER_RED.get(), KeeperNpcRenderer::new);
+        event.registerEntityRenderer(ModEntities.PLAYER_NPC.get(), PlayerNpcRenderer::new);
     }
 
     /** O modelo da torre não é de nenhum bloco nem item: precisa pedir para o jogo carregar. */

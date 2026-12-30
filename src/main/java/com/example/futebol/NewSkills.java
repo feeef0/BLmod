@@ -449,9 +449,9 @@ public final class NewSkills {
     // ------------------------------------------------------------------ mago
 
     static boolean castMage(ServerPlayer p) {
-        ServerPlayer ally = null;
+        LivingEntity ally = null;
         double best = MAGE_RANGE * MAGE_RANGE;
-        for (ServerPlayer other : p.serverLevel().players()) { // só quem está de chuteiras consegue receber
+        for (LivingEntity other : FootballManager.footballers(p.serverLevel())) { // só quem está de chuteiras consegue receber
             double d = other.distanceToSqr(p);
             if (d <= best && FootballManager.isAlly(p, other) && FootballManager.hasBoots(other)) {
                 best = d;
@@ -465,7 +465,7 @@ public final class NewSkills {
         MAGE_MARK.put(p.getUUID(), new Mark(ally.getUUID(), p.level().getGameTime() + MAGE_PASS_TICKS));
         FootballManager.msg(p, "message.futebol.mage_ready", ally.getDisplayName());
         FootballManager.msg(ally, "message.futebol.mage_marked", p.getDisplayName());
-        for (ServerPlayer who : new ServerPlayer[]{p, ally}) {
+        for (LivingEntity who : new LivingEntity[]{p, ally}) {
             p.serverLevel().playSound(null, who.blockPosition(), SoundEvents.EVOKER_PREPARE_SUMMON, SoundSource.PLAYERS, 0.8F, 1.3F);
         }
         return true;
@@ -476,7 +476,7 @@ public final class NewSkills {
         if (mark == null) {
             return;
         }
-        ServerPlayer ally = p.server.getPlayerList().getPlayer(mark.ally());
+        LivingEntity ally = FootballManager.footballer(p.serverLevel(), mark.ally());
         if (now >= mark.until() || !p.isAlive() || ally == null || !FootballManager.isAlly(p, ally) || ally.level() != p.level()) {
             MAGE_MARK.remove(id);
         }
@@ -488,7 +488,7 @@ public final class NewSkills {
         if (mark == null || p.level().getGameTime() >= mark.until()) {
             return false;
         }
-        ServerPlayer ally = p.server.getPlayerList().getPlayer(mark.ally());
+        LivingEntity ally = FootballManager.footballer(p.serverLevel(), mark.ally());
         if (ally == null || !FootballManager.isAlly(p, ally) || ally.level() != p.level() || !FootballManager.hasBoots(ally)) {
             return false;
         }
@@ -500,11 +500,14 @@ public final class NewSkills {
     }
 
     /** A bola do Mago chegou no pé do aliado. */
-    static void mageArrived(ServerPlayer ally) {
-        SUPER_SHOT.put(ally.getUUID(), ally.level().getGameTime() + MAGE_SHOT_TICKS);
+    static void mageArrived(LivingEntity ally) {
+        if (ally instanceof ServerPlayer) { // o Jogador NPC recebe, mas não chuta
+            SUPER_SHOT.put(ally.getUUID(), ally.level().getGameTime() + MAGE_SHOT_TICKS);
+        }
         FootballManager.msg(ally, "message.futebol.mage_shot");
-        ally.serverLevel().sendParticles(PURPLE, ally.getX(), ally.getY() + 0.3D, ally.getZ(), 30, 0.5D, 0.3D, 0.5D, 0.0D);
-        ally.serverLevel().playSound(null, ally.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 1.0F);
+        ServerLevel level = (ServerLevel) ally.level();
+        level.sendParticles(PURPLE, ally.getX(), ally.getY() + 0.3D, ally.getZ(), 30, 0.5D, 0.3D, 0.5D, 0.0D);
+        level.playSound(null, ally.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.5F, 1.0F);
     }
 
     /** Gasta o super chute dado pelo Mago, se ele tiver um. */

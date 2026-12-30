@@ -10,6 +10,8 @@ import com.example.futebol.Keeper;
 import com.example.futebol.HaloItem;
 import com.example.futebol.KingItem;
 import com.example.futebol.MaskItem;
+import com.example.futebol.ModItems;
+import com.example.futebol.PlayerNpc;
 import com.example.futebol.UmberGlassesItem;
 import com.example.futebol.FutebolMod;
 import com.example.futebol.network.DashPacket;
@@ -28,6 +30,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
@@ -97,6 +100,7 @@ public final class FootballClient {
         boolean attack = boots && physicallyDown(ModKeys.KICK);
         boolean use = boots && physicallyDown(ModKeys.PASS);
         boolean king = isSecretItem(player.getMainHandItem()) || isSecretItem(player.getOffhandItem());
+        king |= dressing(mc, player); // camisa no Jogador NPC
         king |= MatchScreen.aimsAtBlock(mc, player); // Bloco de Times e de Partida: o clique vai para o bloco
         boolean tackle = physicallyDown(ModKeys.TACKLE);
         boolean dash = boots && physicallyDown(ModKeys.DASH);
@@ -230,7 +234,14 @@ public final class FootballClient {
     /** O Rei, Auréola Divina, Máscara de Pedra e Óculos Aurudo: precisam do botão de usar mesmo com as chuteiras. */
     private static boolean isSecretItem(ItemStack stack) {
         return stack.getItem() instanceof KingItem || stack.getItem() instanceof HaloItem || stack.getItem() instanceof MaskItem
-                || stack.getItem() instanceof UmberGlassesItem;
+                || stack.getItem() instanceof UmberGlassesItem || stack.is(ModItems.PLAYER_EGG.get());
+    }
+
+    /** Mirando no Jogador NPC para vestir (camisa ou colete na mão) ou tirar a camisa (agachado e de mão vazia). */
+    private static boolean dressing(Minecraft mc, LocalPlayer player) {
+        ItemStack held = player.getMainHandItem();
+        return mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof PlayerNpc
+                && (PlayerNpc.isShirt(held) || (held.isEmpty() && player.isShiftKeyDown()));
     }
 
     private static boolean ballAtHead(LocalPlayer player) {

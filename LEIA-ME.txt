@@ -230,3 +230,16 @@ R: óculos no rosto e Velocidade I por 30s. De goleiro, cada R seguinte usa as M
 uma mão roxa pega a bola que estiver a até 4 blocos (X e Z) de um bloco de gol, em qualquer altura, e entrega para você.
 Menu H: ordem alfabética (sem contar o "O"); Ghoul e os secretos ficam sempre no fim. Vários ícones trocados.
 Precisa do jar da v36 no servidor e em TODOS os jogadores.
+
+--- v37 - Segundo Lugar, Deus Velocista e o NPC Jogador ---
+PERSONAGENS NOVOS (menu H, ativa com R, não precisam de item):
+  Segundo Lugar (recarga 35s): por 20s só você vê, em vermelho, onde a bola vai cair. O seu passe vai para o aliado mais LONGE
+    (até 100 blocos), mais lento e com a bola invisível até chegar no pé dele ou alguém roubar. Usou o passe, o modo acaba.
+  Deus Velocista (recarga 100s): 30s de Velocidade VII. Passou por um adversário com a bola, ela é sua.
+NPC JOGADOR: "Ovo de Jogador" (aba Futebol). Fica parado, já vem de chuteiras e serve para testar passes e habilidades.
+  Vestir: botão direito nele com uma camisa de time ou colete na mão. Tirar: agachado e de mão vazia, botão direito.
+  Com a mesma camisa que a sua ele é aliado; sem camisa ou com outra, é adversário.
+  Recebe e domina a bola, mas não anda, não chuta e não passa. Para pegar a bola de volta, encoste nele (vale até no aliado).
+Comandos: /futebol skill segundo | velocista
+Config: rechargeSecond, rechargeSpeedster.
+Precisa do jar da v37 no servidor e em TODOS os jogadores.

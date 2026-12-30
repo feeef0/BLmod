@@ -88,7 +88,7 @@ public final class EgoistSkill {
 
     /** Onde vai cair a bola solta no ar mais próxima dele. A invisível do Demônio continua em segredo. */
     @Nullable
-    private static Vec3 landing(ServerPlayer p) {
+    static Vec3 landing(ServerPlayer p) {
         BallEntity best = null;
         double bestDist = RANGE * RANGE;
         for (BallEntity ball : p.serverLevel().getEntitiesOfClass(BallEntity.class, p.getBoundingBox().inflate(RANGE))) {
