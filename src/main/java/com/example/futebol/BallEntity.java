@@ -774,6 +774,9 @@ public class BallEntity extends Entity {
         level.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 0.3D, getZ(), 40, 0.5D, 0.5D, 0.5D, 0.15D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 2.0F, 1.0F);
         Match.goal(level, blockPosition(), net.color());
+        if (scorer instanceof ServerPlayer player) {
+            Speech.goal(level, player, position(), net.color());
+        }
         VampireSkill.goal(level);
         killBall(60);
         afterGoal = true;

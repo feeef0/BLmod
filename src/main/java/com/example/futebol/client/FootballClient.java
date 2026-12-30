@@ -2,6 +2,7 @@ package com.example.futebol.client;
 
 import com.example.futebol.BallEntity;
 import com.example.futebol.ClientFootballData;
+import com.example.futebol.ClientSpeech;
 import com.example.futebol.FootballBootsItem;
 import com.example.futebol.ClientAnimData;
 import com.example.futebol.FutebolConfig;
@@ -201,6 +202,7 @@ public final class FootballClient {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientFootballData.reset();
         ClientAnimData.clear();
+        ClientSpeech.clear();
         reset();
     }
 

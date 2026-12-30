@@ -179,3 +179,21 @@ Comandos: /futebol skill egoista | vampiro
 O servidor e TODOS os jogadores precisam do jar da v31.
 Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
 para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.
+
+--- v32 - Falas dos personagens ---
+Ao usar a ULT, a fala do personagem aparece em cima da hotbar, com o nome de quem falou. Ao fazer gol, a fala de gol aparece
+grande na tela. Cada personagem tem a sua cor, e palavra TODA EM MAIÚSCULO treme. No Destruidor, tudo treme.
+Todos a até 160 blocos veem (config: speechRange; 0 desliga). Gol contra, por quem está de colete vermelho ou azul, não tem fala.
+Falas especiais:
+  Imperador: muda se houver um Egoista no campo. Se um Mago do time usar a ULT nele, ele responde na hora.
+  Egoista: muda se houver um Imperador no campo.
+  Zumbi: muda se houver um Leão no time dele.
+  Demônio Traiçoeiro: 1 em cada 10 vezes sai a fala secreta.
+  Monstro dos Dribles: fala "Olé" quando dribla com a bola.
+  Camaleão: a fala dele sai quando copia. Quando usa a skill copiada, sai a fala do personagem copiado.
+Gotham, General Divino e Deus Vampiro ainda não têm fala.
+Para trocar ou criar uma fala: src/main/resources/assets/futebol/lang/pt_br.json, nas linhas "speech.futebol.<nome>.ult" e
+"speech.futebol.<nome>.gol" (exemplo novo: "speech.futebol.gotham.ult": "sua frase"). Faça igual no en_us.json.
+O servidor e TODOS os jogadores precisam do jar da v32.
+Para subir só o que mudou: extraia o zip SO-NOVIDADES e arraste o que está dentro dele (src e LEIA-ME.txt)
+para Add file > Upload files do mesmo repositório. O que já existe é substituído e o resto fica igual.

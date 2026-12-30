@@ -103,6 +103,17 @@ public final class NewSkills {
         return mark != null && now < mark.until();
     }
 
+    /** Quem este Mago marcou, ou null. */
+    static UUID mageAlly(UUID mage) {
+        Mark mark = MAGE_MARK.get(mage);
+        return mark == null ? null : mark.ally();
+    }
+
+    /** Um Mago está usando a ULT nele: marcado para receber o passe, ou já com o super chute dele. */
+    static boolean mageTarget(UUID id, long now) {
+        return on(SUPER_SHOT, id, now) || MAGE_MARK.values().stream().anyMatch(m -> m.ally().equals(id) && now < m.until());
+    }
+
     /** Recebeu o passe do Mago e a skill dele é o Imperador: ninguém tira a bola do pé dele. */
     static boolean mageLocked(ServerPlayer owner, long now) {
         return on(SUPER_SHOT, owner.getUUID(), now) && FootballManager.skill(owner) == FootballSkill.EMPEROR;

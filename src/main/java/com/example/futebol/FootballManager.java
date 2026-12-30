@@ -353,6 +353,7 @@ public final class FootballManager {
         DemonSkill.forget(id);
         DribblerSkill.forget(id);
         EgoistSkill.forget(id);
+        Speech.forget(id);
         VampireSkill.forget(id);
     }
 
@@ -476,6 +477,9 @@ public final class FootballManager {
         DRIBBLE_UNTIL.put(p.getUUID(), p.level().getGameTime() + FutebolConfig.DRIBBLE_TICKS.get());
         DRIBBLE_FROM.put(p.getUUID(), p.position());
         DribblerSkill.dribbled(p);
+        if (Speech.dribbles(p) && conducts(p)) {
+            Speech.ole(p);
+        }
         p.serverLevel().sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1D, p.getZ(), 5, 0.25D, 0.03D, 0.25D, 0.02D);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 1.0F, 1.5F);
     }
@@ -504,6 +508,9 @@ public final class FootballManager {
         p.setDeltaMovement(dir.x * 0.35D, p.getDeltaMovement().y, dir.z * 0.35D);
         p.hurtMarked = true;
         msg(p, "message.futebol.dribbled");
+        if (Speech.dribbles(p)) {
+            Speech.ole(p);
+        }
         msg(tackler, "message.futebol.got_dribbled", p.getDisplayName());
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 1.0F, 1.5F);
     }
@@ -912,6 +919,7 @@ public final class FootballManager {
         };
         if (ok) {
             ultUsed(p, skill);
+            Speech.ult(p, skill);
         }
     }
 
@@ -984,6 +992,7 @@ public final class FootballManager {
             if (ok) {
                 d.remove("Copied");
                 ultUsed(p, copied);
+                Speech.ult(p, copied);
             }
             return;
         }
@@ -998,6 +1007,7 @@ public final class FootballManager {
             return;
         }
         d.putInt("Copied", copied.ordinal());
+        Speech.ult(p, FootballSkill.CHAMELEON);
         msg(p, "message.futebol.copied", Component.translatable(copied.key()));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7F, 1.6F);
     }

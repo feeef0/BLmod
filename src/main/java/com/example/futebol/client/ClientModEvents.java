@@ -66,6 +66,7 @@ public class ClientModEvents {
     @SubscribeEvent
     public static void onRegisterOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("futebol", FootballHud::render);
+        event.registerAboveAll("futebol_falas", SpeechHud::render);
         event.registerBelowAll("futebol_fluxo", FootballHud::renderFlow);
         event.registerBelowAll("futebol_demonio", DemonClient::renderScreen);
         event.registerBelowAll("futebol_egoista", EgoistVision::renderScreen);
