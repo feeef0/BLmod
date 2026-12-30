@@ -210,7 +210,11 @@ Zumbi:   almas saindo do chão no lugar da areia.
 Gênio:   caveira atrás da cabeça.
 Ghoul:   tentáculos grossos e contínuos.
 Gotham:  CHECKMATE na tela quando ele faz gol.
-Tudo é partícula, sem modelo novo. Quem usa vê o próprio leão e a própria caveira meio transparentes,
-e em primeira pessoa eles não aparecem, para não tapar o campo.
-Os desenhos do leão e da caveira são PNG: assets/futebol/textures/figuras (cada pixel vira um pontinho).
+Tudo é partícula, sem modelo novo.
 O servidor e TODOS os jogadores precisam do jar da v33.
+
+--- v34 - Leão e caveira em 3D ---
+O leão agora é um bicho inteiro em 3D, de partículas: corre ao lado do jogador, com juba, garras e a boca rugindo.
+A caveira do Gênio também é 3D: olhos acesos, mandíbula que abre e fecha, e ela olha em volta.
+Só mudou o desenho no cliente: funciona com servidor da v33, mas cada jogador precisa do jar da v34 para ver.
+A pasta assets/futebol/textures/figuras não é mais usada (pode apagar no GitHub).

@@ -2,8 +2,6 @@ package com.example.futebol.client;
 
 import com.example.futebol.ClientPlayerFx;
 import com.example.futebol.FutebolMod;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -14,7 +12,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,12 +30,9 @@ public final class SkillFigures {
         }
     }
 
-    private static final FigureShapes.Art EMPTY = new FigureShapes.Art(1, 1, new int[1]);
     private static final Map<Long, FigureParticle> ALIVE = new HashMap<>();
     static long ticks;
     private static ClientLevel world;
-    private static FigureShapes.Art lion;
-    private static FigureShapes.Art skull;
 
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -70,43 +64,6 @@ public final class SkillFigures {
                     mc.particleEngine.add(p);
                 }
             }
-        }
-    }
-
-    static FigureShapes.Art lion() {
-        if (lion == null) {
-            lion = load("leao");
-        }
-        return lion;
-    }
-
-    static FigureShapes.Art skull() {
-        if (skull == null) {
-            skull = load("caveira");
-        }
-        return skull;
-    }
-
-    private static FigureShapes.Art load(String name) {
-        ResourceLocation at = new ResourceLocation(FutebolMod.MOD_ID, "textures/figuras/" + name + ".png");
-        try (InputStream in = Minecraft.getInstance().getResourceManager().open(at)) {
-            return read(in);
-        } catch (Exception e) { // sem o desenho a figura não aparece, mas o jogo segue
-            LogUtils.getLogger().warn("Futebol: nao deu para ler {}", at, e);
-            return EMPTY;
-        }
-    }
-
-    public static FigureShapes.Art read(InputStream in) throws java.io.IOException {
-        try (NativeImage image = NativeImage.read(in)) {
-            int[] argb = new int[image.getWidth() * image.getHeight()];
-            for (int y = 0; y < image.getHeight(); y++) {
-                for (int x = 0; x < image.getWidth(); x++) {
-                    int c = image.getPixelRGBA(x, y); // vem como ABGR
-                    argb[y * image.getWidth() + x] = c & 0xFF00FF00 | (c & 255) << 16 | c >> 16 & 255;
-                }
-            }
-            return new FigureShapes.Art(image.getWidth(), image.getHeight(), argb);
         }
     }
 

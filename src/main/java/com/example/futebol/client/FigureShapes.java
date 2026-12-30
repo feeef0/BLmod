@@ -16,9 +16,6 @@ public final class FigureShapes {
         void flat(double x, double y, double z, double size, int argb);
     }
 
-    /** Um desenho em pontinhos: cores ARGB, com 0 onde não há nada. */
-    public record Art(int columns, int rows, int[] argb) {}
-
     private static double sin(double a) {
         return Math.sin(a);
     }
@@ -40,26 +37,6 @@ public final class FigureShapes {
 
     private static int alpha(int rgb, double alpha) {
         return (int) (Math.max(0.0D, Math.min(1.0D, alpha)) * 255.0D) << 24 | rgb & 0xFFFFFF;
-    }
-
-    // ------------------------------------------------------- leão e caveira
-
-    /** O desenho em pé atrás dele. De longe vai um ponto a cada quatro, do dobro do tamanho. */
-    public static void picture(Dots d, Art art, double width, double middle, double back, double time, boolean far) {
-        double cell = width / art.columns();
-        int step = far ? 2 : 1;
-        double breath = 1.0D + 0.025D * sin(time * 0.12D);
-        double bob = 0.05D * sin(time * 0.08D);
-        for (int row = 0; row < art.rows(); row += step) {
-            double y = (art.rows() / 2.0D - row) * cell * breath;
-            double wave = 0.04D * sin(time * 0.15D + row * 0.09D);
-            for (int column = 0; column < art.columns(); column += step) {
-                int color = art.argb()[row * art.columns() + column];
-                if (color >>> 24 != 0) {
-                    d.dot((column - art.columns() / 2.0D) * cell * breath, middle + bob + y, back + wave, cell * 0.62D * step, color, 0.0D);
-                }
-            }
-        }
     }
 
     // ------------------------------------------------------------- leopardo

@@ -19,7 +19,9 @@ import org.joml.Vector3f;
  * todos os pontinhos dela: não enche o limite de partículas do jogo e acompanha o jogador sem atraso.
  */
 public final class FigureParticle extends TextureSheetParticle {
-    private static final double FAR = 14.0D;  // daqui para longe o desenho vai com menos pontinhos
+    private static final double LION_SIZE = 1.2D;
+    private static final double LION_BACK = 0.9D;
+    private static final double LION_SIDE = 2.4D;
 
     final LivingEntity owner;
     final SkillFigures.Kind kind;
@@ -27,7 +29,7 @@ public final class FigureParticle extends TextureSheetParticle {
     private float shown;
     private float shownO;
     private double ground;
-    // só o leopardo: anda sozinho atrás do jogador
+    // só o leopardo e o leão: andam sozinhos atrás do jogador
     private Vec3 beast;
     private Vec3 beastO;
     private float beastYaw;
@@ -63,7 +65,7 @@ public final class FigureParticle extends TextureSheetParticle {
             this.ground = owner.getY(); // num pulo, o que fica no chão não sobe junto
         }
         setPos(owner.getX(), owner.getY(), owner.getZ());
-        if (kind == SkillFigures.Kind.LEOPARD) {
+        if (kind == SkillFigures.Kind.LEOPARD || kind == SkillFigures.Kind.LION) {
             tickBeast();
         }
     }
@@ -73,9 +75,11 @@ public final class FigureParticle extends TextureSheetParticle {
         this.beastYawO = this.beastYaw;
         this.phaseO = this.phase;
         double yaw = Math.toRadians(owner.yBodyRot);
-        // atrás e à esquerda, para não tapar a visão
-        Vec3 goal = new Vec3(owner.getX() + Math.sin(yaw) * 1.3D + Math.cos(yaw) * 1.25D, this.ground,
-                owner.getZ() - Math.cos(yaw) * 1.3D + Math.sin(yaw) * 1.25D);
+        // atrás e à esquerda, para não tapar a visão; o leão é maior e fica mais longe
+        double back = kind == SkillFigures.Kind.LION ? LION_BACK : 1.3D;
+        double side = kind == SkillFigures.Kind.LION ? LION_SIDE : 1.25D;
+        Vec3 goal = new Vec3(owner.getX() + Math.sin(yaw) * back + Math.cos(yaw) * side, this.ground,
+                owner.getZ() - Math.cos(yaw) * back + Math.sin(yaw) * side);
         if (goal.distanceToSqr(this.beast) > 100.0D) { // teleporte
             this.beast = this.beastO = goal;
         }
@@ -86,30 +90,30 @@ public final class FigureParticle extends TextureSheetParticle {
         float want = moved > 0.06D ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : owner.yBodyRot;
         this.beastYaw += Mth.wrapDegrees(want - this.beastYaw) * 0.35F;
         this.run += (Math.min(1.0D, moved * 5.0D) - this.run) * 0.3D;
-        this.phase += moved * 2.6D;
+        this.phase += moved * (kind == SkillFigures.Kind.LION ? 1.7D : 2.6D); // passada maior
     }
 
     @Override
     public void render(VertexConsumer consumer, Camera camera, float partialTick) {
         boolean mine = owner == camera.getEntity();
-        if (mine && !camera.isDetached() && kind != SkillFigures.Kind.RITUAL && kind != SkillFigures.Kind.LEOPARD) {
+        if (mine && !camera.isDetached() && kind != SkillFigures.Kind.RITUAL
+                && kind != SkillFigures.Kind.LEOPARD && kind != SkillFigures.Kind.LION) {
             return; // em primeira pessoa taparia a visão dele
         }
         float alpha = Mth.lerp(partialTick, this.shownO, this.shown);
         if (alpha <= 0.02F) {
             return;
         }
-        if (mine && (kind == SkillFigures.Kind.LION || kind == SkillFigures.Kind.SKULL)) {
-            alpha *= 0.4F; // para ele mesmo fica meio transparente: dá para ver o campo
-        }
         Vec3 feet = owner.getPosition(partialTick);
         double time = this.age + partialTick;
         float yaw = Mth.rotLerp(partialTick, owner.yBodyRotO, owner.yBodyRot);
-        boolean far = camera.getPosition().distanceToSqr(feet) > FAR * FAR;
         Pen pen = new Pen(consumer, camera, feet, yaw, alpha);
         switch (kind) {
-            case LION -> FigureShapes.picture(pen, SkillFigures.lion(), 3.6D, 3.15D, 1.0D, time, far);
-            case SKULL -> FigureShapes.picture(pen, SkillFigures.skull(), 1.55D, 2.5D, 0.75D, time, far);
+            case LION -> {
+                pen.move(this.beastO.lerp(this.beast, partialTick), Mth.rotLerp(partialTick, this.beastYawO, this.beastYaw), LION_SIZE);
+                Beasts.lion(pen, Mth.lerp(partialTick, this.phaseO, this.phase), this.run, time);
+            }
+            case SKULL -> Beasts.skull(pen, 2.8D, 0.65D, 1.1D, time);
             case LEOPARD -> {
                 pen.move(this.beastO.lerp(this.beast, partialTick), Mth.rotLerp(partialTick, this.beastYawO, this.beastYaw), 1.2D);
                 FigureShapes.leopard(pen, Mth.lerp(partialTick, this.phaseO, this.phase), this.run, time);
