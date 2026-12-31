@@ -4,6 +4,7 @@ import net.minecraft.util.RandomSource;
 
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Classificações dos personagens (v38) e o sorteio usado pela Partida Aleatória e pela ULT do EGO. */
 public enum Rarity {
@@ -45,16 +46,25 @@ public enum Rarity {
 
     /** Sorteia a classificação e depois o personagem. Nunca devolve o que estiver em except (pode ser null). */
     public static FootballSkill roll(RandomSource random, @Nullable FootballSkill except) {
-        int n = random.nextInt(100);
-        Rarity rarity = EGOIST;
-        for (Rarity r : values()) {
+        return rollWithout(random, s -> s == except);
+    }
+
+    /** O mesmo, sem nenhum dos que not recusar. Classificação que ficou vazia não é sorteada; as outras mantêm a proporção. */
+    public static FootballSkill rollWithout(RandomSource random, Predicate<FootballSkill> not) {
+        List<Rarity> open = java.util.Arrays.stream(values()).filter(r -> !r.skills.stream().allMatch(not)).toList();
+        if (open.isEmpty()) {
+            return rollWithout(random, s -> false); // recusou todos: melhor repetir do que travar
+        }
+        int n = random.nextInt(open.stream().mapToInt(r -> r.chance).sum());
+        Rarity rarity = open.get(open.size() - 1);
+        for (Rarity r : open) {
             if (n < r.chance) {
                 rarity = r;
                 break;
             }
             n -= r.chance;
         }
-        List<FootballSkill> options = rarity.skills.stream().filter(s -> s != except).toList();
+        List<FootballSkill> options = rarity.skills.stream().filter(not.negate()).toList();
         return options.get(random.nextInt(options.size()));
     }
 }

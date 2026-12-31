@@ -39,7 +39,9 @@ public final class EgoSkill {
             FootballManager.msg(p, "message.futebol.no_target");
             return false;
         }
-        FootballSkill skill = Rarity.roll(p.getRandom(), FootballManager.skill(target));
+        FootballSkill before = FootballManager.skill(target);
+        java.util.Set<FootballSkill> no = Ranked.forbidden(target); // no ranqueado, nem banido nem de outro jogador
+        FootballSkill skill = Rarity.rollWithout(p.getRandom(), s -> s == before || no.contains(s));
         FootballManager.assign(target, skill, 100.0F);
         BENCHED.put(p.getUUID(), target.getScoreboardName());
         Component name = Component.translatable(skill.key());

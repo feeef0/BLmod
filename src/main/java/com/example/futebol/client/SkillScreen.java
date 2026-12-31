@@ -5,6 +5,7 @@ import com.example.futebol.FootballSkill;
 import com.example.futebol.network.ModNetwork;
 import com.example.futebol.network.SelectSkillPacket;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -106,7 +107,7 @@ public class SkillScreen extends Screen {
         for (int i = 0; i < shown.size(); i++) {
             int x = left + SkillMenu.buttonX(i);
             int y = top + SkillMenu.buttonY(i);
-            drawIcon(g, i, x - SkillMenu.ICON, y + 2);
+            drawIcon(g, shown.get(i), icons.get(i), x - SkillMenu.ICON, y + 2);
             if (shown.get(i) == current) {
                 g.renderOutline(x - 2, y - 2, SkillMenu.BUTTON_W + 4, SkillMenu.BUTTON_H + 4, 0xFFFFAA00);
             }
@@ -116,16 +117,16 @@ public class SkillScreen extends Screen {
         }
         super.render(g, mouseX, mouseY, partialTick);
         if (described != null) {
-            describe(g, Component.translatable(described.key() + ".desc"));
+            describe(g, this.font, Component.translatable(described.key() + ".desc"), left + 10, top + SkillMenu.DESC_Y);
         }
     }
 
     /** Quadradinho cinza de 18x18, como o do inventário (os ícones escuros sumiam no painel), com o ícone no meio. */
-    private void drawIcon(GuiGraphics g, int slot, int x, int y) {
+    static void drawIcon(GuiGraphics g, FootballSkill skill, ItemStack stack, int x, int y) {
         g.fill(x, y, x + 18, y + 18, 0xFF8B8B8B);
-        SkillMenu.Picture pic = SkillMenu.picture(shown.get(slot));
+        SkillMenu.Picture pic = SkillMenu.picture(skill);
         if (pic == null) {
-            SkillIcon.item(g, shown.get(slot), icons.get(slot), x + 9, y + 9);
+            SkillIcon.item(g, skill, stack, x + 9, y + 9);
             return;
         }
         RenderSystem.enableBlend(); // os efeitos têm bordas meio transparentes
@@ -135,19 +136,19 @@ public class SkillScreen extends Screen {
     }
 
     /** Até 3 linhas; se o texto for maior, a letra diminui para continuar cabendo no painel. */
-    private void describe(GuiGraphics g, Component text) {
+    static void describe(GuiGraphics g, Font font, Component text, int x, int y) {
         int width = SkillMenu.PANEL_W - 20;
         float scale = 1.0F;
-        List<FormattedCharSequence> lines = this.font.split(text, width);
+        List<FormattedCharSequence> lines = font.split(text, width);
         while (lines.size() * 9 * scale > SkillMenu.DESC_H && scale > 0.5F) {
             scale -= 0.125F;
-            lines = this.font.split(text, (int) (width / scale));
+            lines = font.split(text, (int) (width / scale));
         }
         g.pose().pushPose();
-        g.pose().translate(left + 10, top + SkillMenu.DESC_Y, 0.0F);
+        g.pose().translate(x, y, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
         for (int i = 0; i < lines.size(); i++) {
-            g.drawString(this.font, lines.get(i), 0, i * 9, 0xBBBBBB, false);
+            g.drawString(font, lines.get(i), 0, i * 9, 0xBBBBBB, false);
         }
         g.pose().popPose();
     }

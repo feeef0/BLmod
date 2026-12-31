@@ -79,7 +79,11 @@ public final class FootballClient {
 
         // teclas próprias (valem com ou sem chuteiras; o servidor confere)
         while (ModKeys.SKILL_MENU.consumeClick()) {
-            if (ClientFootballData.locked) { // Partida Aleatória: fica com o sorteado até o fim
+            if (com.example.futebol.ClientRanked.drafting()) { // fechou a tela do ranqueado: volta para ela
+                com.example.futebol.ClientRanked.reopen();
+                return;
+            }
+            if (ClientFootballData.locked) { // Partida Aleatória e Ranqueado: fica com ele até o fim
                 player.displayClientMessage(Component.translatable("message.futebol.skill_locked"), true);
                 continue;
             }

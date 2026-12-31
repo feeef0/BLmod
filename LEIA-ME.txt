@@ -264,3 +264,19 @@ O ícone do seu personagem aparece ao lado da barra da ULT.
 Comando: /futebol skill ego
 Config: rechargeEgo.
 Precisa do jar da v38 no servidor e em TODOS os jogadores.
+
+--- v39 - Ranqueado ---
+Botão novo no Bloco de Partida: "Ranqueado".
+1. TIMES: quem está no campo com a mesma camisa (ou colete da mesma cor) forma um time. Precisa de 2 times
+   exatos. Sem camisa só assiste. ESC fecha para trocar de camisa e H abre de novo.
+   Quando todos clicam em Pronto, abrem os banimentos.
+2. BANIMENTOS: 1v1 = 4 por pessoa | 2v2 = 2 | 3v3 ou mais = 1. Com times desiguais vale o maior.
+   Seu time aparece em cima, o adversário embaixo com "?". Os bans dele só chegam quando todos confirmam.
+   Os dois times podem banir o mesmo personagem.
+3. ESCOLHA: time A, time B, time A... quem começa é sorteado. Não dá para pegar banido nem já escolhido.
+   Um sino toca quando é a sua vez. Depois do último, a partida começa.
+O personagem fica travado até o fim da partida. A ULT do EGO não dá personagem banido nem em uso.
+Quem sai não é esperado: se voltar durante a escolha, escolhe; se a partida já começou, ganha um sorteado.
+Se um time inteiro sair, cancela. "Encerrar" no bloco também cancela.
+Secretos: só quem liberou pode escolher. Se alguém da partida tem um, todos podem banir ele.
+O servidor e TODOS os jogadores precisam do jar da v39.

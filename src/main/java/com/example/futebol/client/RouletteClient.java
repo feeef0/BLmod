@@ -49,7 +49,7 @@ public final class RouletteClient {
     }
 
     /** Telas que dão lugar à roleta. O menu de pausa, o de morte e o de carregar o mundo ficam até fecharem. */
-    private static boolean replaceable(Screen screen) {
+    static boolean replaceable(Screen screen) {
         return screen == null || screen instanceof MatchScreen || screen instanceof SkillScreen || screen instanceof ChatScreen
                 || screen instanceof AbstractContainerScreen;
     }

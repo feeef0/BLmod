@@ -256,6 +256,10 @@ public final class FootballManager {
             msg(p, "message.futebol.skill_locked");
             return;
         }
+        if (Ranked.forbidden(p).contains(skill)) { // chegou depois no campo de um ranqueado
+            msg(p, "message.futebol.ranked_forbidden");
+            return;
+        }
         if (!isUnlocked(p, skill)) {
             msg(p, "message.futebol.locked");
             return;

@@ -41,6 +41,7 @@ public final class Match {
     public static final int START = 1;
     public static final int STOP = 2;
     public static final int START_RANDOM = 3; // Partida Aleatória: antes de começar, a roleta (em Roulette)
+    public static final int START_RANKED = 4; // Ranqueado: antes de começar, times, bans e escolhas (em Ranked)
 
     // ---------------------------------------------------------------- campo
 
@@ -71,9 +72,9 @@ public final class Match {
         return mid == null ? playersNear(level, pos) : playersOn(level, mid);
     }
 
-    /** Partida Aleatória: quem está nela fica com o personagem sorteado até o fim. */
+    /** Partida Aleatória e Ranqueado: quem está neles fica com o personagem até o fim. */
     static boolean skillLocked(ServerPlayer p) {
-        return Roulette.locked(p);
+        return Roulette.locked(p) || Ranked.locked(p);
     }
 
     private static void whistle(ServerLevel level, BlockPos mid) {
@@ -256,8 +257,8 @@ public final class Match {
 
     // -------------------------------------------------------------- partida
 
-    private static void start(ServerPlayer p, ServerLevel level, MatchData data, MatchData.Entry m, boolean random) {
-        if (m.running || m.drawing) {
+    private static void start(ServerPlayer p, ServerLevel level, MatchData data, MatchData.Entry m, int mode) {
+        if (m.running || m.drafting()) {
             return;
         }
         BlockPos mid = midfieldOf(level, m.pos);
@@ -266,13 +267,15 @@ public final class Match {
             return;
         }
         for (MatchData.Entry other : data.entries.values()) {
-            if ((other.running || other.drawing) && sameField(other.mid, mid)) {
+            if ((other.running || other.drafting()) && sameField(other.mid, mid)) {
                 FootballManager.msg(p, "message.futebol.match_busy");
                 return;
             }
         }
-        if (random) {
+        if (mode == START_RANDOM) {
             Roulette.start(p, level, m, mid);
+        } else if (mode == START_RANKED) {
+            Ranked.start(p, level, m, mid);
         } else {
             begin(level, data, m, mid);
         }
@@ -299,6 +302,7 @@ public final class Match {
         m.running = false;
         m.left = 0;
         Roulette.release(level, m); // acabou: destrava os personagens da Partida Aleatória
+        Ranked.release(level, m);
         data.setDirty();
         if (m.bar != null) {
             m.bar.removeAllPlayers();
@@ -330,6 +334,8 @@ public final class Match {
             finish(level, data, m, false);
         } else if (m.drawing) {
             Roulette.cancel(level, m);
+        } else if (m.ranked != null) {
+            Ranked.cancel(level, m);
         }
         data.entries.remove(pos);
         data.setDirty();
@@ -351,6 +357,9 @@ public final class Match {
         for (MatchData.Entry m : data.entries.values()) {
             if (!m.draws.isEmpty()) {
                 Roulette.tick(level, data, m);
+            }
+            if (m.ranked != null) {
+                Ranked.tick(level, data, m);
             }
         }
         if (VampireSkill.stopped(level)) {
@@ -409,7 +418,8 @@ public final class Match {
     private static void send(ServerPlayer p, ServerLevel level, MatchData.Entry m, boolean open) {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
                 new MatchStatePacket(m.pos, m.seconds, m.running, m.left / 20, m.red, m.blue, open,
-                        m.drawing, Roulette.ready(level, m), Roulette.total(level, m)));
+                        m.drafting(), m.ranked != null ? Ranked.ready(level, m.ranked) : Roulette.ready(level, m),
+                        m.ranked != null ? Ranked.total(level, m.ranked) : Roulette.total(level, m)));
     }
 
     /** Atualiza a barra e o menu de quem estiver com ele aberto. */
@@ -436,15 +446,15 @@ public final class Match {
         }
         MatchData data = MatchData.get(level);
         MatchData.Entry m = data.at(pos);
-        if (action == START) {
-            start(p, level, data, m, false);
-        } else if (action == START_RANDOM) {
-            start(p, level, data, m, true);
+        if (action == START || action == START_RANDOM || action == START_RANKED) {
+            start(p, level, data, m, action);
         } else if (action == STOP && m.running) {
             finish(level, data, m, true);
         } else if (action == STOP && m.drawing) {
             Roulette.cancel(level, m);
-        } else if (action == ADJUST && !m.running && !m.drawing) {
+        } else if (action == STOP && m.ranked != null) {
+            Ranked.cancel(level, m);
+        } else if (action == ADJUST && !m.running && !m.drafting()) {
             m.seconds = Mth.clamp(m.seconds + Mth.clamp(delta, -300, 300), MatchData.MIN_SECONDS, MatchData.MAX_SECONDS);
             data.setDirty();
             refresh(level, m);
@@ -456,6 +466,7 @@ public final class Match {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
             Roulette.joined(p);
+            Ranked.joined(p);
         }
     }
 

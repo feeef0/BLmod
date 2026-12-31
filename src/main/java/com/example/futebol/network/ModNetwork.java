@@ -6,7 +6,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "20";
+    private static final String PROTOCOL = "21";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(FutebolMod.MOD_ID, "main"),
@@ -40,6 +40,8 @@ public final class ModNetwork {
         CHANNEL.registerMessage(id++, EgoPacket.class, EgoPacket::encode, EgoPacket::decode, EgoPacket::handle);
         CHANNEL.registerMessage(id++, RoulettePacket.class, RoulettePacket::encode, RoulettePacket::decode, RoulettePacket::handle);
         CHANNEL.registerMessage(id++, RouletteActionPacket.class, RouletteActionPacket::encode, RouletteActionPacket::decode, RouletteActionPacket::handle);
+        CHANNEL.registerMessage(id++, RankedPacket.class, RankedPacket::encode, RankedPacket::decode, RankedPacket::handle);
+        CHANNEL.registerMessage(id++, RankedActionPacket.class, RankedActionPacket::encode, RankedActionPacket::decode, RankedActionPacket::handle);
     }
 
     private ModNetwork() {}

@@ -21,7 +21,7 @@ import net.minecraft.world.phys.HitResult;
 /** Menu do Bloco de Partida. Só mostra o que o servidor manda e envia os cliques: quem decide é o servidor. */
 public class MatchScreen extends Screen {
     private static final int PANEL_W = 220;
-    private static final int PANEL_H = 128;
+    private static final int PANEL_H = 150;
     private static final int[] STEPS = {-60, -10, 10, 60};
 
     private MatchStatePacket state;
@@ -63,15 +63,16 @@ public class MatchScreen extends Screen {
             button.active = step < 0 ? state.seconds() > MatchData.MIN_SECONDS : state.seconds() < MatchData.MAX_SECONDS;
             this.addRenderableWidget(button);
         }
-        startButton("screen.futebol.match.common", Match.START, left + 8);
-        startButton("screen.futebol.match.random", Match.START_RANDOM, left + PANEL_W / 2 + 2);
+        startButton("screen.futebol.match.common", Match.START, left + 8, 96, PANEL_W / 2 - 10);
+        startButton("screen.futebol.match.random", Match.START_RANDOM, left + PANEL_W / 2 + 2, 96, PANEL_W / 2 - 10);
+        startButton("screen.futebol.match.ranked", Match.START_RANKED, left + 8, 120, PANEL_W - 16);
     }
 
-    private void startButton(String key, int action, int x) {
+    private void startButton(String key, int action, int x, int y, int w) {
         this.addRenderableWidget(Button.builder(Component.translatable(key), b -> {
             send(action, 0);
             this.onClose();
-        }).bounds(x, top + 96, PANEL_W / 2 - 10, 20).build());
+        }).bounds(x, top + y, w, 20).build());
     }
 
     private void send(int action, int delta) {

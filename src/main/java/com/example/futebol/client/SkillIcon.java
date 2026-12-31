@@ -7,18 +7,37 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import javax.annotation.Nullable;
+
 /** Ícone do personagem dentro da "caixa de personagem" (roleta e barra da ULT). */
 public final class SkillIcon {
     public static final ResourceLocation BOX = new ResourceLocation(FutebolMod.MOD_ID, "textures/gui/roleta/caixa.png");      // 16x16
     public static final ResourceLocation SELECTOR = new ResourceLocation(FutebolMod.MOD_ID, "textures/gui/roleta/seletor.png"); // 33x32, desenho em (1,0)-(31,7)
     public static final ResourceLocation REROLL = new ResourceLocation(FutebolMod.MOD_ID, "textures/gui/roleta/rerrol.png");    // 64x64, desenho em (2,17)-(61,42)
 
-    /** Caixa de size x size com o ícone no meio. */
-    public static void draw(GuiGraphics g, FootballSkill skill, float x, float y, int size) {
+    public static final ResourceLocation BAN = new ResourceLocation(FutebolMod.MOD_ID, "textures/gui/roleta/ban.png");          // 16x16, só a moldura
+
+    /** Quadradinho vermelho de banimento; sem personagem, vazio. */
+    public static void ban(GuiGraphics g, @Nullable FootballSkill skill, int x, int y, int size) {
+        g.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xA0141418);
+        draw(g, skill, x, y, size, BAN);
+    }
+
+    /** Caixa de size x size com o ícone no meio (ou vazia). */
+    public static void draw(GuiGraphics g, @Nullable FootballSkill skill, float x, float y, int size) {
+        draw(g, skill, x, y, size, BOX);
+    }
+
+    private static void draw(GuiGraphics g, @Nullable FootballSkill skill, float x, float y, int size, ResourceLocation frame) {
         RenderSystem.enableBlend();
         g.pose().pushPose();
         g.pose().translate(x, y, 0.0F);
-        g.blit(BOX, 0, 0, size, size, 0.0F, 0.0F, 16, 16, 16, 16);
+        g.blit(frame, 0, 0, size, size, 0.0F, 0.0F, 16, 16, 16, 16);
+        if (skill == null) {
+            g.pose().popPose();
+            RenderSystem.disableBlend();
+            return;
+        }
         g.pose().translate(size / 2.0F, size / 2.0F, 0.0F);
         float scale = size / 26.0F; // o ícone tem 16 a 18 pixels
         g.pose().scale(scale, scale, 1.0F);

@@ -38,6 +38,14 @@ public class MatchData extends SavedData {
         int startIn;     // ticks até começar, depois que todos escolheram
         int shownTotal;  // quantos participantes estavam no servidor no último aviso
 
+        /** Ranqueado: times, bans e escolhas. Null nas outras partidas. */
+        @Nullable Ranked.Draft ranked;
+
+        /** Na roleta ou nas telas do ranqueado: a partida ainda não começou. */
+        boolean drafting() {
+            return drawing || ranked != null && ranked.phase != Ranked.PLAY;
+        }
+
         Entry(BlockPos pos) {
             this.pos = pos.immutable();
         }
@@ -67,6 +75,9 @@ public class MatchData extends SavedData {
             for (Tag d : c.getList("Draws", Tag.TAG_COMPOUND)) {
                 Roulette.Draw.load((CompoundTag) d, e.draws);
             }
+            if (e.running && c.contains("Ranked", Tag.TAG_COMPOUND)) {
+                e.ranked = Ranked.Draft.load(c.getCompound("Ranked"));
+            }
         }
         return data;
     }
@@ -87,6 +98,9 @@ public class MatchData extends SavedData {
                 ListTag draws = new ListTag();
                 e.draws.forEach((id, d) -> draws.add(d.save(id)));
                 c.put("Draws", draws);
+            }
+            if (e.running && e.ranked != null) {
+                c.put("Ranked", e.ranked.save());
             }
             list.add(c);
         }
