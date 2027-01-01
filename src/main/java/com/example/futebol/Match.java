@@ -301,6 +301,10 @@ public final class Match {
     private static void finish(ServerLevel level, MatchData data, MatchData.Entry m, boolean teleport) {
         m.running = false;
         m.left = 0;
+        Component best = RankedScore.best(m);
+        if (m.ranked != null) {
+            RankedScore.clearTable(level, m);
+        }
         Roulette.release(level, m); // acabou: destrava os personagens da Partida Aleatória
         Ranked.release(level, m);
         data.setDirty();
@@ -311,6 +315,9 @@ public final class Match {
         String winner = m.red > m.blue ? "red" : m.blue > m.red ? "blue" : "draw";
         level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.futebol.match_end",
                 m.red, m.blue, Component.translatable("message.futebol.match_end." + winner)), false);
+        if (best != null) {
+            level.getServer().getPlayerList().broadcastSystemMessage(best, false);
+        }
         if (teleport) {
             ballToMidfield(level, m.mid);
             List<AABB> used = new ArrayList<>();

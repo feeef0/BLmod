@@ -9,7 +9,7 @@ import java.util.function.Predicate;
 /** Classificações dos personagens (v38) e o sorteio usado pela Partida Aleatória e pela ULT do EGO. */
 public enum Rarity {
     NORMAL("normal", 50, 0xD8D8D8, List.of(FootballSkill.BELO, FootballSkill.GUARDIAN, FootballSkill.MONK, FootballSkill.NINJA,
-            FootballSkill.SHARK, FootballSkill.STREET, FootballSkill.CROW)),
+            FootballSkill.SHARK, FootballSkill.STREET, FootballSkill.CROW, FootballSkill.BLOCKER)),
     ROUGH_DIAMOND("diamante", 25, 0x5FD8FF, List.of(FootballSkill.CHAMELEON, FootballSkill.JOKER, FootballSkill.COBRA, FootballSkill.DEMON,
             FootballSkill.DRAGON, FootballSkill.LION, FootballSkill.LEOPARD, FootballSkill.DRIBBLER, FootballSkill.ZOMBIE)),
     NEW_GEN("newgen", 15, 0xC77DFF, List.of(FootballSkill.SPEEDSTER, FootballSkill.EMPEROR, FootballSkill.MAGE, FootballSkill.SECOND,

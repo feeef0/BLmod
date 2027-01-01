@@ -60,6 +60,7 @@ public class BallEntity extends Entity {
     private static final int MAX_STEPS = 9;
 
     @Nullable private UUID lastToucher;
+    @Nullable private UUID striker;      // quem chutou ou passou e ninguém ficou com ela ainda: é o que a pontuação do ranqueado olha
     @Nullable private UUID holder;       // goleiro segurando
     @Nullable private UUID controller;   // jogador conduzindo
     @Nullable private UUID droppedBy;    // quem largou só pega de novo depois de se afastar
@@ -423,6 +424,8 @@ public class BallEntity extends Entity {
                 || (speed > FutebolConfig.CONTROL_MAX_SPEED.get() && !p.getUUID().equals(demonTarget)) || isProtectedFrom(p)) {
             return false;
         }
+        RankedScore.received((ServerLevel) level(), striker, p);
+        striker = null;
         touchedBy(p);
         endShark();
         emperorTicks = 0;
@@ -508,7 +511,8 @@ public class BallEntity extends Entity {
             return false;
         }
         for (ServerPlayer p : level.players()) {
-            if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger() || !body.intersects(p.getBoundingBox())
+            if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger()
+                    || !body.intersects(BlockerSkill.guarding(p.getUUID(), level.getGameTime()) ? BlockerSkill.wall(p) : p.getBoundingBox()) // na parede do Modo Sex a bola também fica
                     || !FootballManager.hasBoots(p) || (Teams.sameTeam(owner, p) && !(owner instanceof PlayerNpc)) || isProtectedFrom(p)) {
                 continue;
             }
@@ -544,6 +548,8 @@ public class BallEntity extends Entity {
     }
 
     private void catchBy(LivingEntity p) {
+        RankedScore.caught((ServerLevel) level(), controller != null ? controller : striker, p);
+        striker = null;
         touchedBy(p);
         endShark();
         emperorBoom((ServerLevel) level());
@@ -618,8 +624,10 @@ public class BallEntity extends Entity {
         this.noControlTicks = 12;
         this.passTarget = null;
         if (toucher != null) {
+            RankedScore.received((ServerLevel) level(), striker, toucher); // tocou de primeira
             this.lastToucher = toucher.getUUID();
         }
+        this.striker = toucher == null ? null : toucher.getUUID();
         this.fiery = fiery;
         this.hitByShot.clear();
         this.curveTicks = 0;
@@ -643,6 +651,7 @@ public class BallEntity extends Entity {
         endShark();
         emperorTicks = 0;
         leavePlayer(p);
+        this.striker = null;
         this.droppedBy = p.getUUID();
         this.lastToucher = p.getUUID();
         setDeltaMovement(Vec3.ZERO);
@@ -651,6 +660,13 @@ public class BallEntity extends Entity {
 
     /** Roubada (carrinho, investida, Cobra): quem roubou passa a conduzir a bola. */
     public void stolenBy(LivingEntity thief) {
+        UUID owner = controller != null ? controller : holder;
+        if (owner != null) {
+            RankedScore.stolen((ServerLevel) level(), owner, thief);
+        } else {
+            RankedScore.received((ServerLevel) level(), striker, thief); // passe guiado que chegou
+        }
+        striker = null;
         touchedBy(thief);
         endShark();
         emperorTicks = 0;
@@ -677,7 +693,7 @@ public class BallEntity extends Entity {
             return false;
         }
         long now = level().getGameTime();
-        if (FootballManager.isStreetActive(controller, now)) {
+        if (FootballManager.isStreetActive(controller, now) || BlockerSkill.guarding(controller, now)) {
             return true;
         }
         ServerPlayer owner = ((ServerLevel) level()).getServer().getPlayerList().getPlayer(controller);
@@ -778,6 +794,8 @@ public class BallEntity extends Entity {
             }
         }
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 2.0F, 1.9F); // apito
+        controller = null; // foi entregue a ele: não é defesa
+        striker = null;
         catchBy(keeper);
         return true;
     }
@@ -791,6 +809,7 @@ public class BallEntity extends Entity {
         level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.futebol.goal", name), false);
         level.sendParticles(ParticleTypes.FIREWORK, getX(), getY() + 0.3D, getZ(), 40, 0.5D, 0.5D, 0.5D, 0.15D);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 2.0F, 1.0F);
+        RankedScore.goal(level, lastToucher, blockPosition(), net.color());
         Match.goal(level, blockPosition(), net.color());
         if (scorer instanceof ServerPlayer player) {
             Speech.goal(level, player, position(), net.color());
@@ -818,6 +837,7 @@ public class BallEntity extends Entity {
         deadTicks = ticksUntilRespawn;
         setHolder(null);
         controller = null;
+        striker = null;
         passTarget = null;
         netSafe = false;
         ground = null;
@@ -1343,6 +1363,7 @@ public class BallEntity extends Entity {
         curveTicks = 0;
         droppedBy = null;
         leavePlayer(null);
+        striker = null;
         netSafe = false;
         if (gotham != null) {
             lastToucher = gotham.getUUID(); // gol empurrado pela torre é dele
@@ -1400,6 +1421,9 @@ public class BallEntity extends Entity {
                 continue;
             }
             away = dist < 0.01D ? new Vec3(1.0D, 0.0D, 0.0D) : away.scale(1.0D / dist);
+            if (BlockerSkill.steady(e)) {
+                continue;
+            }
             double force = 1.6D - dist * 0.2D;
             e.setDeltaMovement(away.x * force, 0.55D, away.z * force);
             e.hurtMarked = true; // envia o empurrão para o cliente do jogador

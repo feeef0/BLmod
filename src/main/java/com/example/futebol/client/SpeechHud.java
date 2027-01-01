@@ -206,6 +206,7 @@ public final class SpeechHud {
             case NINJA -> 0x9CFF8A;
             case BELO, SECOND -> 0x080808;
             case SPEEDSTER -> 0xFFA01E;
+            case BLOCKER -> 0xFFE11A;
             case EGO -> index % 2 == 0 ? 0x89CFF0 : 0xFFFFFF; // letra azul bebê, letra branca
             case MONK -> 0x8A5430;
             case JOKER, DRIBBLER -> 0xFF7A1A;

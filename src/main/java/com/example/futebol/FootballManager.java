@@ -127,6 +127,7 @@ public final class FootballManager {
             case UMBER -> UmberSkill.active(id, now);
             case SECOND -> SecondSkill.active(id, now);
             case SPEEDSTER -> SpeedsterSkill.active(id, now);
+            case BLOCKER -> BlockerSkill.active(id, now);
             case COBRA, CROW, DRAGON, CHAMELEON, GENERAL, EGO -> false; // agem na hora
         };
     }
@@ -224,7 +225,7 @@ public final class FootballManager {
     private static final Set<FootballSkill> MODES = java.util.EnumSet.of(FootballSkill.DESTROYER, FootballSkill.LEOPARD, FootballSkill.STREET,
             FootballSkill.NINJA, FootballSkill.JOKER, FootballSkill.GUARDIAN, FootballSkill.MAGE, FootballSkill.ZOMBIE, FootballSkill.GENIUS,
             FootballSkill.GHOUL, FootballSkill.DEMON, FootballSkill.DRIBBLER, FootballSkill.EGOIST, FootballSkill.VAMPIRE, FootballSkill.UMBER,
-            FootballSkill.SECOND, FootballSkill.SPEEDSTER);
+            FootballSkill.SECOND, FootballSkill.SPEEDSTER, FootballSkill.BLOCKER);
 
     /** Gol: acaba com o modo em andamento e a barra volta a carregar do zero. */
     static void endModes(ServerPlayer p) {
@@ -322,6 +323,7 @@ public final class FootballManager {
         UmberSkill.forget(from.getUUID());
         SecondSkill.forget(from.getUUID());
         SpeedsterSkill.forget(from.getUUID());
+        BlockerSkill.forget(from.getUUID());
     }
 
     /** Barra cheia ou ULT fazendo efeito (a barra também fica cheia nessa hora). */
@@ -366,6 +368,7 @@ public final class FootballManager {
         UmberSkill.cancel(p);
         SecondSkill.cancel(p);
         SpeedsterSkill.cancel(p);
+        BlockerSkill.cancel(p);
         RookEntity rook = ROOKS.remove(id);
         if (rook != null && !rook.isRemoved()) {
             rook.crash();
@@ -412,6 +415,7 @@ public final class FootballManager {
         UmberSkill.forget(id);
         SecondSkill.forget(id);
         SpeedsterSkill.forget(id);
+        BlockerSkill.forget(id);
         EgoSkill.forget(id);
     }
 
@@ -1023,6 +1027,7 @@ public final class FootballManager {
             case SECOND -> SecondSkill.cast(p);
             case SPEEDSTER -> SpeedsterSkill.cast(p);
             case EGO -> EgoSkill.cast(p);
+            case BLOCKER -> BlockerSkill.cast(p);
         };
         if (ok) {
             ultUsed(p, skill);
@@ -1098,6 +1103,7 @@ public final class FootballManager {
                 case SECOND -> SecondSkill.cast(p);
                 case SPEEDSTER -> SpeedsterSkill.cast(p);
                 case EGO -> EgoSkill.cast(p);
+                case BLOCKER -> BlockerSkill.cast(p);
                 case CHAMELEON -> false;
             };
             if (ok) {
@@ -1580,6 +1586,7 @@ public final class FootballManager {
         UmberSkill.tick(p, now);
         SecondSkill.tick(p, now);
         SpeedsterSkill.tick(p, now);
+        BlockerSkill.tick(p, now);
         tickCharge(p, now);
 
         Motion m = MOTION.get(id);
@@ -1652,7 +1659,7 @@ public final class FootballManager {
         UUID id = p.getUUID();
         int flags = (data(p).contains("Copied") ? 1 : 0) | (isStreetActive(id, now) ? 2 : 0)
                 | (skill(p) == FootballSkill.GENERAL ? 4 : 0) | (isArmed(HALO_SPIN, id, now) ? 12 : 0) | (EgoistSkill.active(id, now) ? 16 : 0)
-                | (UmberSkill.active(id, now) ? ClientPlayerFx.UMBER : 0);
+                | (UmberSkill.active(id, now) ? ClientPlayerFx.UMBER : 0) | (BlockerSkill.guarding(id, now) ? ClientPlayerFx.GUARD : 0);
         if (!p.isInvisible() && !p.isSpectator()) { // as figuras de partículas, desenhadas em cada cliente
             flags |= (isLionArmed(id, now) || now < LION_AURA_UNTIL.getOrDefault(id, 0L) ? ClientPlayerFx.LION : 0)
                     | (isLeopardActive(p, now) ? ClientPlayerFx.LEOPARD : 0)

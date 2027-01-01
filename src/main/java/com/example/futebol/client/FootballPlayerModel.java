@@ -23,6 +23,9 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
         }
         super.setupAnim(player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         GlovesClient.pose(this, player);
+        if (WallClient.guarding(player)) {
+            openArms(this);
+        }
         float t = anim == null ? 0.0F : anim.progress();
         switch (anim == null ? 0 : anim.type()) {
             case ClientAnimData.KICK -> {
@@ -60,6 +63,17 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
         this.rightPants.copyFrom(this.rightLeg);
         this.leftSleeve.copyFrom(this.leftArm);
         this.rightSleeve.copyFrom(this.rightArm);
+    }
+
+    /** Modo Sex: braços abertos para os lados e pernas afastadas, fechando a passagem. */
+    static void openArms(PlayerModel<?> model) {
+        for (int side = -1; side <= 1; side += 2) {
+            ModelPart arm = side > 0 ? model.rightArm : model.leftArm;
+            arm.xRot = 0.0F;
+            arm.yRot = 0.0F;
+            arm.zRot = 1.5F * side;
+            (side > 0 ? model.rightLeg : model.leftLeg).zRot = 0.18F * side;
+        }
     }
 
     /** Mergulho: braços esticados acima da cabeça, na direção da bola. */

@@ -280,3 +280,19 @@ Quem sai não é esperado: se voltar durante a escolha, escolhe; se a partida j�
 Se um time inteiro sair, cancela. "Encerrar" no bloco também cancela.
 Secretos: só quem liberou pode escolher. Se alguém da partida tem um, todos podem banir ele.
 O servidor e TODOS os jogadores precisam do jar da v39.
+
+--- v40 - Tabela do Ranqueado e Modo Sex ---
+TABELA: durante o Ranqueado, segure TAB. Mostra gols, passes, roubos, defesas e pontuação de cada jogador.
+  Gol = 100 | Passe = 25 | Roubo = 15 | Defesa = 50
+  Passe:  a bola tem de chegar no companheiro.
+  Roubo:  tirar a bola que estava com um adversário (pegar bola solta não conta).
+  Defesa: goleiro de luvas ficar com a bola que veio do adversário (bola que saiu por Fora não conta).
+  Gol contra não dá ponto. No fim da partida o chat mostra o placar e o melhor jogador.
+MODO SEX (menu H, R para usar; classe NORMAL, recarga de 35s): 40 segundos de interceptação.
+  Com um adversário a até 3 blocos na frente, ele abre os braços e vira uma parede de 2 blocos de largura
+  que o adversário não atravessa. Quem bate nela conduzindo a bola perde a bola.
+  De braços abertos ninguém rouba a bola dele. No modo inteiro ele não toma empurrão (só a torre do Gotham leva ele).
+  Adversário que ficar atrás dele, a até 3 blocos, fica com Lentidão II. Um gol acaba com o modo.
+  Comando: /futebol skill modosex | Config: rechargeBlocker
+Fala do Demônio corrigida: "TAVAM COM SAUDADE DE MOA".
+O servidor e TODOS os jogadores precisam do jar da v40.

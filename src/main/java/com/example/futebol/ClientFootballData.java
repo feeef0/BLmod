@@ -51,6 +51,7 @@ public final class ClientFootballData {
         locked = false;
         ClientRoulette.reset();
         ClientRanked.reset();
+        ClientRankedTable.reset();
         HELD.clear();
     }
 

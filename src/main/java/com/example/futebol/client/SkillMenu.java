@@ -26,7 +26,7 @@ public final class SkillMenu {
             FootballSkill.BELO, FootballSkill.CHAMELEON, FootballSkill.JOKER, FootballSkill.COBRA, FootballSkill.CROW,
             FootballSkill.DEMON, FootballSkill.DESTROYER, FootballSkill.SPEEDSTER, FootballSkill.DRAGON, FootballSkill.EGO, FootballSkill.EGOIST, FootballSkill.STREET,
             FootballSkill.GENIUS, FootballSkill.GUARDIAN, FootballSkill.EMPEROR, FootballSkill.LION, FootballSkill.LEOPARD,
-            FootballSkill.MAGE, FootballSkill.MONK, FootballSkill.DRIBBLER, FootballSkill.NINJA, FootballSkill.SECOND, FootballSkill.SHARK,
+            FootballSkill.MAGE, FootballSkill.BLOCKER, FootballSkill.MONK, FootballSkill.DRIBBLER, FootballSkill.NINJA, FootballSkill.SECOND, FootballSkill.SHARK,
             FootballSkill.ZOMBIE);
 
     // medidas do painel (a tela mínima do jogo é 320x240)
@@ -157,6 +157,7 @@ public final class SkillMenu {
             case SECOND -> Items.WITHER_ROSE;
             case SPEEDSTER -> Items.FIRE_CHARGE;
             case EGO -> ModItems.BALL.get();
+            case BLOCKER -> Items.GOLDEN_CHESTPLATE;
             default -> Items.NETHER_STAR; // skill nova sem ícone: não derruba o menu
         });
     }

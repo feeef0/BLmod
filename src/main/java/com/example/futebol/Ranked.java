@@ -55,6 +55,10 @@ public final class Ranked {
         boolean ready;   // na tela de times: pronto; nos bans: confirmou
         final List<FootballSkill> bans = new ArrayList<>();
         @Nullable FootballSkill pick;
+        int goals;
+        int passes;
+        int steals;
+        int saves;
 
         Member(UUID id, String name, int team) {
             this.id = id;
@@ -91,6 +95,7 @@ public final class Ranked {
                 c.putInt("Side", o.side);
                 c.putInt("Pick", o.pick == null ? -1 : o.pick.ordinal());
                 c.putIntArray("Bans", o.bans.stream().mapToInt(Enum::ordinal).toArray());
+                c.putIntArray("Stats", new int[]{o.goals, o.passes, o.steals, o.saves});
                 list.add(c);
             }
             tag.put("Members", list);
@@ -114,6 +119,13 @@ public final class Ranked {
                     if (skill != null) {
                         o.bans.add(skill);
                     }
+                }
+                int[] stats = c.getIntArray("Stats");
+                if (stats.length == 4) {
+                    o.goals = stats[0];
+                    o.passes = stats[1];
+                    o.steals = stats[2];
+                    o.saves = stats[3];
                 }
                 d.members.put(o.id, o);
             }
@@ -330,6 +342,9 @@ public final class Ranked {
             if (level.getGameTime() % 20 == 0) {
                 late(level, data, d);
             }
+            if (level.getGameTime() % 40 == 0) {
+                RankedScore.sendTable(level, m);
+            }
             return;
         }
         if (level.getGameTime() % 10 == 0) {
@@ -394,6 +409,7 @@ public final class Ranked {
                 }
                 Match.begin(level, data, m, m.mid);
                 sendAll(level, m);
+                RankedScore.sendTable(level, m);
             }
         }
     }

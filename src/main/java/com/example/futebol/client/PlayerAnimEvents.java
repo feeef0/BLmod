@@ -27,7 +27,7 @@ public final class PlayerAnimEvents {
         if (rendering || !(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }
-        if (ClientAnimData.get(player.getId()) == null && !GlovesClient.hasPose(player)) {
+        if (ClientAnimData.get(player.getId()) == null && !GlovesClient.hasPose(player) && !WallClient.guarding(player)) {
             return;
         }
         FootballPlayerRenderer renderer = FootballPlayerRenderer.forPlayer(player);

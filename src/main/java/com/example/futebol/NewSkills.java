@@ -243,7 +243,7 @@ public final class NewSkills {
                 continue;
             }
             e.hurt(level.damageSources().playerAttack(p), JOKER_DAMAGE);
-            if (!e.isPassenger()) {
+            if (!e.isPassenger() && !BlockerSkill.steady(e)) {
                 e.setDeltaMovement(dash.dir.x * JOKER_KNOCKBACK, 0.4D, dash.dir.z * JOKER_KNOCKBACK);
                 e.hurtMarked = true;
             }
