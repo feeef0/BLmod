@@ -23,10 +23,10 @@ public final class SkillMenu {
 
     /** As normais em ordem alfabética do nome em português, sem contar o artigo ("O Belo" fica no B). Vale igual em qualquer idioma. */
     private static final List<FootballSkill> ALPHABETICAL = List.of(
-            FootballSkill.BELO, FootballSkill.CHAMELEON, FootballSkill.JOKER, FootballSkill.COBRA, FootballSkill.CROW,
-            FootballSkill.DEMON, FootballSkill.DESTROYER, FootballSkill.SPEEDSTER, FootballSkill.DRAGON, FootballSkill.EGO, FootballSkill.EGOIST, FootballSkill.STREET,
+            FootballSkill.BELO, FootballSkill.CHAMELEON, FootballSkill.JOKER, FootballSkill.BOSS, FootballSkill.COBRA, FootballSkill.CROW,
+            FootballSkill.DANCER, FootballSkill.DEMON, FootballSkill.DESTROYER, FootballSkill.SPEEDSTER, FootballSkill.DRAGON, FootballSkill.EGO, FootballSkill.EGOIST, FootballSkill.STREET,
             FootballSkill.GENIUS, FootballSkill.GUARDIAN, FootballSkill.EMPEROR, FootballSkill.LION, FootballSkill.LEOPARD,
-            FootballSkill.MAGE, FootballSkill.BLOCKER, FootballSkill.MONK, FootballSkill.DRIBBLER, FootballSkill.NINJA, FootballSkill.SECOND, FootballSkill.SHARK,
+            FootballSkill.MAGE, FootballSkill.BEST, FootballSkill.BLOCKER, FootballSkill.MONK, FootballSkill.DRIBBLER, FootballSkill.NINJA, FootballSkill.BODY, FootballSkill.SECOND, FootballSkill.SHARK,
             FootballSkill.ZOMBIE);
 
     // medidas do painel (a tela mínima do jogo é 320x240)
@@ -158,6 +158,10 @@ public final class SkillMenu {
             case SPEEDSTER -> Items.FIRE_CHARGE;
             case EGO -> ModItems.BALL.get();
             case BLOCKER -> Items.GOLDEN_CHESTPLATE;
+            case BEST -> Items.NETHER_STAR;
+            case BOSS -> Items.GOAT_HORN;
+            case BODY -> Items.DIAMOND_CHESTPLATE;
+            case DANCER -> Items.MUSIC_DISC_PIGSTEP;
             default -> Items.NETHER_STAR; // skill nova sem ícone: não derruba o menu
         });
     }

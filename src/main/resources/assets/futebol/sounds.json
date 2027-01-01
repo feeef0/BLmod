@@ -16,5 +16,14 @@
     "sounds": [
       "futebol:za_warudo"
     ]
+  },
+  "danca": {
+    "subtitle": "subtitles.futebol.danca",
+    "sounds": [
+      {
+        "name": "futebol:danca",
+        "stream": true
+      }
+    ]
   }
 }

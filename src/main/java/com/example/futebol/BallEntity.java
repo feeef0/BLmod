@@ -58,6 +58,8 @@ public class BallEntity extends Entity {
     private static final double WALL_BOUNCE = 0.7D;
     private static final double GROUND_BOUNCE = 0.45D;
     private static final int MAX_STEPS = 9;
+    private static final double ZIGZAG_WIDTH = 0.9D;                 // blocos para cada lado
+    private static final double ZIGZAG_TURN = Math.PI * 2.0D / 14.0D; // vai e volta em 14 ticks
 
     @Nullable private UUID lastToucher;
     @Nullable private UUID striker;      // quem chutou ou passou e ninguém ficou com ela ainda: é o que a pontuação do ranqueado olha
@@ -67,6 +69,8 @@ public class BallEntity extends Entity {
     private boolean fiery;
     private Vec3 curve = Vec3.ZERO;     // efeito do chute
     private int curveTicks;
+    private int zigzagAge = -1;         // bola torta do Perfect Body: há quantos ticks ela serpenteia; -1 = não serpenteia
+    private Vec3 zigzagSide = Vec3.ZERO; // para que lado ela vai primeiro (1 bloco)
     private int noCatchTicks;
     @Nullable private UUID noCatchFor;   // só este goleiro não pode pegar agora (null = nenhum pode)
     private boolean netSafe;             // veio de um goleiro: dentro da rede não é gol enquanto não sair dela
@@ -74,6 +78,9 @@ public class BallEntity extends Entity {
     private final List<LivingEntity> keepers = new ArrayList<>(2); // goleiros (jogadores ou NPC) que alcançam a bola neste tick
     private int noControlTicks;
     @Nullable private UUID passTarget;   // quem vai receber o passe pode dominar já, mesmo com noControlTicks
+    @Nullable private UUID bumpBy;       // com o Berserker do Chefe: quem está encostado tentando roubar
+    private int bumpCount;
+    private int bumpLast;
     private int noBumpTicks;             // acabou de trocar de dono: trombada não rouba ainda
     @Nullable private UUID bumpLoser;    // quem acabou de perder a bola: só rouba na trombada depois de desencostar
     private int deadTicks;
@@ -172,6 +179,7 @@ public class BallEntity extends Entity {
         }
         if (holder != null || controller != null) {
             curveTicks = 0;
+            zigzagAge = -1;
         }
         if (holder != null) {
             tickHeld(level);
@@ -227,6 +235,21 @@ public class BallEntity extends Entity {
         this.curveTicks = 30;
     }
 
+    /** Perfect Body: voa em zigue-zague em volta da linha do chute, até bater em alguém ou numa parede. */
+    void startZigzag() {
+        Vec3 v = getDeltaMovement();
+        double flat = v.horizontalDistance();
+        if (flat > 1.0E-3D) {
+            zigzagAge = 0;
+            zigzagSide = new Vec3(-v.z / flat, 0.0D, v.x / flat).scale(random.nextBoolean() ? 1.0D : -1.0D);
+        }
+    }
+
+    /** Quanto ela anda de lado neste tick. Somado, vai e volta: a bola não sai do rumo. */
+    static double zigzagStep(int age) {
+        return ZIGZAG_WIDTH * (Math.sin((age + 1) * ZIGZAG_TURN) - Math.sin(age * ZIGZAG_TURN));
+    }
+
     private void physics(ServerLevel level) {
         Vec3 v = getDeltaMovement();
         if (curveTicks > 0) {
@@ -246,6 +269,15 @@ public class BallEntity extends Entity {
             }
         }
 
+        Vec3 zigzag = Vec3.ZERO;
+        if (zigzagAge >= 0 && !onGround() && !water) { // no chão ela rola reto
+            zigzag = zigzagSide.scale(zigzagStep(zigzagAge++));
+            v = v.add(zigzag);
+            if (!isHidden()) {
+                level.sendParticles(MasterSkills.LIGHT_BLUE, getX(), getY() + 0.25D, getZ(), 2, 0.05D, 0.05D, 0.05D, 0.0D);
+            }
+        }
+
         int steps = (int) Math.max(1, Math.min(MAX_STEPS, Math.ceil(v.length() / 0.45D)));
         for (int i = 0; i < steps; i++) {
             Vec3 step = v.scale(1.0D / steps);
@@ -255,12 +287,16 @@ public class BallEntity extends Entity {
 
             if (Math.abs(moved.x - step.x) > 1.0E-5D) {
                 v = new Vec3(-v.x * WALL_BOUNCE, v.y, v.z);
+                zigzag = Vec3.ZERO;
+                zigzagAge = -1;
                 explode(level);
                 emperorBoom(level);
                 curveTicks = 0; // bater na parede acaba com o efeito
             }
             if (Math.abs(moved.z - step.z) > 1.0E-5D) {
                 v = new Vec3(v.x, v.y, -v.z * WALL_BOUNCE);
+                zigzag = Vec3.ZERO;
+                zigzagAge = -1;
                 explode(level);
                 emperorBoom(level);
                 curveTicks = 0;
@@ -286,6 +322,7 @@ public class BallEntity extends Entity {
                 return;
             }
         }
+        v = v.subtract(zigzag); // o embalo guardado é só o do chute
         if (v.lengthSqr() < 9.0E-4D && onGround()) {
             v = Vec3.ZERO;
         }
@@ -327,7 +364,7 @@ public class BallEntity extends Entity {
             double dx = getX() - p.getX();
             double dz = getZ() - p.getZ();
             if (dx * dx + dz * dz > range * range || Math.abs(getY() - p.getY()) > range + 2.0D
-                    || !Keeper.is(p) || !p.isAlive() || p.isSpectator() || Keeper.heldBall(p) != null || VampireSkill.frozen(p)) {
+                    || !Keeper.is(p) || !p.isAlive() || p.isSpectator() || Keeper.heldBall(p) != null || MasterSkills.held(p)) {
                 continue;
             }
             UUID id = p.getUUID();
@@ -388,7 +425,7 @@ public class BallEntity extends Entity {
             double dx = getX() - p.getX();
             double dz = getZ() - p.getZ();
             if (dx * dx + dz * dz > 0.81D || Math.abs(getY() - p.getY()) > 2.5D || p.isSpectator() || !p.isAlive()
-                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p) || VampireSkill.frozen(p) || passesThrough(p)) {
+                    || p.getUUID().equals(droppedBy) || !FootballManager.hasBoots(p) || MasterSkills.held(p) || passesThrough(p)) {
                 continue;
             }
             if ((!fiery && p instanceof ServerPlayer player && !p.getUUID().equals(demonTarget) && bounceOnHead(player)) || tryControl(p, speed)) { // o passe do Demônio não quica na cabeça de quem recebe
@@ -406,7 +443,7 @@ public class BallEntity extends Entity {
         for (ServerPlayer p : level.players()) {
             UUID id = p.getUUID();
             if ((noControlTicks > 0 && (lastToucher == null || lastToucher.equals(id))) || id.equals(droppedBy) // acabou de sair do pé dele
-                    || !ModeSkills.geniusReaches(p, this) || isProtectedFrom(p) || VampireSkill.frozen(p)) {
+                    || !ModeSkills.geniusReaches(p, this) || isProtectedFrom(p) || MasterSkills.held(p)) {
                 continue;
             }
             Vec3 from = position();
@@ -511,13 +548,21 @@ public class BallEntity extends Entity {
             return false;
         }
         for (ServerPlayer p : level.players()) {
+            int boss = p != owner && p.distanceToSqr(owner) < 9.0D ? BossSkill.aura(p) : BossSkill.NONE; // o modo do Chefe do time dele
             if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger()
-                    || !body.intersects(BlockerSkill.guarding(p.getUUID(), level.getGameTime()) ? BlockerSkill.wall(p) : p.getBoundingBox()) // na parede do Modo Sex a bola também fica
-                    || !FootballManager.hasBoots(p) || (Teams.sameTeam(owner, p) && !(owner instanceof PlayerNpc)) || isProtectedFrom(p)) {
+                    || !body.intersects(BlockerSkill.guarding(p.getUUID(), level.getGameTime()) ? BlockerSkill.wall(p) // na parede do Modo Sex a bola também fica
+                            : boss == BossSkill.WALL ? p.getBoundingBox().inflate(BossSkill.WALL_REACH, 0.0D, BossSkill.WALL_REACH) : p.getBoundingBox())
+                    || !FootballManager.hasBoots(p) || (Teams.sameTeam(owner, p) && !(owner instanceof PlayerNpc))) {
                 continue;
             }
-            if (VampireSkill.frozen(p)) {
-                continue; // parado no tempo não tromba em ninguém
+            if (MasterSkills.held(p)) {
+                continue; // parado no tempo (ou dançando) não tromba em ninguém
+            }
+            if (owner instanceof ServerPlayer o && MasterSkills.trip(o, p)) {
+                continue;
+            }
+            if (isProtectedFrom(p) || (boss == BossSkill.BERSERKER && !insists(p))) {
+                continue;
             }
             if (owner instanceof ServerPlayer o && DribblerSkill.dodgesBump(o, p)) {
                 continue;
@@ -529,6 +574,16 @@ public class BallEntity extends Entity {
             return true;
         }
         return false;
+    }
+
+    /** Com o Berserker, só rouba depois de ficar um tempo encostado. */
+    private boolean insists(ServerPlayer p) {
+        if (!p.getUUID().equals(bumpBy) || tickCount - bumpLast > 3) {
+            bumpBy = p.getUUID();
+            bumpCount = 0;
+        }
+        bumpLast = tickCount;
+        return ++bumpCount >= BossSkill.BERSERKER_TICKS;
     }
 
     private void loseControl() {
@@ -631,6 +686,7 @@ public class BallEntity extends Entity {
         this.fiery = fiery;
         this.hitByShot.clear();
         this.curveTicks = 0;
+        this.zigzagAge = -1;
         setDeltaMovement(velocity.scale(FutebolConfig.BALL_SPEED_SCALE.get()));
         this.hasImpulse = true;
     }
@@ -693,7 +749,7 @@ public class BallEntity extends Entity {
             return false;
         }
         long now = level().getGameTime();
-        if (FootballManager.isStreetActive(controller, now) || BlockerSkill.guarding(controller, now)) {
+        if (FootballManager.isStreetActive(controller, now) || BlockerSkill.guarding(controller, now) || MasterSkills.unstealable(controller, now)) {
             return true;
         }
         ServerPlayer owner = ((ServerLevel) level()).getServer().getPlayerList().getPlayer(controller);
@@ -1198,7 +1254,7 @@ public class BallEntity extends Entity {
 
     private void tickGrab(ServerLevel level) {
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(grabber);
-        if (p == null || !p.isAlive() || p.isSpectator() || p.level() != level || VampireSkill.frozen(p)) {
+        if (p == null || !p.isAlive() || p.isSpectator() || p.level() != level || MasterSkills.held(p)) {
             dropGrab();
             return;
         }

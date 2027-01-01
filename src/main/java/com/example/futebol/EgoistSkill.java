@@ -53,10 +53,11 @@ public final class EgoistSkill {
 
     /** Chamado todo tick de cada jogador, por FootballManager.tick. */
     static void tick(ServerPlayer p, long now) {
-        if (UNTIL.isEmpty() && SHOWN.isEmpty()) {
+        boolean best = MasterSkills.best(p.getUUID(), now); // o Melhor do Mundo vê o mesmo
+        if (UNTIL.isEmpty() && SHOWN.isEmpty() && !best) {
             return;
         }
-        if (!active(p.getUUID(), now) || !p.isAlive()) {
+        if (!(best || active(p.getUUID(), now)) || !p.isAlive()) {
             UNTIL.remove(p.getUUID());
             hide(p);
         } else if (now % 3L == 0L) {

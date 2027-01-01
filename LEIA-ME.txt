@@ -296,3 +296,22 @@ MODO SEX (menu H, R para usar; classe NORMAL, recarga de 35s): 40 segundos de in
   Comando: /futebol skill modosex | Config: rechargeBlocker
 Fala do Demônio corrigida: "TAVAM COM SAUDADE DE MOA".
 O servidor e TODOS os jogadores precisam do jar da v40.
+
+--- v41 - Mestres ---
+Classe nova: MESTRE, 5% na roleta (a Normal passou de 50% para 45%, para somar 100%). Também podem sair na ULT do EGO.
+  Chances: Normal 45%, Diamante Bruto 25%, New Gen 15%, EGOISTA 10%, MESTRE 5%.
+  No Ranqueado os Mestres são bloqueados: não aparecem para banir nem para escolher. Quem entrar no campo com um não usa a ULT.
+  Fora do Ranqueado, dá para escolher no menu H. Um gol acaba com os fluxos.
+MELHOR DO MUNDO (recarga 45s): fluxo de 30s. Vê o personagem e a ULT de todos e onde a bola vai cair, Velocidade II e +4 corações.
+  Enquanto segura o botão de chute, ninguém rouba a bola dele.
+O CHEFE (recarga 10s): vê sempre o personagem de todos. O time dele (mesma camisa ou colete) sempre tem um buff; o R troca o modo:
+  Muralha (começa nela): rouba a bola na trombada de mais longe, mas o chute fica 25% mais fraco.
+  Berserker: Velocidade I e chute 25% mais forte, mas na trombada só rouba depois de 0,4s encostado.
+  O modo aparece em verde-claro em cima da barra da ULT de cada um do time.
+  Se houver um Leão no time, é ele quem fala "ESSA HORDA É MINHA".
+PERFECT BODY (recarga 45s): fluxo de 30s. Velocidade II, chute 35% mais forte e bola torta, em zigue-zague no ar.
+O DANÇARINO (recarga 45s): fluxo de 35s com música. Ninguém rouba a bola dele; quem tentar no carrinho ou na trombada
+  fica 1,5s paralisado, dançando. A música sai dele, é ouvida a uns 48 blocos e para se sair gol.
+Comandos: /futebol skill melhor | chefe | perfeito | dancarino
+Som novo: assets/futebol/sounds/danca.ogg
+O servidor e TODOS os jogadores precisam do jar da v41.

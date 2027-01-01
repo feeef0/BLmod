@@ -6,18 +6,19 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.function.Predicate;
 
-/** Classificações dos personagens (v38) e o sorteio usado pela Partida Aleatória e pela ULT do EGO. */
+/** Classificações dos personagens (v38; os Mestres são da v41 e não entram no ranqueado) e o sorteio usado pela Partida Aleatória e pela ULT do EGO. */
 public enum Rarity {
-    NORMAL("normal", 50, 0xD8D8D8, List.of(FootballSkill.BELO, FootballSkill.GUARDIAN, FootballSkill.MONK, FootballSkill.NINJA,
+    NORMAL("normal", 45, 0xD8D8D8, List.of(FootballSkill.BELO, FootballSkill.GUARDIAN, FootballSkill.MONK, FootballSkill.NINJA,
             FootballSkill.SHARK, FootballSkill.STREET, FootballSkill.CROW, FootballSkill.BLOCKER)),
     ROUGH_DIAMOND("diamante", 25, 0x5FD8FF, List.of(FootballSkill.CHAMELEON, FootballSkill.JOKER, FootballSkill.COBRA, FootballSkill.DEMON,
             FootballSkill.DRAGON, FootballSkill.LION, FootballSkill.LEOPARD, FootballSkill.DRIBBLER, FootballSkill.ZOMBIE)),
     NEW_GEN("newgen", 15, 0xC77DFF, List.of(FootballSkill.SPEEDSTER, FootballSkill.EMPEROR, FootballSkill.MAGE, FootballSkill.SECOND,
             FootballSkill.GENIUS)),
-    EGOIST("egoista", 10, 0xFFC83D, List.of(FootballSkill.DESTROYER, FootballSkill.EGOIST, FootballSkill.EGO));
+    EGOIST("egoista", 10, 0xFFC83D, List.of(FootballSkill.DESTROYER, FootballSkill.EGOIST, FootballSkill.EGO)),
+    MASTER("mestre", 5, 0xFF3B3B, List.of(FootballSkill.BEST, FootballSkill.BOSS, FootballSkill.BODY, FootballSkill.DANCER));
 
     private final String id;
-    /** Chance da classificação, em %. As quatro somam 100; dentro dela todos têm a mesma chance. */
+    /** Chance da classificação, em %. As cinco somam 100; dentro dela todos têm a mesma chance. */
     public final int chance;
     public final int color;
     public final List<FootballSkill> skills;

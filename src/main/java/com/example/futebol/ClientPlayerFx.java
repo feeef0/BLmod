@@ -14,6 +14,12 @@ public final class ClientPlayerFx {
     public static final int UMBER = 2048;  // Óculos Aurudo no rosto
     public static final int GUARD = 4096;  // Modo Sex de braços abertos: é uma parede para os adversários
 
+    public static final int BEST = 8192;   // fluxo do Melhor do Mundo
+    public static final int DANCER = 16384; // fluxo do Dançarino: dança e música
+    public static final int STUNNED = 32768; // tentou roubar dele: paralisado, dançando
+    public static final int BOSS_WALL = 65536; // o time dele tem um Chefe, no modo Muralha
+    public static final int BOSS_BERSERKER = 131072; // ou no Berserker
+
     private static final Map<Integer, long[]> STATE = new HashMap<>();
 
     public static void set(int entityId, int flags) {

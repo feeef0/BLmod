@@ -170,6 +170,7 @@ public final class Ranked {
                 continue;
             }
             no.addAll(m.ranked.banned());
+            no.addAll(Rarity.MASTER.skills);
             for (Member o : m.ranked.members.values()) {
                 ServerPlayer other = online(level, o.id);
                 FootballSkill now = other == null || m.ranked.phase != PLAY ? o.pick : FootballManager.skill(other); // o EGO pode ter trocado
@@ -179,6 +180,11 @@ public final class Ranked {
             }
         }
         return no;
+    }
+
+    /** Está no campo (ou na lista) de um ranqueado: lá os Mestres não valem. */
+    static boolean noMasters(ServerPlayer p) {
+        return forbidden(p).containsAll(Rarity.MASTER.skills);
     }
 
     @Nullable
@@ -316,9 +322,9 @@ public final class Ranked {
         }
     }
 
-    /** Todos os normais e os secretos que alguém da partida já liberou: se ele pode escolher, dá para banir. */
+    /** Todos os normais, menos os Mestres, e os secretos que alguém da partida já liberou: se ele pode escolher, dá para banir. */
     private static boolean inPool(ServerLevel level, Draft d, FootballSkill skill) {
-        return !skill.isSecret() || (secrets(level, d) & 1 << skill.ordinal()) != 0;
+        return Rarity.of(skill) != Rarity.MASTER && (!skill.isSecret() || (secrets(level, d) & 1 << skill.ordinal()) != 0);
     }
 
     private static int secrets(ServerLevel level, Draft d) {

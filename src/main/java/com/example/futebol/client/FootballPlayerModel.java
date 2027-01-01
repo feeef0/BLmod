@@ -26,6 +26,9 @@ public class FootballPlayerModel extends PlayerModel<AbstractClientPlayer> {
         if (WallClient.guarding(player)) {
             openArms(this);
         }
+        if (DanceClient.dances(player)) {
+            DanceClient.pose(this);
+        }
         float t = anim == null ? 0.0F : anim.progress();
         switch (anim == null ? 0 : anim.type()) {
             case ClientAnimData.KICK -> {

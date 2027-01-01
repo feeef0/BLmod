@@ -80,7 +80,7 @@ public final class ClientRanked {
     }
 
     public static boolean inPool(FootballSkill skill) {
-        return !skill.isSecret() || (state.secrets() & 1 << skill.ordinal()) != 0;
+        return Rarity.of(skill) != Rarity.MASTER && (!skill.isSecret() || (state.secrets() & 1 << skill.ordinal()) != 0);
     }
 
     /** Banido (que ele saiba) ou já escolhido. */

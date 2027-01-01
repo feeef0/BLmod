@@ -137,6 +137,11 @@ public final class EgoistVision {
         if (!ClientEgoistData.on || mc.player == null || !mc.player.isAlive()) {
             return;
         }
+        if ((ClientPlayerFx.get(mc.player.getId()) & ClientPlayerFx.BEST) != 0) { // Melhor do Mundo: branco gelo
+            g.fillGradient(0, 0, width, height / 4, 0x48E8F6FF, 0x00E8F6FF);
+            g.fillGradient(0, height - height / 4, width, height, 0x00E8F6FF, 0x48E8F6FF);
+            return;
+        }
         g.fill(0, 0, width, height, 0x2400A8FF);
         g.fillGradient(0, 0, width, height / 4, 0x5000D8FF, 0x0000D8FF);
         g.fillGradient(0, height - height / 4, width, height, 0x0000D8FF, 0x5000D8FF);

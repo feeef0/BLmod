@@ -151,6 +151,9 @@ public final class FootballClient {
         if (attack || lob) {
             charge = Math.min(charge + 1, full);
             prevLob = lob;
+            if ((charge == 1 || tick % 4 == 0) && (com.example.futebol.ClientPlayerFx.get(player.getId()) & com.example.futebol.ClientPlayerFx.BEST) != 0) {
+                ModNetwork.CHANNEL.sendToServer(new com.example.futebol.network.ChargePacket()); // Melhor do Mundo: carregando, ninguém rouba dele
+            }
         } else {
             if (charge > 0) {
                 ModNetwork.CHANNEL.sendToServer(new KickPacket(charge, prevLob, AimLock.spin()));

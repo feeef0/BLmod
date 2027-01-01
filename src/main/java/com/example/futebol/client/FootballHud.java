@@ -75,6 +75,11 @@ public final class FootballHud {
         int hotbar = width / 2 - 91 - (mc.player.getOffhandItem().isEmpty() ? 0 : 29);
         boolean fits = x + barW + 10 + ICON <= hotbar - 2; // tela estreita: o ícone sobe para não cobrir a barra de itens
         SkillIcon.draw(g, skill, fits ? x + barW + 10 : x - 1, fits ? height - ICON - 5 : y - 15 - ICON, ICON);
+        int boss = com.example.futebol.ClientPlayerFx.get(mc.player.getId());
+        boolean wall = (boss & com.example.futebol.ClientPlayerFx.BOSS_WALL) != 0;
+        if (wall || (boss & com.example.futebol.ClientPlayerFx.BOSS_BERSERKER) != 0) { // o modo do Chefe do time
+            g.drawString(mc.font, Component.translatable(wall ? "hud.futebol.boss_wall" : "hud.futebol.boss_berserker"), fits ? x : x + ICON + 3, y - 23, 0xFF7CFF4F, true);
+        }
     }
 
     /** Fluxo do Destruidor: a tela inteira azulada e escura, por baixo da barra de itens e dos outros avisos. */

@@ -33,7 +33,7 @@ public final class SpeechHud {
         ClientSpeech.Line ult = ClientSpeech.ult();
         if (ult != null) {
             float alpha = fade(ClientSpeech.ultAge(), ult.millis());
-            Layout layout = layout(ult.text(), mc.font::width, Math.min(width - 24, 300), ult.skill() == FootballSkill.DESTROYER || ult.skill() == FootballSkill.EGO); // a do EGO é toda em maiúsculo, menos o nick
+            Layout layout = layout(ult.text(), mc.font::width, Math.min(width - 24, 300), allShake(ult.skill())); // a do EGO é toda em maiúsculo, menos o nick
             // logo acima dos avisos do mod (barra de ação), que sobem junto com a vida e a armadura
             int bottom = height - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) - 4;
             int top = bottom - layout.rows() * ROW;
@@ -65,7 +65,12 @@ public final class SpeechHud {
     }
 
     public static Layout goalLayout(ClientSpeech.Line line, ToIntFunction<String> font, int width, float scale) {
-        return layout(line.text(), font, width * 0.92F / scale, line.skill() == FootballSkill.DESTROYER);
+        return layout(line.text(), font, width * 0.92F / scale, line.skill() != FootballSkill.EGO && allShake(line.skill()));
+    }
+
+    /** Fala toda em maiúsculo com um nick no meio: treme o nick também. */
+    private static boolean allShake(FootballSkill skill) {
+        return skill == FootballSkill.DESTROYER || skill == FootballSkill.EGO || skill == FootballSkill.BODY || skill == FootballSkill.DANCER;
     }
 
     /** A maior letra que cabe: sem passar dos lados e sem cobrir mais que uns 40% da altura. */
@@ -207,6 +212,10 @@ public final class SpeechHud {
             case BELO, SECOND -> 0x080808;
             case SPEEDSTER -> 0xFFA01E;
             case BLOCKER -> 0xFFE11A;
+            case BEST -> 0xE8F6FF;
+            case BOSS -> 0x7CFF4F;
+            case BODY -> 0x5CE1FF;
+            case DANCER -> 0xFF4FE0;
             case EGO -> index % 2 == 0 ? 0x89CFF0 : 0xFFFFFF; // letra azul bebê, letra branca
             case MONK -> 0x8A5430;
             case JOKER, DRIBBLER -> 0xFF7A1A;

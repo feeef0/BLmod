@@ -94,6 +94,10 @@ public final class FutebolConfig {
     public static final ForgeConfigSpec.IntValue RECHARGE_SPEEDSTER;
     public static final ForgeConfigSpec.IntValue RECHARGE_EGO;
     public static final ForgeConfigSpec.IntValue RECHARGE_BLOCKER;
+    public static final ForgeConfigSpec.IntValue RECHARGE_BEST;
+    public static final ForgeConfigSpec.IntValue RECHARGE_BOSS;
+    public static final ForgeConfigSpec.IntValue RECHARGE_BODY;
+    public static final ForgeConfigSpec.IntValue RECHARGE_DANCER;
     public static final ForgeConfigSpec.DoubleValue EGOIST_KICK_BOOST;
     public static final ForgeConfigSpec.DoubleValue JOKER_GOAL_BOOST;
     public static final ForgeConfigSpec.IntValue SPEECH_RANGE;
@@ -208,6 +212,10 @@ public final class FutebolConfig {
         RECHARGE_SPEEDSTER = recharge(b, "rechargeSpeedster", "do Deus Velocista", 100);
         RECHARGE_EGO = recharge(b, "rechargeEgo", "do EGO", 45);
         RECHARGE_BLOCKER = recharge(b, "rechargeBlocker", "do Modo Sex", 35);
+        RECHARGE_BEST = recharge(b, "rechargeBest", "do Melhor do Mundo", 45);
+        RECHARGE_BOSS = recharge(b, "rechargeBoss", "do Chefe", 10);
+        RECHARGE_BODY = recharge(b, "rechargeBody", "do Perfect Body", 45);
+        RECHARGE_DANCER = recharge(b, "rechargeDancer", "do Dançarino", 45);
         EGOIST_KICK_BOOST = b.comment("Multiplicador da força do chute durante o fluxo do Egoista").defineInRange("egoistKickBoost", 1.1D, 1.0D, 3.0D);
         JOKER_GOAL_BOOST = b.comment("Multiplicador da força do chute da Carta Coringa a até 20 blocos de um gol azul ou vermelho").defineInRange("jokerGoalBoost", 1.25D, 1.0D, 3.0D);
         SPEECH_RANGE = b.comment("Falas dos personagens: até quantos blocos elas aparecem na tela dos jogadores (0 = desligadas)").defineInRange("speechRange", 160, 0, 1000);

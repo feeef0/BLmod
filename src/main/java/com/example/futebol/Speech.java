@@ -36,7 +36,13 @@ public final class Speech {
             case DEMON -> p.getRandom().nextInt(10) == 0 ? "secreta" : "ult";
             default -> "ult";
         };
-        say(p.serverLevel(), p, p.position(), skill, line, false, skill == FootballSkill.EGO ? EgoSkill.takeBenched(p) : "");
+        say(p.serverLevel(), p, p.position(), skill, line, false, skill == FootballSkill.EGO ? EgoSkill.takeBenched(p) : filling(p, skill));
+        if (skill == FootballSkill.BOSS) { // três falas seguidas; a do meio é do Leão, se houver um no time
+            ServerPlayer lion = mate(p, FootballSkill.LION);
+            ServerPlayer who = lion == null ? p : lion;
+            say(p.serverLevel(), who, p.position(), lion == null ? skill : FootballSkill.LION, "horda", false);
+            say(p.serverLevel(), p, p.position(), skill, "torcida", false, BossSkill.teamName(p));
+        }
         if (skill == FootballSkill.MAGE) {
             UUID marked = NewSkills.mageAlly(p.getUUID());
             ServerPlayer ally = marked == null ? null : p.server.getPlayerList().getPlayer(marked);
@@ -50,8 +56,17 @@ public final class Speech {
     static void goal(ServerLevel level, ServerPlayer p, Vec3 at, @Nullable DyeColor net) {
         FootballSkill skill = FootballManager.skill(p);
         if (skill != null && (net == null || Teams.redOrBlue(p) != net)) {
-            say(level, p, at, skill, "gol", true);
+            say(level, p, at, skill, "gol", true, filling(p, skill));
         }
+    }
+
+    /** O que entra no lugar do %s das falas dos Mestres: o nome do time ou o nick dele. */
+    private static String filling(ServerPlayer p, FootballSkill skill) {
+        return switch (skill) {
+            case BOSS -> BossSkill.shout(p);
+            case BODY, DANCER -> p.getScoreboardName();
+            default -> "";
+        };
     }
 
     /** É o Monstro dos Dribles, ou está no fluxo dele? */
@@ -67,13 +82,23 @@ public final class Speech {
 
     /** Há outro jogador com esta skill no campo (ou, com mates, no time dele)? */
     private static boolean someone(ServerPlayer p, FootballSkill skill, boolean mates) {
+        return find(p, skill, mates) != null;
+    }
+
+    @Nullable
+    private static ServerPlayer mate(ServerPlayer p, FootballSkill skill) {
+        return find(p, skill, true);
+    }
+
+    @Nullable
+    private static ServerPlayer find(ServerPlayer p, FootballSkill skill, boolean mates) {
         for (ServerPlayer other : p.serverLevel().players()) {
             if (other != p && !other.isSpectator() && FootballManager.skill(other) == skill
                     && other.distanceToSqr(p) <= (double) Match.RADIUS * Match.RADIUS && (!mates || Teams.sameTeam(p, other))) {
-                return true;
+                return other;
             }
         }
-        return false;
+        return null;
     }
 
     private static void say(ServerLevel level, ServerPlayer p, Vec3 at, FootballSkill skill, String line, boolean goal) {

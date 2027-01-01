@@ -10,7 +10,8 @@ public enum FootballSkill {
     EGOIST("egoista"), VAMPIRE("vampiro"), UMBER("umber"),
     SECOND("segundo"), SPEEDSTER("velocista"),
     EGO("ego"),
-    BLOCKER("modosex");
+    BLOCKER("modosex"),
+    BEST("melhor"), BOSS("chefe"), BODY("perfeito"), DANCER("dancarino");
 
     private final String id;
 
@@ -68,6 +69,10 @@ public enum FootballSkill {
             case SPEEDSTER: return FutebolConfig.RECHARGE_SPEEDSTER;
             case EGO: return FutebolConfig.RECHARGE_EGO;
             case BLOCKER: return FutebolConfig.RECHARGE_BLOCKER;
+            case BEST: return FutebolConfig.RECHARGE_BEST;
+            case BOSS: return FutebolConfig.RECHARGE_BOSS;
+            case BODY: return FutebolConfig.RECHARGE_BODY;
+            case DANCER: return FutebolConfig.RECHARGE_DANCER;
             default: return FutebolConfig.RECHARGE_STREET;
         }
     }

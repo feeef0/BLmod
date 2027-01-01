@@ -48,7 +48,7 @@ public final class TimeStopClient {
     /** O jogador deste cliente está parado? */
     static boolean frozen() {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && ClientTimeStop.isHeld(player.getId());
+        return player != null && (ClientTimeStop.isHeld(player.getId()) || DanceClient.stunned(player)); // ou dançando por causa do Dançarino
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -120,7 +120,7 @@ public final class TimeStopClient {
     /** Parado, ele não anda, não cai e não pula. O resto do tick (rede) continua. */
     @SubscribeEvent
     public static void onLiving(LivingEvent.LivingTickEvent event) {
-        if (ClientTimeStop.on && event.getEntity().level().isClientSide && event.getEntity() == Minecraft.getInstance().player && frozen()) {
+        if (ClientTimeStop.on && event.getEntity().level().isClientSide && event.getEntity() == Minecraft.getInstance().player && ClientTimeStop.isHeld(event.getEntity().getId())) {
             event.setCanceled(true);
         }
     }

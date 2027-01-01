@@ -78,12 +78,14 @@ public final class EgoSkill {
 
     // --------------------------------------------------------------- passiva
 
-    /** Chamado todo tick de cada jogador, por FootballManager.tick. Só o EGO escolhido vê: o Camaleão que copiou, não. */
+    /** Chamado todo tick de cada jogador, por FootballManager.tick. Só o EGO escolhido vê: o Camaleão que copiou, não. O Chefe também vê sempre, e o Melhor do Mundo durante o fluxo. */
     static void tick(ServerPlayer p, long now) {
         if (now % CHECK != 0L) {
             return;
         }
-        if (FootballManager.skill(p) != FootballSkill.EGO || !p.isAlive()) {
+        FootballSkill own = FootballManager.skill(p);
+        boolean sees = own == FootballSkill.EGO || (own == FootballSkill.BOSS && !MasterSkills.blocked(p.getUUID())) || MasterSkills.best(p.getUUID(), now);
+        if (!sees || !p.isAlive()) {
             if (SENT.remove(p.getUUID()) != null) {
                 send(p, new EgoPacket(false, new int[0], new int[0]));
             }
