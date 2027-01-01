@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * O Chefe (v41). O buff do time está sempre ligado enquanto ele joga; a ULT só troca de modo:
- * Muralha = mais fácil roubar na trombada, chute mais fraco. Berserker = mais rápido e chute mais forte, mais difícil roubar na trombada.
+ * Muralha = o time rouba a bola só de encostar, chute mais fraco. Berserker = mais rápido e chute mais forte, mas só rouba no carrinho, como todo mundo.
  */
 public final class BossSkill {
     public static final int NONE = 0;
@@ -28,7 +28,6 @@ public final class BossSkill {
 
     private static final int COPY_TICKS = 30 * 20;     // o Camaleão que copiou não é o Chefe: para ele o buff tem fim
     static final double WALL_REACH = 0.5D;             // quanto a mais o corpo alcança na trombada
-    static final int BERSERKER_TICKS = 8;              // quanto tempo encostado para conseguir roubar
     private static final double WALL_KICK = 0.75D;
     private static final double BERSERKER_KICK = 1.25D;
 

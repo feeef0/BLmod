@@ -78,9 +78,6 @@ public class BallEntity extends Entity {
     private final List<LivingEntity> keepers = new ArrayList<>(2); // goleiros (jogadores ou NPC) que alcançam a bola neste tick
     private int noControlTicks;
     @Nullable private UUID passTarget;   // quem vai receber o passe pode dominar já, mesmo com noControlTicks
-    @Nullable private UUID bumpBy;       // com o Berserker do Chefe: quem está encostado tentando roubar
-    private int bumpCount;
-    private int bumpLast;
     private int noBumpTicks;             // acabou de trocar de dono: trombada não rouba ainda
     @Nullable private UUID bumpLoser;    // quem acabou de perder a bola: só rouba na trombada depois de desencostar
     private int deadTicks;
@@ -529,8 +526,8 @@ public class BallEntity extends Entity {
     }
 
     /**
-     * Trombada: o adversário que encosta em quem conduz a bola fica com ela. Não vale se ele driblar ou estiver fora do chão.
-     * Do Jogador NPC até os companheiros tiram: ele não sabe devolver.
+     * Encostar em quem conduz a bola não rouba (v42): é preciso o carrinho. Só rouba encostando quem está na Muralha do Chefe ou com a
+     * parede do Modo Sex aberta, e nem assim se o dono driblar ou estiver fora do chão. Do Jogador NPC os companheiros tiram sempre: ele não sabe devolver.
      */
     private boolean bumped(ServerLevel level, LivingEntity owner) {
         AABB body = owner.getBoundingBox().inflate(0.1D, 0.0D, 0.1D); // jogadores se empurram: encostar já conta
@@ -548,10 +545,11 @@ public class BallEntity extends Entity {
             return false;
         }
         for (ServerPlayer p : level.players()) {
-            int boss = p != owner && p.distanceToSqr(owner) < 9.0D ? BossSkill.aura(p) : BossSkill.NONE; // o modo do Chefe do time dele
+            boolean arms = BlockerSkill.guarding(p.getUUID(), level.getGameTime());
+            boolean wall = p != owner && p.distanceToSqr(owner) < 9.0D && BossSkill.aura(p) == BossSkill.WALL; // o modo do Chefe do time dele
             if (p == owner || p.getUUID().equals(bumpLoser) || !p.isAlive() || p.isSpectator() || p.isPassenger()
-                    || !body.intersects(BlockerSkill.guarding(p.getUUID(), level.getGameTime()) ? BlockerSkill.wall(p) // na parede do Modo Sex a bola também fica
-                            : boss == BossSkill.WALL ? p.getBoundingBox().inflate(BossSkill.WALL_REACH, 0.0D, BossSkill.WALL_REACH) : p.getBoundingBox())
+                    || !body.intersects(arms ? BlockerSkill.wall(p) // na parede do Modo Sex a bola também fica
+                            : wall ? p.getBoundingBox().inflate(BossSkill.WALL_REACH, 0.0D, BossSkill.WALL_REACH) : p.getBoundingBox())
                     || !FootballManager.hasBoots(p) || (Teams.sameTeam(owner, p) && !(owner instanceof PlayerNpc))) {
                 continue;
             }
@@ -561,7 +559,7 @@ public class BallEntity extends Entity {
             if (owner instanceof ServerPlayer o && MasterSkills.trip(o, p)) {
                 continue;
             }
-            if (isProtectedFrom(p) || (boss == BossSkill.BERSERKER && !insists(p))) {
+            if (isProtectedFrom(p) || !(arms || wall || Teams.sameTeam(owner, p))) { // do mesmo time aqui só quando o dono é o NPC
                 continue;
             }
             if (owner instanceof ServerPlayer o && DribblerSkill.dodgesBump(o, p)) {
@@ -576,15 +574,6 @@ public class BallEntity extends Entity {
         return false;
     }
 
-    /** Com o Berserker, só rouba depois de ficar um tempo encostado. */
-    private boolean insists(ServerPlayer p) {
-        if (!p.getUUID().equals(bumpBy) || tickCount - bumpLast > 3) {
-            bumpBy = p.getUUID();
-            bumpCount = 0;
-        }
-        bumpLast = tickCount;
-        return ++bumpCount >= BossSkill.BERSERKER_TICKS;
-    }
 
     private void loseControl() {
         controller = null;

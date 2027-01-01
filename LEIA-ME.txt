@@ -315,3 +315,10 @@ O DANÇARINO (recarga 45s): fluxo de 35s com música. Ninguém rouba a bola dele
 Comandos: /futebol skill melhor | chefe | perfeito | dancarino
 Som novo: assets/futebol/sounds/danca.ogg
 O servidor e TODOS os jogadores precisam do jar da v41.
+
+--- v42 - encostar não rouba mais ---
+Passar por cima ou encostar no adversário não rouba mais a bola. Agora é no carrinho (F).
+Continua roubando encostando só quem tem isso como poder: a Muralha do Chefe (o time todo), a parede do Modo Sex,
+  o Leopardo e o Deus Velocista. Do Jogador NPC, o time dele ainda pega a bola encostando.
+O CHEFE: Muralha = o time rouba só de encostar, chute 25% mais fraco. Berserker = Velocidade I e chute 25% mais forte, só rouba no carrinho.
+O DANÇARINO: quem encostar nele com a bola, ou der carrinho, continua ficando 1,5s dançando.
